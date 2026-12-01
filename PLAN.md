@@ -1,0 +1,461 @@
+# PLAN — CO5135 Mini-project Final (deadline nộp: 12/12/2026 00:00)
+
+> Kế hoạch tổng để hoàn thành bài tập lớn. Làm **tuần tự theo Step**. Mỗi Step có **Gate (kiểm chứng)**.
+> Qua Gate mới sang Step tiếp. Không qua Gate → dừng, báo cáo, điều chỉnh plan (ghi vào mục *Change log* cuối file).
+>
+> Người thực thi code: Gemini + team. Reviewer: Claude (ở các điểm **🔍 REVIEW**).
+> Đọc kèm: `GEMINI.md` (luật bắt buộc cho agent viết code).
+
+---
+
+## 0. Bối cảnh & quyết định nền tảng
+
+### 0.1 Hiện trạng (tính đến 01/12/2026)
+- Repo hiện tại là **prototype UI chạy trên dữ liệu giả lập**. Các file sau chứa số liệu hardcode / mô phỏng, **không phải kết quả phân tích**:
+  - `backend/app/services/analytics_service.py` (toàn bộ số liệu dashboard, model benchmark, K-Means, PageRank, thời tiết, parade)
+  - `backend/app/services/congestion_engine.py` (tốc độ = hàm Gauss + random; "dự báo GBT" = công thức tay)
+  - `backend/app/services/replay_manager.py` (counter khởi tạo cứng + randint)
+  - `backend/app/services/trip_planner.py` (dựa trên profile giả lập)
+  - `pipelines/enrichment/snap_corridors_osrm.py` (free_flow_speed, peak_vulnerability gõ tay)
+- Pipeline Spark có viết nhưng **chưa từng chạy trên dữ liệu thật**, và có bug:
+  - `spark_streaming_job.py`: `countDistinct` không được hỗ trợ trong streaming → crash; sink chỉ là console.
+  - `train_gbt_model.py`: `lag/lead` theo thứ tự dòng trong khi ~36% ô-slot trống → "t−15m" sai; historical profile/free-flow tính trên cả tập test → leakage.
+  - `compute_baselines.py`: `avg(speed)` trên ping = time-mean speed, bị lệch về phía chậm.
+- Máy dev: macOS, 16 GB RAM, 10 core, ~375 GB trống. **Chưa có Java** (PySpark không chạy được). **Chưa có dữ liệu thô 34 GB** trên máy.
+
+### 0.2 Bài toán (đã chốt)
+
+**Goal:** *Dùng 400 xe buýt làm "cảm biến di động" để giúp đơn vị vận hành xe buýt (MCPT) biết **xe buýt đang mất thời gian ở đâu, vào lúc nào, có dự báo trước 15–30 phút được không, và sự kiện lớn ảnh hưởng thế nào** — từ đó ưu tiên làn/đèn ưu tiên xe buýt, chỉnh lịch chạy, chuẩn bị phương án sự kiện.*
+
+Giữ nguyên RQ1 & RQ2 của Milestone 1 (để nhất quán với những gì đã trình bày với thầy), bổ sung RQ3 & RQ4 để có **insight vận hành**:
+
+| RQ | Câu hỏi | Đầu ra cụ thể | Ai dùng / quyết định gì |
+|---|---|---|---|
+| **RQ1** Estimation | Có ước lượng được mức ùn tắc từng ô ~275 m theo khung 15 phút từ GPS xe buýt không? Độ phủ/độ tin cậy bao nhiêu? | Congestion index `r = v_space_mean / v_freeflow` cho cell × 15-min; bản đồ; coverage | Nền cho RQ2–RQ4 |
+| **RQ2** Forecasting | Dự báo +15/+30 phút có tốt hơn historical baseline & persistence không? Tốt hơn ở đâu (lúc bắt đầu kẹt?) | MAE/RMSE + Precision/Recall/F1 (nhãn kẹt r<0.6) theo horizon, theo loại ngày | Có đáng đầu tư hệ thống real-time không |
+| **RQ3** Bus delay hotspots | Xe buýt mất bao nhiêu **bus-hours** vì ùn tắc, tập trung ở ô/giờ nào? Hotspot có ổn định theo tuần không? | Top-N ô theo tổng delay & delay/lượt; độ ổn định (Spearman, Jaccard top-20 giữa các tuần) | Ứng viên làn ưu tiên / ưu tiên tín hiệu |
+| **RQ4** Event impact | Diễu binh 30/4 (các ngày cấm đường) & lễ 30/4–1/5 làm thay đổi tốc độ/lộ trình bao nhiêu so với ngày thường tương ứng? | Difference-in-differences vùng cấm vs ngoài vùng; phát hiện ô "mất xe" (detour) bằng dữ liệu | Chuẩn bị phương án cho sự kiện sau |
+
+**Ngoài scope (cắt bỏ):** Trip planner, kịch bản "Heavy Rain" giả lập, K-Means, GraphX PageRank, "BI pyramid", giao diện mô phỏng. Chỉ đưa lại nếu có code thật + số thật (xem Cut-line §4).
+
+### 0.3 Deliverables phải nộp (theo LMS)
+
+| # | Deliverable | Step tạo ra |
+|---|---|---|
+| D1 | Final report (.pdf hoặc .docx) | Phase 9 |
+| D2 | Source code (repo GitHub + zip, không kèm raw data, không kèm `.env`) | Phase 10 |
+| D3 | Slides Mini-project | Phase 9 |
+| D4 | Link video thuyết trình Mini-project | Phase 9 |
+| D5 | Slides Seminar (**khác** slides Mini-project) | Track S |
+| D6 | Link video Seminar (**khác** video Mini-project) | Track S |
+
+> Due: **Thứ Bảy 12/12/2026 00:00** = thực tế phải nộp **trước nửa đêm thứ Sáu 11/12**. Mục tiêu nội bộ: nộp xong trước 22:00 ngày 11/12.
+
+---
+
+## 1. Cách vận hành plan (Working agreement)
+
+1. **Một Step = một commit (hoặc một nhóm commit nhỏ)**, message dạng `S2.3: <mô tả>`.
+2. Sau mỗi Step, người/agent thực hiện viết **STEP REPORT** (mẫu ở §6) gồm lệnh đã chạy, output thật, gate pass/fail.
+3. Tại các điểm **🔍 REVIEW**: dán STEP REPORT + diff cho Claude review trước khi đi tiếp.
+4. **Gate fail** → không sang Step sau. Ghi nguyên nhân, đề xuất điều chỉnh, cập nhật *Change log* (§7).
+5. **Provenance:** mọi con số xuất hiện trong report / slides / dashboard phải truy được về một file trong `results/` do một script trong repo sinh ra. Mỗi file result có block `_meta` (xem §5).
+6. **Reproducible:** mỗi phase batch chạy được bằng một target `make ...`.
+
+### Cấu trúc thư mục đích
+```
+hcmc-traffic-platform/
+├── PLAN.md, GEMINI.md, README.md
+├── config/project.yaml            # ngày train/test, ngày sự kiện, ngưỡng, đường dẫn — NGUỒN DUY NHẤT
+├── pipelines/
+│   ├── common/                    # schema, cleaning, geo utils, result writer (_meta)
+│   ├── batch/                     # 00_profile_raw … 07_forecast (đánh số theo thứ tự chạy)
+│   ├── streaming/                 # replay_producer, speed_layer
+│   └── enrichment/                # osm bus stops, (weather – P2)
+├── notebooks/                     # EDA & vẽ hình — CHỈ đọc từ results/, không tính lại số
+├── results/                       # output nhỏ (json/csv) + figures/ — được commit
+├── tests/                         # unit test, fixtures (dữ liệu giả CHỈ ở đây)
+├── backend/, frontend/            # serving + dashboard đọc từ results/ & Postgres
+└── report/, slides/, seminar/     # nguồn report & slides
+data/ (gitignored): raw/, lake/, baselines/, models/
+```
+
+---
+
+## 2. Các Phase & Step
+
+Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nên có · **P2** = làm nếu còn thời gian.
+
+---
+
+### PHASE 0 — Dọn nền & môi trường  (P0)
+
+**S0.1 Đóng băng prototype**
+- `git tag prototype-sim-v0` trên commit hiện tại, push tag. (Lịch sử vẫn còn nếu cần xem lại UI cũ.)
+- Gate: `git tag` có `prototype-sim-v0` trên remote.
+
+**S0.2 Môi trường chạy Spark local**
+- Cài JDK 17 (`brew install openjdk@17`, set `JAVA_HOME`), Python 3.11 venv, `pip install -r pipelines/requirements.txt`.
+- Spark chạy **local mode** (`local[8]`, `spark.driver.memory=10g`) — KHÔNG dùng spark-worker Docker 4 GB cho batch.
+- Gate: script `scripts/check_env.py` tạo SparkSession, đọc `data/sample/*.jsonl`, in `count()` và version. Pass khi chạy không lỗi.
+
+**S0.3 Lấy dữ liệu thật**
+- Tải full dataset (Kaggle / sharefile.hpcc.vn) vào `data/raw/` (gitignored).
+- **Kiểm tra định dạng trước khi viết ETL:** 1 file/ngày hay khác? JSON Lines hay JSON array (array → Spark phải `multiLine=true`, không split được → cực chậm, cần convert sang JSONL trước)? Có nén không? Tên field có đúng Table 3 không?
+- Gate: `results/00_raw_inventory.json` liệt kê: số file, tổng dung lượng, định dạng, 3 bản ghi mẫu thật, danh sách field thực tế. **Nếu không tải được dữ liệu → DỪNG toàn bộ plan, báo ngay.**
+
+**S0.4 Config trung tâm**
+- Tạo `config/project.yaml`: đường dẫn, grid step 0.0025°, ngưỡng (0.8/0.6/0.4), khung free-flow, **lịch ngày** (xem dưới), split train/val/test.
+- Lịch ngày cần **verify từ nguồn chính thống, ghi link nguồn trong yaml**:
+  - Giỗ Tổ 07/04/2025; nghỉ lễ 30/4–1/5 (kiểm tra việc nghỉ liền 30/4–4/5/2025 và ngày làm bù).
+  - Các ngày hợp luyện/sơ duyệt/tổng duyệt diễu binh có cấm đường (Milestone nói 25 & 27/04; tài liệu dataset nói giai đoạn 24–30/04).
+- Gate: yaml load được; mọi script về sau đọc tham số từ đây (không hardcode ngày/ngưỡng trong script).
+
+**S0.5 Gỡ phần giả lập khỏi đường chạy chính**
+- Xóa: `congestion_engine.py` (phần simulate), `analytics_service.py` (số hardcode), `replay_manager.py` (counter giả), `trip_planner.py` + route/UI liên quan, kịch bản `heavy_rain`/`parade_apr27` giả lập, `.interface-design/` nếu không dùng.
+- Backend tạm thời trả `503 results not generated yet` cho các endpoint chưa có dữ liệu thật. Frontend hiển thị trạng thái rỗng tương ứng.
+- Sửa `generate_sample_gps.py` → chuyển vào `tests/fixtures/`, ghi rõ "synthetic, chỉ cho unit test".
+- Gate: `grep -rnE "random\.|randint|gauss" backend/app` không còn kết quả trong code serving; `pytest` pass (sửa test cho phù hợp).
+
+**🔍 REVIEW #1** — gửi: `00_raw_inventory.json`, `config/project.yaml`, diff S0.5.
+
+---
+
+### PHASE 1 — Profiling dữ liệu thô  (P0)
+*Mục tiêu: biết sự thật về dữ liệu trước khi xử lý. Số ở đây thay cho toàn bộ "data quality audit" bịa.*
+
+> **Sự thật đã xác minh ở REVIEW #1 (áp dụng cho mọi step sau):**
+> - Shard **không** chia theo thời gian: các shard chồng thời gian lên nhau (vd `sub_raw_434` phủ 24/04 02:00 → 25/04 04:21, `sub_raw_764` phủ 07/04 → 29/04). Số thứ tự shard không theo thứ tự thời gian. Có ID bị thiếu (587–628, 630–752, 754–763), không chắc đó là mất dữ liệu.
+> - Trùng lặp **trong cùng shard** dao động từ 0.3% đến khoảng 19%. Phải dedup **toàn cục**, không dedup theo từng shard.
+> - Field vắng mặt = giá trị mặc định kiểu protobuf: khi có mặt thì không bao giờ là 0/False. Vậy thiếu `speed` → 0, thiếu `ignition` → **False**, thiếu `door_*` → False. `heading` chỉ có ở ~12% ping → không dùng.
+> - Hướng tọa độ chuẩn của dữ liệu thật: **x = lng, y = lat**. Tài liệu ghi ngược. Đây không phải "nhiễu đảo tọa độ".
+> - Biên dữ liệu theo **ngày UTC**: giờ VN phủ 20/03 07:00 → 11/05 06:59.
+
+**S1.0 Staging Parquet (lossless)** `pipelines/batch/00_stage_raw.py`
+- Mỗi shard JSON array → Parquet staging `data/lake/staging/` (đọc từng shard, có resume theo shard). Flatten `msgBusWayPoint`, giữ nguyên null (chưa coalesce), thêm cột `shard_id`, `msgType`.
+- Chưa làm sạch, dedup hay lọc gì. Mục đích: chỉ parse JSON đúng một lần. Các step từ S1.1 trở đi đều đọc từ staging.
+- Gate: tổng số dòng staging = tổng số phần tử của 517 array (đếm độc lập bằng Python trên từng shard); ghi `results/01_staging_counts.json` (số dòng theo shard, thời gian chạy).
+
+**S1.1 `pipelines/batch/01_profile_raw.py`** — trên staging, tính và ghi `results/01_data_profile.json`:
+- **Độ phủ thời gian:** số ping theo (ngày VN × giờ) để phát hiện khoảng trống, đặc biệt quanh các shard ID bị thiếu. Ghi min/max thời gian của từng shard.
+- **Trùng lặp:** trong cùng shard, giữa các shard, và tổng sau dedup toàn cục theo `(vehicle, datetime)`. Với các bản ghi cùng khóa: bao nhiêu % có nội dung khác nhau?
+- **Ngữ nghĩa field:** với mỗi field, ghi % có mặt và % giá trị 0/False khi có mặt (kỳ vọng là 0%). Với ping thiếu `speed`: % ping thực sự di chuyển > 5 km/h tính theo tọa độ (đo nhanh trên 1 shard được khoảng 7%).
+- **Xe:** số xe distinct trong dữ liệu (Milestone ghi 528). Đối chiếu với `vehicle_route_mapping.csv`: file này có 967 xe, 264 xe gắn với nhiều tuyến, và mã tuyến có cả '01'/'1', '03'/'3'. Ghi % ping của xe có trong mapping.
+- **Xác minh ngày cấm đường bằng dữ liệu:** với mỗi ngày trong `parade_closure_events`, đếm số ping và số xe **trong polygon** theo giờ, so với cùng thứ của tuần trước. Ngày nào không thấy sụt rõ trong khung giờ cấm thì đánh dấu `unverified_by_data`.
+- Tổng bản ghi, số xe distinct, số ngày, bản ghi/ngày, xe active/ngày.
+- % theo hướng tọa độ: x=lng (chuẩn), x=lat (đảo thật), không thuộc hướng nào (lấy mẫu 20 bản ghi: tọa độ 0? hay nằm ngoài TP?), % ngoài bbox HCMC.
+- Phân phối khoảng lấy mẫu giữa 2 ping liên tiếp cùng xe (p5/p50/p95, % > 60 s, % > 5 phút).
+- Phân phối `speed` (gồm % = 0, % > 85 km/h), % `door_up|door_down` = true, % `ignition` = false.
+- **Histogram giờ** theo cả UTC và UTC+7 (để kiểm chứng giả định timezone).
+- Gate:
+  - Số tổng khớp Milestone (≈103 M bản ghi, 528 xe, 50 ngày) trong ±5%. Lệch nhiều hơn → ghi rõ, giải thích, **cập nhật số trong report** (không giữ số cũ).
+  - Histogram giờ theo UTC+7 phải cho thấy dịch vụ bắt đầu khoảng 04:30–05:30 và vắng vào ban đêm. Nếu không → giả định timezone sai, dừng và báo.
+  - Ghi rõ dung lượng thật và thời gian chạy.
+
+**S1.2 Notebook `notebooks/01_data_profile.ipynb`**: vẽ hình từ `01_data_profile.json` (không tính lại). Lưu figures vào `results/figures/`.
+
+---
+
+### PHASE 2 — ETL raw → Parquet lake + tốc độ space-mean  (P0)
+
+**S2.1 Sửa & chạy ETL** `pipelines/batch/02_etl.py`
+- Đọc từ **staging** (S1.0), không đọc lại JSON.
+- Làm sạch: hướng tọa độ chuẩn x=lng/y=lat (chỉ đảo khi phát hiện ngược thật), lọc bbox, coalesce theo ngữ nghĩa protobuf (thiếu `ignition` → **False**), timezone (theo kết luận S1.1), **dedup toàn cục** `(vehicle, datetime)`, lọc speed ngoài [0, 85].
+- Sửa `pipelines/common/cleaning.py` và `schema.py` cho khớp. Code hiện tại coi x=lat là chuẩn và mặc định `ignition=True` khi thiếu, **cả hai đều sai** với dữ liệu thật.
+- Output: `data/lake/pings/` partition theo `date_vn`, Snappy Parquet.
+- Ghi `results/02_etl_funnel.json`: số bản ghi sau từng bước lọc (đây là "cleaning funnel" thật), dung lượng Parquet, thời gian chạy từng ngày.
+- Gate: tổng in − tổng loại = tổng out (đối soát đúng từng bước); tổng in = tổng ở S1.1.
+
+**S2.2 Tạo segment (cặp ping liên tiếp)** `pipelines/batch/02_segments.py`
+- Window `partitionBy(vehicle, date_vn).orderBy(datetime)`: lấy ping trước → `dt`, `dist` (haversine), `v_seg = dist/dt`.
+- Segment hợp lệ: `0 < dt ≤ 60 s` (lấy theo phân phối ở S1.1), `v_seg ≤ 85 km/h` (loại nhảy GPS).
+- Gán segment vào ô của **điểm giữa** segment; gán slot 15 phút theo thời điểm đầu.
+- Cờ `is_dwell_seg`: cửa mở ở một trong hai đầu, hoặc `ignition=false`.
+- Cờ `is_layover`: xe đứng yên (`v_seg < 1 km/h`) liên tục > N phút (đầu bến / nghỉ). N lấy trong config.
+- Output: `data/lake/segments/` partition theo `date_vn`.
+- Gate:
+  - Tương quan `speed` báo cáo vs `v_seg` (trên segment chạy) → ghi vào `results/02_speed_validation.json`. Milestone nói r = 0.95; phải tái lập được hoặc cập nhật số.
+  - % segment hợp lệ, % dwell, % layover được ghi lại.
+
+**S2.3 Unit tests** cho: sửa tọa độ, haversine, gán ô, gán slot qua mốc nửa đêm, dedup, cờ dwell. Dùng fixture nhỏ tự viết với kết quả mong đợi tính tay.
+- Gate: `pytest tests/` pass.
+
+**🔍 REVIEW #2** — gửi: `01_data_profile.json`, `02_etl_funnel.json`, `02_speed_validation.json`, code S2.1–S2.3.
+
+---
+
+### PHASE 3 — Bảng cell × 15-min, free-flow, coverage  (P0)
+
+**S3.1 Bảng tổng hợp** `pipelines/batch/03_cell_slot.py`
+- Lọc segment chạy (không dwell, không layover). Với mỗi `(cell, date, slot)`:
+  `v_sm = Σdist / Σdt` (space-mean), `n_buses` (distinct), `n_segments`, `total_dt`.
+- Output: `data/lake/cell_slot/`.
+
+**S3.2 Free-flow & historical profile — CHỈ trên tập TRAIN** `pipelines/batch/04_baselines.py`
+- Free-flow `v_ff(cell)` = P85 của `v_seg` trong khung free-flow (theo config, ngày thường, train). Nếu ô có < `min_ff_samples` thì fallback sang P85 của các giờ thấp điểm; ghi cờ `ff_source`.
+- Historical profile theo `(cell, day_type ∈ {weekday, sat, sun_holiday}, slot)` — dùng day_type thay vì day_of_week để mỗi nhóm có đủ mẫu.
+- Gate:
+  - Assert trong code: `max(date dùng để tính) ≤ train_end`.
+  - Phân phối `v_ff` hợp lý (in p5/p50/p95); số ô có `v_ff` vs 1,894 ô của Milestone.
+
+**S3.3 Coverage & chọn cửa sổ** → `results/03_coverage.json`
+- % (cell, slot) có ≥ 2 xe với cửa sổ 5 / 15 / 30 phút (Milestone: 24% / 64%). Tính lại thật.
+- Độ nhiễu ước lượng (độ lệch chuẩn `v_sm` giữa các cửa sổ liền kề) theo kích thước cửa sổ.
+- Bỏ "responsiveness score" bịa; chỉ dùng chỉ số đo được.
+- Gate: file tồn tại, số được tái lập; nếu khác Milestone → cập nhật và ghi chú trong report.
+
+---
+
+### PHASE 4 — RQ1: Estimation + EDA cốt lõi  (P0)
+
+**S4.1 Congestion index** `pipelines/batch/05_rq1_estimation.py`
+- `r = v_sm / v_ff`; mức: free (≥0.8) / moderate / congested (<0.6) / severe (<0.4); confidence theo `n_buses`.
+- Output `results/rq1/`:
+  - `time_of_day_profile.json`: median tốc độ & % ô congested theo giờ, tách weekday / weekend / holiday.
+  - `congestion_by_cell.parquet|csv` (nhỏ): % thời gian congested ở giờ cao điểm cho mỗi ô.
+  - `sensitivity_threshold.json`: % ô congested khi ngưỡng 0.5 / 0.6 / 0.7.
+  - `dwell_filter_effect.json`: phân phối tốc độ trước/sau lọc dwell (thay bảng bịa cũ).
+
+**S4.2 Kiểm chứng RQ1 (không có ground truth → kiểm chứng gián tiếp, phải ghi rõ trong report)**
+- (a) Đồng nhất nội tại: `speed` báo cáo vs `v_seg` (S2.2).
+- (b) Hợp lý theo thời gian: đáy tốc độ rơi vào 7–9h và 17–19h ngày thường; ngày lễ cao hơn.
+- (c) Kiểm chứng bằng sự kiện: ngày cấm đường diễu binh → ô vùng trung tâm mất xe/giảm tốc (liên kết RQ4).
+- (d) Định tính (P1): đối chiếu top-5 ô kẹt nhất với lớp traffic điển hình của Google Maps cùng khung giờ (ảnh chụp, ghi rõ là định tính).
+- Gate: (a)(b) pass. Nếu (b) fail → nghi ngờ timezone/free-flow, quay lại S1.1/S3.2.
+
+**S4.3 Gắn tên đường cho ô** (P1): reverse-geocode tâm ô của top-50 ô (OSM Nominatim, ≤1 request/s, cache kết quả vào `results/cell_names.csv`). Cần thiết để insight đọc được ("Cộng Hòa gần Lăng Cha Cả" thay cho "hcmc_181_120").
+
+**🔍 REVIEW #3** — gửi: `results/03_*`, `results/rq1/*`, hình vẽ.
+
+---
+
+### PHASE 5 — RQ3 Hotspots & RQ4 Event impact  (P0)
+
+**S5.1 RQ3 – Bus delay** `pipelines/batch/06_rq3_hotspots.py`
+- Mỗi segment chạy: `delay = max(0, dt − dist / v_ff(cell))`.
+- Tổng hợp theo ô, theo (ô, giờ), theo (ô, day_type): `total_delay_bus_hours`, `delay_per_pass` (delay trung bình mỗi lượt xe đi qua ô), `n_passes`.
+- Xếp hạng top-50 theo (i) tổng delay (tác động) và (ii) delay/lượt (cường độ).
+- **Độ ổn định:** chia dữ liệu ngày thường theo tuần → Spearman rank giữa các tuần, Jaccard top-20.
+- **Độ nhạy:** xếp hạng có/không có lọc dwell (và lọc gần trạm OSM nếu làm S5.3).
+- Độ tin cậy (P1): theo (ô, giờ cao điểm): `P90/P50` của `v_sm` → ô "không đoán trước được".
+- Output `results/rq3/`.
+- Gate: tổng delay toàn mạng có độ lớn hợp lý (đối chiếu: số bus-hours vận hành/ngày ≈ số xe × giờ chạy; delay phải là một phần nhỏ hơn con số đó). Jaccard/Spearman được báo cáo dù cao hay thấp.
+
+**S5.2 RQ4 – Sự kiện** `pipelines/batch/07_rq4_events.py`
+- Ngày treatment: các ngày cấm đường (từ config). Control: **cùng thứ trong tuần** ở các tuần bình thường trước đó.
+- Vùng: (i) vùng cấm đường — polygon định nghĩa thủ công trong config, kèm link nguồn tin; (ii) phần còn lại.
+- **Difference-in-differences** trên `v_sm` (và `r`) theo khung giờ cấm.
+- **Phát hiện detour bằng dữ liệu:** ô có `n_passes` giảm > X% vs control (xe không đi qua nữa) và ô có lượt tăng bất thường (đường vòng).
+- Lễ 30/4–1/5: so với ngày thường → tốc độ tăng bao nhiêu ở các hotspot RQ3.
+- Output `results/rq4/`.
+- Gate: ô "mất xe" phải nằm trong/sát vùng cấm đường. Nếu không → xem lại ngày/polygon trước khi viết kết luận.
+
+**S5.3 (P1) Lọc gần trạm dừng**: chạy `fetch_osm_roads.py` (bus stops OSM) → cờ `near_stop` (≤ 30 m) + tốc độ thấp → so sánh kết quả RQ3 có/không có lọc.
+
+**🔍 REVIEW #4** — gửi: `results/rq3/*`, `results/rq4/*`.
+
+---
+
+### PHASE 6 — RQ2 Forecasting  (P0)
+
+**S6.1 Feature table trên lưới đầy đủ** `pipelines/batch/08_features.py`
+- Chọn ô đủ dữ liệu (≥ K slot có dữ liệu trong train; K trong config).
+- Lưới đầy đủ: `ô × ngày × slot (05:00–22:00)`; `global_slot = day_index*96 + slot`.
+- **Lag/lead bằng join trên `global_slot ± k`**, KHÔNG dùng `lag()` theo thứ tự dòng. Lag thiếu → điền giá trị historical + cờ `lag_k_missing`.
+- Features: `r_t, r_t-1, r_t-2` (+ cờ missing), `n_buses_t`, trung bình `r_t` của 8 ô láng giềng (từ row/col của cell_id), hist profile (train-only), `v_ff`, hour, day_type, is_holiday, is_event.
+- Target: `r_{t+1}` (+15 phút), `r_{t+2}` (+30 phút); nhãn `congested = r < 0.6`. Chỉ giữ dòng có target quan sát được và `n_buses ≥ 2`.
+
+**S6.2 Split (cố định trong config — đã chốt ở REVIEW #1)**
+- Train: 20/03 → 13/04 · Validation: 14/04 → 17/04 · **Test: 18/04 → 10/05**.
+- Tập test được **phân tầng theo ngày**, không cắt thành các khoảng liền nhau:
+  - `test_event`: các ngày cấm đường (18, 22, 25, 27, 30/04 — sau khi Phase 1 xác minh bằng dữ liệu)
+  - `test_holiday`: 30/04 → 04/05 (30/04 thuộc cả hai nhóm, báo cáo riêng)
+  - `test_normal`: các ngày test còn lại (19–21, 23, 24, 26, 28, 29/04 và 05 → 10/05)
+- Validation (14–17/04) chỉ gồm ngày thường, không có cuối tuần; chấp nhận được vì chỉ dùng để tune tham số. Model cuối train lại trên train + val.
+- Script `tests/test_no_leakage.py`: assert profile/free-flow chỉ dùng train; mọi feature có timestamp ≤ t; tập train/test không giao nhau.
+
+**S6.3 Train & evaluate** `pipelines/batch/09_rq2_forecast.py`
+- Mô hình: (1) Historical (train profile), (2) Persistence (`r_t`), (3) Linear Regression, (4) GBTRegressor. Tuning nhỏ trên validation; train lại trên train+val rồi chạy test.
+- Metric: MAE, RMSE (trên `r` và quy về km/h), Precision/Recall/F1 cho nhãn congested; **tách riêng** test-normal / test-event; tách theo confidence; **tách theo "onset"** (các slot mà `r_t ≥ 0.6` nhưng `r_{t+1} < 0.6`) — đây là nơi model có thể hơn persistence.
+- Feature importance thật từ GBT.
+- Output: `results/rq2/metrics.json`, `feature_importance.json`, `predictions_sample.parquet`; model vào `data/models/`.
+- Gate:
+  - `test_no_leakage.py` pass.
+  - **Kiểm tra tỉnh táo:** nếu GBT tốt hơn persistence > 40% MAE ở +15 phút → nghi leakage, dừng và kiểm tra.
+  - Kết quả được báo cáo **trung thực kể cả khi GBT ≈ persistence**. Khi đó phân tích "onset" là câu chuyện chính.
+
+**🔍 REVIEW #5** — gửi: code S6.1–S6.3 + `results/rq2/*`.
+
+---
+
+### PHASE 7 — Speed layer streaming thật  (P0 bản tối thiểu, P1 bản đầy đủ)
+*Đề tài là "Data streaming & Big Data Platform for Transportation" → phải có demo streaming chạy thật.*
+
+**S7.1 Replay producer**: phát lại **1 ngày thật** (chọn 1 ngày thường và 1 ngày cấm đường) từ lake → Kafka topic `bus-gps-raw`, sắp theo thời gian, tốc độ phát lại cấu hình được. Log throughput thật.
+
+**S7.2 Spark Structured Streaming** `pipelines/streaming/speed_layer.py`
+- Kafka → parse → làm sạch (dùng chung `common/cleaning.py`) → `withWatermark` → `dropDuplicatesWithinWatermark(vehicle, datetime)`.
+- Window 15 phút, slide 5 phút; `approx_count_distinct(vehicle)`; tốc độ = trung bình `speed` báo cáo trên ping chạy (lý do: streaming không cần state theo xe; căn cứ là tương quan đã kiểm chứng ở S2.2 — ghi rõ trong report).
+- `foreachBatch`: join `v_ff` (broadcast từ batch) → `r`, mức, confidence → upsert vào Postgres `live_cell_state` + append vào `cell_state_history`.
+- (P1) Chấm điểm +15/+30 phút trong `foreachBatch` bằng GBT model đã lưu, lag lấy từ `cell_state_history`.
+- Ghi `StreamingQueryProgress` (thời lượng micro-batch, số dòng nhập/giây) vào `results/07_streaming_metrics.json`.
+
+**S7.3 Kiểm chứng tính nhất quán Lambda**
+- So sánh output streaming của ngày replay với output batch cùng ngày (cùng ô, cùng cửa sổ): MAE của `r`, % trùng mức. Chênh lệch nhỏ (do khác cách tính tốc độ, dữ liệu trễ) phải được giải thích.
+- Đo end-to-end latency: thời điểm ghi vào Postgres − thời điểm kết thúc window theo đồng hồ replay.
+- Gate: job chạy ≥ 30 phút replay không crash; `07_streaming_metrics.json` có số thật; báo cáo nhất quán batch–stream.
+
+**🔍 REVIEW #6** — gửi: code + metrics + kết quả so sánh batch/stream.
+
+---
+
+### PHASE 8 — Serving & Dashboard trên dữ liệu thật  (P0 tối thiểu)
+
+**S8.1 Backend**: endpoint chỉ đọc từ `results/*.json` (batch) và Postgres (live). Mỗi response trả kèm `_meta.source`. Không có số hằng phân tích trong code.
+
+**S8.2 Frontend** (giữ MapLibre và design hiện tại, đổi nguồn dữ liệu):
+- **Live map**: ô lưới tô màu theo `r` từ Postgres (đang replay), badge confidence.
+- **Historical explorer**: chọn ngày + slot → bản đồ RQ1 từ batch.
+- **Insights**: các tab Data quality (funnel thật) · RQ1 · RQ3 hotspots (top-N + bản đồ) · RQ4 parade (DiD + ô detour) · RQ2 benchmark · System performance (số đo thật).
+- (P2) Overlay corridor: tính từ ô dọc polyline, không gõ tay free-flow.
+
+**S8.3 Audit "không bịa số"**
+- Script `scripts/audit_results.py`: duyệt mọi file `results/*.json`, kiểm tra có `_meta` hợp lệ, liệt kê file nào được dashboard/report dùng.
+- Review thủ công: `grep` các literal số trong `backend/app` và `frontend/src/components` → mỗi số còn lại phải là hằng UI (màu, kích thước), không phải kết quả.
+- Gate: audit pass; demo chạy bằng `make up` + `make replay DAY=...` trên máy sạch.
+
+**🔍 REVIEW #7** — gửi: diff backend/frontend + output audit.
+
+---
+
+### PHASE 9 — Report, Slides, Video Mini-project  (P0)
+*Bắt đầu viết khung report song song từ Phase 4; Phase 9 là hoàn thiện.*
+
+**S9.1 Bảng/hình tự sinh**: `scripts/build_report_assets.py` đọc `results/` → xuất bảng (markdown/LaTeX) + hình vào `report/assets/`. Không chép số bằng tay.
+
+**S9.2 Final report** (~15–25 trang, PDF). Cấu trúc:
+1. Abstract
+2. Introduction: bối cảnh, stakeholder (MCPT), goal, RQ1–RQ4, đóng góp
+3. Related work (ngắn, trích dẫn thật — bus as probe / floating car data, travel-time estimation, short-term traffic forecasting)
+4. Dataset & Data quality (Phase 1–2, funnel thật)
+5. System architecture (Lambda: batch + speed layer + serving), lý do chọn công nghệ
+6. Methodology: làm sạch, segment & space-mean speed, free-flow, congestion index, delay metric, DiD, forecasting & split
+7. Results: RQ1, RQ2, RQ3, RQ4 (mỗi RQ: kết quả → ý nghĩa → quyết định gợi ý)
+8. System evaluation: thời gian ETL, throughput Kafka, độ trễ micro-batch, nhất quán batch–stream
+9. Discussion & Limitations: không có ground truth, độ thưa, dwell, chỉ 31 tuyến/50 ngày, giả định free-flow
+10. Conclusion & Future work
+11. Appendix: tái lập (lệnh `make`), **"Thay đổi so với Milestone 1"**, phân công thành viên
+
+**S9.3 Slides Mini-project** (~12–15 slide): Problem & goal → Data → Kiến trúc → Data challenges & cách xử lý → RQ1 → RQ3 → RQ4 → RQ2 → Hiệu năng hệ thống → Demo → Limitations → Kết luận.
+
+**S9.4 Video Mini-project**: theo slides + demo live (replay ngày cấm đường trên bản đồ). Mỗi thành viên trình bày phần mình. Upload YouTube *unlisted* hoặc Drive "anyone with link"; **mở thử link bằng cửa sổ ẩn danh**.
+
+- Gate Phase 9: mỗi số trong report/slides có trong `results/` (kiểm tra chéo bằng S9.1); một thành viên chưa viết phần đó đọc soát toàn bộ report.
+
+**🔍 REVIEW #8** — gửi: report PDF + slides.
+
+---
+
+### TRACK S — Seminar (chạy song song từ Phase 2, 1 thành viên phụ trách)  (P0)
+
+Yêu cầu: chủ đề **khác 10 bài giảng**, được phép lấy từ mini-project; slides & video **khác** của mini-project.
+
+**SS.1 Chốt chủ đề** — đối chiếu danh sách 10 bài giảng trên LMS trước. Đề xuất (theo thứ tự ưu tiên):
+1. **Spatial indexing & distributed geospatial processing cho dữ liệu quỹ đạo lớn** — Geohash vs Uber H3 vs Google S2, Apache Sedona trên Spark. Gắn trực tiếp với lưới ô của project; demo nhỏ: so sánh lưới vuông với H3 trên dữ liệu bus.
+2. **Map-matching quỹ đạo GPS** (HMM map-matching, OSRM/Valhalla) — vì sao project dùng lưới ô thay vì map-matching.
+3. **Stateful stream processing & exactly-once** (Kafka + Spark/Flink) — chỉ chọn nếu streaming **không** nằm trong 10 bài giảng.
+- Gate: chủ đề không trùng bài giảng (ghi tên 10 bài giảng vào `seminar/README.md` để chứng minh).
+
+**SS.2 Nội dung**: khái niệm → cách hoạt động → so sánh/đánh đổi → demo nhỏ trên dữ liệu project → khi nào nên dùng.
+
+**SS.3** Slides seminar (~15 slide) + video seminar riêng. Gate: link video mở được ở chế độ ẩn danh.
+
+---
+
+### PHASE 10 — Đóng gói & nộp bài  (P0)
+
+**S10.1 Repo sạch**: README viết lại (goal, RQ, cách chạy từng phase, cấu trúc, cách lấy dataset); không có `.env`/secret; không có raw data; tag `v1.0-final`.
+**S10.2 Kiểm tra trên máy sạch**: clone mới → làm theo README → `make test` + `make up` chạy được (batch có thể chạy trên sample để kiểm tra luồng).
+**S10.3 Checklist nộp:**
+- [ ] D1 `CO5135_MiniProject_Final_<Nhom>.pdf`
+- [ ] D2 Source: link GitHub (tag `v1.0-final`) + file zip
+- [ ] D3 Slides Mini-project (PDF)
+- [ ] D4 Link video Mini-project (đã test ẩn danh)
+- [ ] D5 Slides Seminar (PDF)
+- [ ] D6 Link video Seminar (đã test ẩn danh)
+- [ ] Nộp trước 22:00 ngày 11/12; chụp màn hình xác nhận nộp
+
+**🔍 REVIEW #9 (final)** — checklist trên + đọc lướt toàn bộ gói nộp.
+
+---
+
+## 3. Thứ tự & song song hóa
+
+```
+Phase 0 ─► Phase 1 ─► Phase 2 ─► Phase 3 ─┬─► Phase 4 ─► Phase 5 ─┐
+                                          │                       ├─► Phase 8 ─► Phase 9 ─► Phase 10
+                                          └─► Phase 6 ────────────┤
+                         Phase 7 (sau Phase 3; cần v_ff) ─────────┘
+Track S: bắt đầu sau Phase 0, chạy song song đến trước Phase 10
+Khung report: bắt đầu từ Phase 4
+```
+Gợi ý phân vai 3 người: **A** Data engineering (Phase 0–3, 7) · **B** Analytics/ML (Phase 4–6) · **C** Serving/Dashboard (Phase 8) + Seminar + ghép report. Mọi người viết phần report của mình.
+
+## 4. Cut-line (khi trễ, cắt theo thứ tự này — từ trên xuống)
+
+1. P2: overlay corridor, thời tiết, phân tích lịch chạy so với Table 2 (cần suy ra tuyến cho từng xe — khó)
+2. P1: reverse-geocode tên đường (S4.3) → dùng tọa độ + ảnh bản đồ
+3. P1: lọc gần trạm OSM (S5.3)
+4. P1: chấm điểm forecast trong streaming (S7.2) → streaming chỉ làm estimation
+5. P1: Historical explorer trên dashboard → chỉ giữ Live map + Insights
+6. Chạy toàn bộ trên một phần dữ liệu (vd 4 tuần), **nêu rõ trong report**
+
+**KHÔNG BAO GIỜ cắt:** số liệu thật, kiểm tra leakage, report, video, seminar, phần Limitations trung thực.
+
+## 5. Chuẩn file kết quả (`results/`)
+
+Mọi file JSON có dạng:
+```json
+{
+  "_meta": {
+    "script": "pipelines/batch/06_rq3_hotspots.py",
+    "git_sha": "abc1234",
+    "generated_at": "2026-12-05T14:03:00+07:00",
+    "input": "data/lake/segments",
+    "date_range": ["2025-03-20", "2025-05-10"],
+    "filters": "moving segments, non-dwell, non-layover",
+    "rows_in": 98123456,
+    "runtime_s": 812.4,
+    "config_hash": "…"
+  },
+  "data": { }
+}
+```
+Viết qua một helper chung `pipelines/common/results.py::write_result(name, data, meta)`.
+
+## 6. Mẫu STEP REPORT (dán cho reviewer)
+
+```
+STEP: S2.2 — Tạo segment
+STATUS: PASS | FAIL | PARTIAL
+COMMIT: <sha>
+LỆNH ĐÃ CHẠY:
+  <copy nguyên lệnh>
+OUTPUT THẬT (trích log, không tóm tắt lại bằng lời):
+  <...>
+FILE KẾT QUẢ: results/02_speed_validation.json  (dán nội dung nếu < 50 dòng)
+GATE:
+  - [x] tương quan speed vs v_seg = 0.93 (Milestone 0.95)
+  - [ ] ...
+SAI KHÁC SO VỚI PLAN / GIẢ ĐỊNH MỚI:
+  <...>
+VẤN ĐỀ / CÂU HỎI:
+  <...>
+```
+
+## 7. Change log
+| Ngày | Step | Thay đổi | Lý do |
+|---|---|---|---|
+| 01/12/2026 | — | Tạo plan | Review: prototype dùng số giả lập; chuyển sang phân tích trên dữ liệu thật |
+| 01/12/2026 | S1.0, S1.1, S2.1 | Thêm bước staging Parquet; profile thêm độ phủ thời gian, trùng lặp giữa các shard, ngữ nghĩa field, xác minh ngày cấm đường bằng dữ liệu; ETL dedup toàn cục, sửa hướng tọa độ và mặc định ignition | REVIEW #1: shard chồng thời gian và có trùng lặp; field thiếu = mặc định protobuf; tọa độ thật là x=lng |
+| 01/12/2026 | S6.2 | Split: train 20/03–13/04, val 14–17/04, test 18/04–10/05 phân tầng event/holiday/normal | REVIEW #1: hợp luyện 18/04 và 22/04 làm hỏng split cũ; phân tầng theo ngày giữ được nhiều ngày test bình thường hơn |
