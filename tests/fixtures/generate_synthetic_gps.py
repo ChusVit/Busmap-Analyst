@@ -1,8 +1,8 @@
 """
-Generates a realistic sample HCMC Bus GPS JSONL dataset strictly adhering to
-Table 3 & Table 4 of HCMC_BUS_GPS_DATASET_ver_1.pdf (HPC Lab, HCMUT),
-including real-world artifacts: swapped (x, y) coordinates (~2%), bus stop
-dwell-time events (door_up/door_down=True), and omitted zero fields.
+SYNTHETIC DATA GENERATOR — FOR UNIT TESTING ONLY.
+NEVER use this file or its output for analytics, modeling, or reporting (GEMINI.md Rule 3).
+
+Mirrors Table 3 & Table 4 schema of HCMC_BUS_GPS_DATASET_ver_1.pdf for unit tests.
 """
 import json
 import random

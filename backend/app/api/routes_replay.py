@@ -1,23 +1,16 @@
-from fastapi import APIRouter
+"""
+Stream Replay Control Routes (Phase 7).
+Placeholder returning HTTP 503 until real Kafka replay producer is connected.
+"""
+from typing import Any, Dict
+from fastapi import APIRouter, HTTPException
 
-from app.schemas.traffic import ReplayControlRequest, ReplayStatusDTO
-from app.services.replay_manager import replay_manager
-
-router = APIRouter(prefix="/api/v1/replay", tags=["Stream Replay Control"])
-
-
-@router.get("/status", response_model=ReplayStatusDTO)
-def get_replay_status() -> ReplayStatusDTO:
-    return replay_manager.get_status()
+router = APIRouter(prefix="/api/v1/replay", tags=["Stream Replay"])
 
 
-@router.post("/control", response_model=ReplayStatusDTO)
-async def control_replay(req: ReplayControlRequest) -> ReplayStatusDTO:
-    status = replay_manager.configure(
-        action=req.action,
-        speed_multiplier=req.speed_multiplier,
-        scenario=req.scenario,
-        sim_hour=req.sim_hour,
+@router.get("/status")
+def get_replay_status() -> Dict[str, Any]:
+    raise HTTPException(
+        status_code=503,
+        detail="results not generated yet: real Kafka replay (Phase 7) not started",
     )
-    await replay_manager.broadcast_current_state()
-    return status

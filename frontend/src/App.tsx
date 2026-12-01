@@ -1,202 +1,84 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActiveTripOverlay,
-  CorridorDetail,
-  CorridorGeoJSON,
-  HorizonType,
-  ReplayStatus,
-  ScenarioType,
-} from './types/traffic';
-import {
-  connectTrafficWebSocket,
-  controlReplay,
-  fetchCorridorDetail,
-  fetchLiveTraffic,
-  fetchRoutes,
-} from './services/api';
-import { TopControlBar } from './components/TopControlBar';
+import React, { useState } from 'react';
+import { BarChart3, Database, Map as MapIcon } from 'lucide-react';
 import { TrafficMap } from './components/TrafficMap';
-import { ReplayDock } from './components/ReplayDock';
-import { TrafficLegend } from './components/TrafficLegend';
-import { CorridorDrawer } from './components/CorridorDrawer';
-import { InsightsDashboard } from './components/InsightsDashboard';
-import { TripPlannerPanel } from './components/TripPlannerPanel';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'map' | 'insights'>('map');
-  const [horizon, setHorizon] = useState<HorizonType>('now');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRoute, setSelectedRoute] = useState('');
-  const [routes, setRoutes] = useState<string[]>([]);
-  const [showPlanner, setShowPlanner] = useState(false);
-  const [wsConnected, setWsConnected] = useState(false);
-
-  const [replayStatus, setReplayStatus] = useState<ReplayStatus | null>(null);
-  const [rawGeojson, setRawGeojson] = useState<CorridorGeoJSON | null>(null);
-  const [routeGeojson, setRouteGeojson] = useState<CorridorGeoJSON | null>(null);
-
-  const [selectedCorridorId, setSelectedCorridorId] = useState<string | null>(null);
-  const [corridorDetail, setCorridorDetail] = useState<CorridorDetail | null>(null);
-  const [flyToCoords, setFlyToCoords] = useState<[number, number] | null>(null);
-  const [tripOverlay, setTripOverlay] = useState<ActiveTripOverlay | null>(null);
-
-  // Initial REST fetch + route list
-  useEffect(() => {
-    fetchLiveTraffic()
-      .then((res) => {
-        setReplayStatus(res.replay);
-        setRawGeojson(res.geojson);
-      })
-      .catch(console.error);
-    fetchRoutes().then(setRoutes).catch(console.error);
-  }, []);
-
-  // Fetch single continuous route geometry whenever a specific bus route is selected or stream ticks
-  useEffect(() => {
-    if (!selectedRoute) {
-      setRouteGeojson(null);
-      return;
-    }
-    fetchLiveTraffic(selectedRoute)
-      .then((res) => {
-        setRouteGeojson(res.geojson);
-        // Center map on the midpoint of the selected route when first selected
-        const feats = res.geojson.features;
-        if (feats.length > 0) {
-          const midFeat = feats[Math.floor(feats.length / 2)];
-          setFlyToCoords([midFeat.properties.center_lng, midFeat.properties.center_lat]);
-        }
-      })
-      .catch(console.error);
-  }, [selectedRoute]);
-
-  // Keep selected route's traffic colors updated on every WebSocket tick (without re-flying the camera)
-  useEffect(() => {
-    if (!selectedRoute || !replayStatus?.sim_time_vn) return;
-    fetchLiveTraffic(selectedRoute)
-      .then((res) => setRouteGeojson(res.geojson))
-      .catch(console.error);
-  }, [selectedRoute, replayStatus?.sim_time_vn]);
-
-  // Live WebSocket stream
-  useEffect(() => {
-    const disconnect = connectTrafficWebSocket(
-      (payload) => {
-        setReplayStatus(payload.replay);
-        setRawGeojson(payload.geojson);
-      },
-      setWsConnected
-    );
-    return disconnect;
-  }, []);
-
-  // Refresh corridor detail drawer whenever selection or stream updates
-  useEffect(() => {
-    if (!selectedCorridorId) {
-      setCorridorDetail(null);
-      return;
-    }
-    fetchCorridorDetail(selectedCorridorId)
-      .then(setCorridorDetail)
-      .catch(console.error);
-  }, [selectedCorridorId, replayStatus?.sim_time_vn]);
-
-  // When Trip Planner has an active route focused, hide all other background corridors to keep the map uncluttered
-  const filteredGeojson = useMemo<CorridorGeoJSON | null>(() => {
-    if (tripOverlay) {
-      return { type: 'FeatureCollection', features: [] };
-    }
-    if (selectedRoute && routeGeojson) {
-      return routeGeojson;
-    }
-    if (!rawGeojson) return null;
-    const q = searchQuery.trim().toLowerCase();
-    return {
-      type: 'FeatureCollection',
-      features: rawGeojson.features.filter((f) => {
-        const p = f.properties;
-        return (
-          !q ||
-          p.name.toLowerCase().includes(q) ||
-          p.district.toLowerCase().includes(q)
-        );
-      }),
-    };
-  }, [rawGeojson, routeGeojson, searchQuery, selectedRoute, tripOverlay]);
-
-  const handleSelectCorridor = useCallback(
-    (corridorId: string) => {
-      setSelectedCorridorId(corridorId);
-      const feat = rawGeojson?.features.find((f) => f.properties.corridor_id === corridorId);
-      if (feat) {
-        setFlyToCoords([feat.properties.center_lng, feat.properties.center_lat]);
-      }
-    },
-    [rawGeojson]
-  );
-
-  const handleReplayControl = useCallback(
-    async (payload: {
-      action?: 'play' | 'pause' | 'reset' | 'configure';
-      speed_multiplier?: number;
-      scenario?: ScenarioType;
-    }) => {
-      try {
-        const updated = await controlReplay(payload);
-        setReplayStatus(updated);
-      } catch (err) {
-        console.error(err);
-      }
-    },
-    []
-  );
 
   return (
     <div className="relative w-screen h-screen bg-[#F7F8FA] overflow-hidden">
-      <TopControlBar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        horizon={horizon}
-        onHorizonChange={setHorizon}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedRoute={selectedRoute}
-        routes={routes}
-        onRouteChange={setSelectedRoute}
-        showPlanner={showPlanner}
-        onTogglePlanner={() => setShowPlanner((v) => !v)}
-        wsConnected={wsConnected}
-      />
+      <header className="fixed top-4 left-4 right-4 z-20 flex items-center justify-between gap-3 pointer-events-none">
+        <div className="frosted-panel flex items-center gap-2.5 rounded-2xl px-4 py-2.5 pointer-events-auto">
+          <div className="w-8 h-8 rounded-xl bg-teal-600 flex items-center justify-center text-white font-bold text-xs">
+            BK
+          </div>
+          <div>
+            <div className="text-sm font-extrabold text-slate-900 leading-tight">
+              HCMC Traffic Analytics (CO5135)
+            </div>
+            <div className="text-[11px] text-amber-700 font-semibold">
+              Phase 0 — Đang chờ dữ liệu thật từ Batch & Streaming Pipeline
+            </div>
+          </div>
+        </div>
+
+        <div className="frosted-panel flex items-center gap-1 rounded-2xl p-1 pointer-events-auto">
+          <button
+            onClick={() => setActiveTab('map')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+              activeTab === 'map'
+                ? 'bg-teal-600 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <MapIcon className="w-3.5 h-3.5" />
+            <span>Bản đồ Live</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('insights')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+              activeTab === 'insights'
+                ? 'bg-teal-600 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <BarChart3 className="w-3.5 h-3.5" />
+            <span>Kết quả Phân tích</span>
+          </button>
+        </div>
+      </header>
 
       {activeTab === 'map' ? (
         <>
           <TrafficMap
-            geojson={filteredGeojson}
-            horizon={horizon}
-            selectedCorridorId={selectedCorridorId}
-            flyToCoords={flyToCoords}
-            tripOverlay={tripOverlay}
-            onSelectCorridor={handleSelectCorridor}
+            geojson={null}
+            horizon="now"
+            selectedCorridorId={null}
+            flyToCoords={null}
+            tripOverlay={null}
+            onSelectCorridor={() => {}}
           />
-          {!showPlanner && <TrafficLegend />}
-          <ReplayDock status={replayStatus} onControl={handleReplayControl} />
-          <TripPlannerPanel
-            isOpen={showPlanner}
-            currentScenario={replayStatus?.scenario || 'weekday_rush'}
-            onClose={() => {
-              setShowPlanner(false);
-              setTripOverlay(null);
-            }}
-            onShowTripOverlay={(overlay) => setTripOverlay(overlay)}
-          />
-          <CorridorDrawer
-            detail={corridorDetail}
-            onClose={() => setSelectedCorridorId(null)}
-            onSelectCorridor={handleSelectCorridor}
-          />
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 frosted-panel rounded-2xl px-5 py-3 flex items-center gap-3 text-xs text-slate-700">
+            <Database className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              <b>Chưa có dữ liệu streaming thật (HTTP 503):</b> Bản đồ sẽ hiển thị lưới ô thật sau khi hoàn thành Phase 1–7.
+            </span>
+          </div>
         </>
       ) : (
-        <InsightsDashboard />
+        <div className="w-full h-full flex items-center justify-center px-6">
+          <div className="bento-card max-w-lg rounded-2xl p-8 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
+              <Database className="w-6 h-6" />
+            </div>
+            <h1 className="text-lg font-extrabold text-slate-900">
+              Chưa có kết quả phân tích (results not generated yet)
+            </h1>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Toàn bộ dữ liệu giả lập đã được gỡ bỏ ở <b>S0.5</b>. Các biểu đồ và bảng số liệu cho RQ1–RQ4 sẽ được nạp tự động từ thư mục <code>results/*.json</code> sau khi chạy Spark Batch Pipeline trên tập dữ liệu thật 34 GB.
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );
