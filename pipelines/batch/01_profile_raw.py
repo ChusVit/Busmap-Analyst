@@ -19,9 +19,10 @@ import os
 import sys
 import time
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
+from zoneinfo import ZoneInfo
 
 from pyspark.sql import SparkSession, Window, functions as F
 
@@ -149,10 +150,8 @@ def main() -> None:
         F.count("*").alias("total_rows"),
         F.countDistinct("vehicle").alias("distinct_vehicles"),
         F.countDistinct("date_vn").alias("distinct_dates_vn"),
-        F.min("ts_utc").alias("min_ts_utc"),
-        F.max("ts_utc").alias("max_ts_utc"),
-        F.min("ts_vn").alias("min_ts_vn"),
-        F.max("ts_vn").alias("max_ts_vn"),
+        F.min("datetime").alias("min_dt"),
+        F.max("datetime").alias("max_dt"),
         F.sum(F.when(is_std, 1).otherwise(0)).alias("coord_x_lng_std"),
         F.sum(F.when(~is_std & is_swp, 1).otherwise(0)).alias("coord_x_lat_swapped"),
         F.sum(F.when(~is_std & ~is_swp, 1).otherwise(0)).alias("coord_neither"),
@@ -234,19 +233,18 @@ def main() -> None:
             if c < 1000:
                 service_gap_hours.append({"date_vn": d, "hour_vn": h, "pings": c})
 
+    vn_tz = ZoneInfo(cfg["project"]["timezone"])
     shard_ranges = [
         {
             "shard_id": r["shard_id"],
             "rows": int(r["rows"]),
-            "min_ts_vn": r["min_ts_vn"].strftime("%Y-%m-%d %H:%M:%S") if r["min_ts_vn"] else None,
-            "max_ts_vn": r["max_ts_vn"].strftime("%Y-%m-%d %H:%M:%S") if r["max_ts_vn"] else None,
+            "min_ts_vn": datetime.fromtimestamp(int(r["min_dt"]), tz=vn_tz).strftime("%Y-%m-%d %H:%M:%S") if r["min_dt"] is not None else None,
+            "max_ts_vn": datetime.fromtimestamp(int(r["max_dt"]), tz=vn_tz).strftime("%Y-%m-%d %H:%M:%S") if r["max_dt"] is not None else None,
             "span_hours": round((r["max_dt"] - r["min_dt"]) / 3600.0, 2) if r["max_dt"] and r["min_dt"] else 0.0,
         }
         for r in df_t.groupBy("shard_id")
         .agg(
             F.count("*").alias("rows"),
-            F.min("ts_vn").alias("min_ts_vn"),
-            F.max("ts_vn").alias("max_ts_vn"),
             F.min("datetime").alias("min_dt"),
             F.max("datetime").alias("max_dt"),
         )
@@ -373,6 +371,18 @@ def main() -> None:
         ctrl_avg_pings = sum(ctrl_pings_list) / len(ctrl_pings_list) if ctrl_pings_list else 0.0
         drop_pct = round(100.0 * (1.0 - ev_pings / ctrl_avg_pings), 2) if ctrl_avg_pings > 0 else 0.0
 
+        ev_city_pings = sum(dh_map.get((ev_date, h), 0) for h in range(h_start, h_end + 1))
+        ctrl_city_list = [sum(dh_map.get((cd, h), 0) for h in range(h_start, h_end + 1)) for cd in ctrl_dates]
+        ctrl_avg_city = sum(ctrl_city_list) / len(ctrl_city_list) if ctrl_city_list else 0.0
+        city_drop_pct = round(100.0 * (1.0 - ev_city_pings / ctrl_avg_city), 2) if ctrl_avg_city > 0 else 0.0
+        outage_caveat = city_drop_pct >= 30.0
+        if drop_pct >= 25.0 and not outage_caveat:
+            status = "verified_by_data"
+        elif drop_pct >= 25.0 and outage_caveat:
+            status = "verified_with_citywide_outage_caveat"
+        else:
+            status = "unverified_by_data"
+
         parade_verification.append({
             "date": ev_date,
             "stage": ev["stage"],
@@ -381,12 +391,23 @@ def main() -> None:
             "event_polygon_pings": ev_pings,
             "control_avg_polygon_pings": round(ctrl_avg_pings, 1),
             "ping_drop_pct": drop_pct,
+            "event_citywide_pings": ev_city_pings,
+            "control_avg_citywide_pings": round(ctrl_avg_city, 1),
+            "citywide_drop_pct": city_drop_pct,
+            "confounded_by_citywide_outage": outage_caveat,
             "event_peak_vehicles_in_polygon": ev_max_veh,
-            "status": "verified_by_data" if drop_pct >= 25.0 else "unverified_by_data",
+            "status": status,
         })
 
     spark.stop()
     runtime_s = round(time.time() - t0, 2)
+
+    min_dt_int = int(ov["min_dt"]) if ov["min_dt"] is not None else None
+    max_dt_int = int(ov["max_dt"]) if ov["max_dt"] is not None else None
+    min_ts_utc_str = datetime.fromtimestamp(min_dt_int, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S") if min_dt_int is not None else None
+    max_ts_utc_str = datetime.fromtimestamp(max_dt_int, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S") if max_dt_int is not None else None
+    min_ts_vn_str = datetime.fromtimestamp(min_dt_int, tz=vn_tz).strftime("%Y-%m-%d %H:%M:%S") if min_dt_int is not None else None
+    max_ts_vn_str = datetime.fromtimestamp(max_dt_int, tz=vn_tz).strftime("%Y-%m-%d %H:%M:%S") if max_dt_int is not None else None
 
     result_data = {
         "overview": {
@@ -395,10 +416,10 @@ def main() -> None:
             "distinct_dates_vn": int(ov["distinct_dates_vn"]),
             "avg_rows_per_day": round(total_rows / max(int(ov["distinct_dates_vn"]), 1), 1),
             "avg_active_vehicles_per_day": round(sum(d["active_vehicles"] for d in daily_rows) / max(len(daily_rows), 1), 1),
-            "min_ts_utc": ov["min_ts_utc"].strftime("%Y-%m-%d %H:%M:%S") if ov["min_ts_utc"] else None,
-            "max_ts_utc": ov["max_ts_utc"].strftime("%Y-%m-%d %H:%M:%S") if ov["max_ts_utc"] else None,
-            "min_ts_vn": ov["min_ts_vn"].strftime("%Y-%m-%d %H:%M:%S") if ov["min_ts_vn"] else None,
-            "max_ts_vn": ov["max_ts_vn"].strftime("%Y-%m-%d %H:%M:%S") if ov["max_ts_vn"] else None,
+            "min_ts_utc": min_ts_utc_str,
+            "max_ts_utc": max_ts_utc_str,
+            "min_ts_vn": min_ts_vn_str,
+            "max_ts_vn": max_ts_vn_str,
             "staging_size_gb": round(staging_bytes / (1024 ** 3), 3),
             "runtime_s": runtime_s,
         },
