@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, BarChart3, Bus, Clock, Map as MapIcon, Search } from 'lucide-react';
+import { Activity, BarChart3, Bus, Clock, Map as MapIcon, Navigation, Search } from 'lucide-react';
 import { HorizonType } from '../types/traffic';
 
 interface TopControlBarProps {
@@ -14,6 +14,8 @@ interface TopControlBarProps {
   onRouteChange: (r: string) => void;
   showBuses: boolean;
   onToggleBuses: () => void;
+  showPlanner: boolean;
+  onTogglePlanner: () => void;
   wsConnected: boolean;
 }
 
@@ -29,6 +31,8 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
   onRouteChange,
   showBuses,
   onToggleBuses,
+  showPlanner,
+  onTogglePlanner,
   wsConnected,
 }) => {
   return (
@@ -95,6 +99,19 @@ export const TopControlBar: React.FC<TopControlBarProps> = ({
             >
               <Bus className="w-3.5 h-3.5" />
               <span>Bus Probes</span>
+            </button>
+
+            <button
+              onClick={onTogglePlanner}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition border ${
+                showPlanner
+                  ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                  : 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800 shadow-sm'
+              }`}
+              title="Gợi ý giờ xuất phát đi xe buýt đúng giờ"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>Lên lịch đi Bus</span>
             </button>
           </>
         )}

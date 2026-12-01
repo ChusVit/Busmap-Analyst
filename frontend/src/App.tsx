@@ -20,6 +20,7 @@ import { ReplayDock } from './components/ReplayDock';
 import { TrafficLegend } from './components/TrafficLegend';
 import { CorridorDrawer } from './components/CorridorDrawer';
 import { InsightsDashboard } from './components/InsightsDashboard';
+import { TripPlannerPanel } from './components/TripPlannerPanel';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'map' | 'insights'>('map');
@@ -28,6 +29,7 @@ export default function App() {
   const [selectedRoute, setSelectedRoute] = useState('');
   const [routes, setRoutes] = useState<string[]>([]);
   const [showBuses, setShowBuses] = useState(true);
+  const [showPlanner, setShowPlanner] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
 
   const [replayStatus, setReplayStatus] = useState<ReplayStatus | null>(null);
@@ -167,6 +169,8 @@ export default function App() {
         onRouteChange={setSelectedRoute}
         showBuses={showBuses}
         onToggleBuses={() => setShowBuses((v) => !v)}
+        showPlanner={showPlanner}
+        onTogglePlanner={() => setShowPlanner((v) => !v)}
         wsConnected={wsConnected}
       />
 
@@ -181,8 +185,14 @@ export default function App() {
             flyToCoords={flyToCoords}
             onSelectCorridor={handleSelectCorridor}
           />
-          <TrafficLegend />
+          {!showPlanner && <TrafficLegend />}
           <ReplayDock status={replayStatus} onControl={handleReplayControl} />
+          <TripPlannerPanel
+            isOpen={showPlanner}
+            currentScenario={replayStatus?.scenario || 'weekday_rush'}
+            onClose={() => setShowPlanner(false)}
+            onSelectRouteOnMap={(routeNo) => setSelectedRoute(routeNo)}
+          />
           <CorridorDrawer
             detail={corridorDetail}
             onClose={() => setSelectedCorridorId(null)}

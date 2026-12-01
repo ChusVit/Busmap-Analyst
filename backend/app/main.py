@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import routes_analytics, routes_replay, routes_traffic, ws
+from app.api import routes_analytics, routes_planner, routes_replay, routes_traffic, ws
 from app.core.config import get_settings
 from app.core.database import init_db
 from app.services.replay_manager import replay_manager
@@ -41,6 +41,7 @@ app.add_middleware(
 app.include_router(routes_traffic.router)
 app.include_router(routes_replay.router)
 app.include_router(routes_analytics.router)
+app.include_router(routes_planner.router)
 app.include_router(ws.router)
 
 

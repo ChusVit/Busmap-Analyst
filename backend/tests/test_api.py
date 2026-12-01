@@ -35,3 +35,23 @@ def test_health_and_live_traffic_endpoints():
         assert client.get("/api/v1/analytics/overview").status_code == 200
         assert client.get("/api/v1/analytics/parade-case-study").status_code == 200
         assert client.get("/api/v1/analytics/model-benchmark").status_code == 200
+
+        # Smart Bus Trip Planner endpoints
+        r_places = client.get("/api/v1/planner/places")
+        assert r_places.status_code == 200
+        assert len(r_places.json()["places"]) >= 20
+
+        r_plan = client.post(
+            "/api/v1/planner/plan",
+            json={
+                "origin_id": "bachkhoa",
+                "destination_id": "dhqg",
+                "arrive_by": "08:30",
+                "early_buffer_min": 10,
+                "scenario": "weekday_rush",
+            },
+        )
+        assert r_plan.status_code == 200
+        plan_data = r_plan.json()
+        assert len(plan_data["options"]) >= 1
+        assert plan_data["options"][0]["expected_arrival_at"] == "08:20"

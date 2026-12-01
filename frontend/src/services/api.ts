@@ -37,6 +37,34 @@ export async function controlReplay(payload: {
   return res.json();
 }
 
+export async function fetchPlannerPlaces(): Promise<
+  Array<{ id: string; name: string; lat: number; lng: number; district: string }>
+> {
+  const res = await fetch(`${API_BASE}/api/v1/planner/places`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.places || [];
+}
+
+export async function planBusTrip(payload: {
+  origin_id: string;
+  destination_id: string;
+  arrive_by: string;
+  early_buffer_min: number;
+  scenario: ScenarioType;
+}): Promise<any> {
+  const res = await fetch(`${API_BASE}/api/v1/planner/plan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Không thể tính toán lộ trình' }));
+    throw new Error(err.detail || 'Không thể tính toán lộ trình');
+  }
+  return res.json();
+}
+
 export async function fetchAnalyticsBundle(): Promise<{
   overview: any;
   parade: any;
