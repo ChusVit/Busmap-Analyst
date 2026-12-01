@@ -107,9 +107,10 @@ OUTPUT THẬT:
   - part1/part1: 334 files (sub_raw_*.json)
   - part2/part2: 183 files (sub_raw_*.json)
   - auxiliary_files:
-      * archive/sample.json (70.06 MB) -> loại trừ khỏi ETL để tránh trùng lặp
+      * archive/sample.json (70.06 MB) -> loại trừ khỏi `raw_glob` vì là file sample đi kèm theo mô tả PDF Mục 5 (chưa kiểm chứng trùng lặp với 517 shard)
       * archive/vehicle_route_mapping.csv (0.11 MB, 1,546 dòng mapping vehicle,route_id,route_no)
   - detected_format: json_array (không nén gzip; mỗi shard ~40-73 MB)
+  - phạm vi kiểm tra field: chỉ đọc 200 bản ghi đầu tiên của 1 file (`archive/part1/part1/sub_raw_100.json`), chưa quét toàn bộ 517 shard (sẽ quét toàn bộ ở Phase 1)
   - top_level_fields: ["msgBusWayPoint", "msgType"]
   - msgBusWayPoint_fields_first_200: ["aircon", "datetime", "door_up", "driver", "heading", "ignition", "speed", "vehicle", "x", "y"]
   - 3 bản ghi mẫu thật:
@@ -131,7 +132,7 @@ SAI KHÁC QUAN TRỌNG PHÁT HIỆN SO VỚI TÀI LIỆU DATASET (TABLE 3):
   5. Có kèm file thật `vehicle_route_mapping.csv` (1,546 dòng mapping vehicle -> route_id, route_no), mở ra khả năng phân tích thêm theo tuyến nếu cần.
 
 VẤN ĐỀ / CÂU HỎI:
-  Đã cập nhật `raw_glob: "data/raw/archive/part*/part*/sub_raw_*.json"` vào config/project.yaml để ETL chỉ đọc 517 shard chính và loại trừ sample.json.
+  Đã cập nhật `raw_glob: "data/raw/archive/part*/part*/sub_raw_*.json"` vào config/project.yaml để chỉ đọc 517 shard chính (không đọc `sample.json`). Lưu ý: kết quả `msgBusWayPoint_fields_first_200` chỉ phản ánh 200 bản ghi đầu của 1 file.
 ```
 
 ---

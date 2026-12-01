@@ -15,6 +15,7 @@ paths:
   raw_format: "json_array"
   raw_nested_key: "msgBusWayPoint"
   vehicle_route_mapping: "data/raw/archive/vehicle_route_mapping.csv"
+  lake_staging: "data/lake/staging"
   lake_pings: "data/lake/pings"
   lake_segments: "data/lake/segments"
   lake_cell_slot: "data/lake/cell_slot"
@@ -74,15 +75,20 @@ forecasting:
 # Verified 2025 Calendar & Chronological Train / Val / Test Splits
 # ==============================================================================
 calendar:
-  dataset_start: "2025-03-20"
-  dataset_end: "2025-05-10"
+  # Dataset boundaries are cut by UTC date (2025-03-20 00:00 UTC -> 2025-05-10 23:59 UTC),
+  # which corresponds to Vietnam local time (UTC+7): 2025-03-20 07:00 ICT -> 2025-05-11 06:59 ICT.
+  dataset_start_utc: "2025-03-20"
+  dataset_end_utc: "2025-05-10"
+  dataset_start_ict: "2025-03-20T07:00:00+07:00"
+  dataset_end_ict: "2025-05-11T06:59:59+07:00"
   sources:
     holidays_official:
       - "https://thuvienphapluat.vn/chinh-sach-phap-luat-moi/vn/ho-tro-phap-luat/chinh-sach-moi/75410/lich-nghi-le-30-4-va-1-5-nam-2025-chinh-thuc-theo-thong-bao-6150-tb-bldtbxh"
-      - "Thông báo số 6150/TB-BLĐTBXH (Bộ LĐ-TB&XH): nghỉ 5 ngày liên tục 30/04–04/05/2025, hoán đổi làm bù Thứ Bảy 26/04/2025"
     parade_closures_official:
-      - "https://vov.gov.vn (Lịch hợp luyện 18/04 & 22/04, sơ duyệt 25/04, tổng duyệt 27/04, lễ chính thức 30/04/2025 tại trục Lê Duẩn, Q1)"
-      - "https://www.sggp.org.vn (Thông báo phân luồng, cấm đường của Phòng CSGT Công an TP.HCM phục vụ Lễ kỷ niệm 50 năm 30/04)"
+      - "https://vnexpress.net/hop-luyen-dieu-binh-o-duong-le-duan-toi-18-4-4875434.html"
+      - "https://tuoitre.vn/so-duyet-dieu-binh-dieu-hanh-toi-25-4-goi-y-diem-gui-xe-gan-khu-vuc-dieu-binh-dieu-hanh-20250425102239039.htm"
+      - "https://www.sggp.org.vn/tphcm-cam-xe-vao-trung-tam-de-tong-duyet-le-30-4-cap-nha-nuoc-post792474.html"
+      - "https://baochinhphu.vn/lich-trinh-dieu-binh-dieu-hanh-ngay-30-4-tai-tphcm-102250408224507085.htm"
 
   public_holidays:
     - date: "2025-04-07"
@@ -106,18 +112,23 @@ calendar:
     - date: "2025-04-18"
       stage: "Hợp luyện lần 1"
       window_ict: ["18:00", "23:59"]
+      source: "https://vnexpress.net/hop-luyen-dieu-binh-o-duong-le-duan-toi-18-4-4875434.html"
     - date: "2025-04-22"
       stage: "Hợp luyện lần 2"
       window_ict: ["17:30", "23:59"]
+      source: "https://vnexpress.net/hop-luyen-dieu-binh-o-duong-le-duan-toi-18-4-4875434.html"
     - date: "2025-04-25"
       stage: "Sơ duyệt cấp Nhà nước"
       window_ict: ["15:30", "23:59"]
+      source: "https://tuoitre.vn/so-duyet-dieu-binh-dieu-hanh-toi-25-4-goi-y-diem-gui-xe-gan-khu-vuc-dieu-binh-dieu-hanh-20250425102239039.htm"
     - date: "2025-04-27"
       stage: "Tổng duyệt cấp Nhà nước"
-      window_ict: ["03:00", "12:00"]
+      window_ict: ["03:00", "13:00"]
+      source: "https://www.sggp.org.vn/tphcm-cam-xe-vao-trung-tam-de-tong-duyet-le-30-4-cap-nha-nuoc-post792474.html"
     - date: "2025-04-30"
       stage: "Lễ kỷ niệm & Diễu binh chính thức"
       window_ict: ["03:00", "12:00"]
+      source: "https://baochinhphu.vn/lich-trinh-dieu-binh-dieu-hanh-ngay-30-4-tai-tphcm-102250408224507085.htm"
 
   # District 1 Parade Closure Core Bounding Polygon (Cầu Ba Son - Tôn Đức Thắng -
   # Nguyễn Bỉnh Khiêm - Nguyễn Đình Chiểu - Đinh Tiên Hoàng - Võ Văn Tần -
@@ -132,13 +143,39 @@ calendar:
     - [106.6885, 10.7740]
 
 splits:
-  # Adjusted from PLAN.md draft because verified official Hợp luyện lần 2 falls on 2025-04-22:
-  # keeping validation strictly free of major parade closures!
+  # Fixed per REVIEW #1 (PLAN.md S6.2):
+  # Train: 20/03 -> 13/04 | Val: 14/04 -> 17/04 | Test: 18/04 -> 10/05 (stratified by day)
   train_start: "2025-03-20"
-  train_end: "2025-04-17"
-  val_start: "2025-04-18"
-  val_end: "2025-04-21"
-  test_event_start: "2025-04-22"
-  test_event_end: "2025-05-04"
-  test_normal_start: "2025-05-05"
-  test_normal_end: "2025-05-10"
+  train_end: "2025-04-13"
+  val_start: "2025-04-14"
+  val_end: "2025-04-17"
+  test_start: "2025-04-18"
+  test_end: "2025-05-10"
+  test_strata:
+    test_event:
+      - "2025-04-18"
+      - "2025-04-22"
+      - "2025-04-25"
+      - "2025-04-27"
+      - "2025-04-30"
+    test_holiday:
+      - "2025-04-30"
+      - "2025-05-01"
+      - "2025-05-02"
+      - "2025-05-03"
+      - "2025-05-04"
+    test_normal:
+      - "2025-04-19"
+      - "2025-04-20"
+      - "2025-04-21"
+      - "2025-04-23"
+      - "2025-04-24"
+      - "2025-04-26"
+      - "2025-04-28"
+      - "2025-04-29"
+      - "2025-05-05"
+      - "2025-05-06"
+      - "2025-05-07"
+      - "2025-05-08"
+      - "2025-05-09"
+      - "2025-05-10"

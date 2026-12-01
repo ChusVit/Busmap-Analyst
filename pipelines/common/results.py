@@ -18,12 +18,19 @@ VN_TZ = timezone(timedelta(hours=7))
 
 def _git_sha() -> str:
     try:
-        return subprocess.check_output(
+        sha = subprocess.check_output(
             ["git", "rev-parse", "--short", "HEAD"],
             cwd=str(REPO_ROOT),
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
+        dirty = subprocess.check_output(
+            ["git", "status", "--porcelain"],
+            cwd=str(REPO_ROOT),
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        return f"{sha}-dirty" if dirty else sha
     except Exception:
         return "unknown"
 
