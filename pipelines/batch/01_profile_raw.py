@@ -15,6 +15,7 @@ Computes and writes `results/01_data_profile.json` with `_meta` provenance block
 from __future__ import annotations
 
 import csv
+import os
 import sys
 import time
 from collections import defaultdict
@@ -105,6 +106,9 @@ def main() -> None:
     polygon = cfg["calendar"]["parade_closure_polygon_wgs84"]
 
     staging_bytes = sum(p.stat().st_size for p in staging_dir.glob("*.parquet"))
+
+    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
     spark = (
         SparkSession.builder.appName("CO5135-S1.1-ProfileRaw")
@@ -285,8 +289,7 @@ def main() -> None:
 
     print("[S1.1] Pass 4: Vehicle mapping cross-check...")
     mapping_summary, mapped_vehicles = _audit_vehicle_route_mapping(mapping_csv)
-    mapped_df = spark.createDataFrame([(v,) for v in mapped_vehicles], ["vehicle"])
-    pings_in_mapping = df.join(F.broadcast(mapped_df), on="vehicle", how="inner").count()
+    pings_in_mapping = df.filter(F.col("vehicle").isin(list(mapped_vehicles))).count()
     mapping_summary["pings_with_vehicle_in_mapping_pct"] = round(100.0 * pings_in_mapping / total_rows, 4)
 
     print("[S1.1] Pass 5: Sampling interval (dt) & moving >5 km/h among speed-missing pings...")
