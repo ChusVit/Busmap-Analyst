@@ -1,14 +1,14 @@
 {
   "_meta": {
     "script": "pipelines/batch/00_stage_raw.py",
-    "git_sha": "4fa4ba4-dirty",
-    "generated_at": "2026-12-02T00:06:25+07:00",
+    "git_sha": "12fbf71",
+    "generated_at": "2026-12-02T01:08:38+07:00",
     "input": "data/raw/archive/part*/part*/sub_raw_*.json",
     "date_range": null,
     "filters": "",
     "rows_in": 103022631,
-    "runtime_s": 62.79,
-    "config_hash": "cc3c8d0256d1"
+    "runtime_s": 3.48,
+    "config_hash": "ddca2f8491ef"
   },
   "data": {
     "shard_count": 517,
@@ -18,7 +18,7 @@
     "exact_match": true,
     "staging_size_bytes": 1456602111,
     "staging_size_gb": 1.357,
-    "runtime_s": 62.79,
+    "runtime_s": 3.48,
     "per_shard": [
       {
         "shard_id": "sub_raw_100",
