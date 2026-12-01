@@ -32,6 +32,7 @@ export default function App() {
 
   const [replayStatus, setReplayStatus] = useState<ReplayStatus | null>(null);
   const [rawGeojson, setRawGeojson] = useState<CorridorGeoJSON | null>(null);
+  const [routeGeojson, setRouteGeojson] = useState<CorridorGeoJSON | null>(null);
   const [buses, setBuses] = useState<BusProbe[]>([]);
 
   const [selectedCorridorId, setSelectedCorridorId] = useState<string | null>(null);
@@ -48,6 +49,33 @@ export default function App() {
       .catch(console.error);
     fetchRoutes().then(setRoutes).catch(console.error);
   }, []);
+
+  // Fetch single continuous route geometry whenever a specific bus route is selected or stream ticks
+  useEffect(() => {
+    if (!selectedRoute) {
+      setRouteGeojson(null);
+      return;
+    }
+    fetchLiveTraffic(selectedRoute)
+      .then((res) => {
+        setRouteGeojson(res.geojson);
+        // Center map on the midpoint of the selected route when first selected
+        const feats = res.geojson.features;
+        if (feats.length > 0) {
+          const midFeat = feats[Math.floor(feats.length / 2)];
+          setFlyToCoords([midFeat.properties.center_lng, midFeat.properties.center_lat]);
+        }
+      })
+      .catch(console.error);
+  }, [selectedRoute]);
+
+  // Keep selected route's traffic colors updated on every WebSocket tick (without re-flying the camera)
+  useEffect(() => {
+    if (!selectedRoute || !replayStatus?.sim_time_vn) return;
+    fetchLiveTraffic(selectedRoute)
+      .then((res) => setRouteGeojson(res.geojson))
+      .catch(console.error);
+  }, [selectedRoute, replayStatus?.sim_time_vn]);
 
   // Live WebSocket stream
   useEffect(() => {
@@ -73,23 +101,25 @@ export default function App() {
       .catch(console.error);
   }, [selectedCorridorId, replayStatus?.sim_time_vn]);
 
-  // Filter GeoJSON by search query & bus route
+  // Use single continuous route GeoJSON when a route is selected; otherwise all 41 corridors
   const filteredGeojson = useMemo<CorridorGeoJSON | null>(() => {
+    if (selectedRoute && routeGeojson) {
+      return routeGeojson;
+    }
     if (!rawGeojson) return null;
     const q = searchQuery.trim().toLowerCase();
     return {
       type: 'FeatureCollection',
       features: rawGeojson.features.filter((f) => {
         const p = f.properties;
-        const matchRoute = !selectedRoute || p.bus_routes.includes(selectedRoute);
-        const matchQuery =
+        return (
           !q ||
           p.name.toLowerCase().includes(q) ||
-          p.district.toLowerCase().includes(q);
-        return matchRoute && matchQuery;
+          p.district.toLowerCase().includes(q)
+        );
       }),
     };
-  }, [rawGeojson, searchQuery, selectedRoute]);
+  }, [rawGeojson, routeGeojson, searchQuery, selectedRoute]);
 
   const filteredBuses = useMemo(() => {
     if (!selectedRoute) return buses;

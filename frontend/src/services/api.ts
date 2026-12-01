@@ -2,8 +2,9 @@ import { CorridorDetail, LiveFramePayload, ReplayStatus, ScenarioType } from '..
 
 const API_BASE = '';
 
-export async function fetchLiveTraffic(): Promise<{ replay: ReplayStatus; geojson: LiveFramePayload['geojson'] }> {
-  const res = await fetch(`${API_BASE}/api/v1/traffic/live`);
+export async function fetchLiveTraffic(route?: string): Promise<{ replay: ReplayStatus; geojson: LiveFramePayload['geojson'] }> {
+  const qs = route ? `?route=${encodeURIComponent(route)}` : '';
+  const res = await fetch(`${API_BASE}/api/v1/traffic/live${qs}`);
   if (!res.ok) throw new Error('Failed to fetch live traffic');
   return res.json();
 }

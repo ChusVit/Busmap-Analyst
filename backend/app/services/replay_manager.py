@@ -9,7 +9,9 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 from fastapi import WebSocket
@@ -40,8 +42,16 @@ class ReplayManager:
 
         self.latest_metrics: List[CorridorMetricDTO] = []
         self.latest_buses: List[BusProbeDTO] = []
+        self._bus_routes_geo: Dict[str, Any] = self._load_bus_routes_geo()
         self._ws_clients: Set[WebSocket] = set()
         self._task: Optional[asyncio.Task] = None
+
+    @staticmethod
+    def _load_bus_routes_geo() -> Dict[str, Any]:
+        p = Path(__file__).resolve().parent / "hcmc_bus_routes_snapped.json"
+        if p.exists():
+            return json.loads(p.read_text(encoding="utf-8"))
+        return {}
 
     def seed_corridors(self, db: Session) -> None:
         """Idempotently seeds the 22 HCMC bus-served arterial corridors into the database."""
@@ -236,6 +246,38 @@ class ReplayManager:
         )
 
     def build_geojson(self, route_filter: Optional[str] = None) -> Dict[str, Any]:
+        # When a specific bus route is selected, render its SINGLE 100% continuous,
+        # zero-gap, zero-branch OSM path (split into contiguous segments inheriting live
+        # congestion state from the nearest monitored corridor).
+        if route_filter and route_filter in self._bus_routes_geo and self.latest_metrics:
+            r_data = self._bus_routes_geo[route_filter]
+            features = []
+            for idx, seg_coords in enumerate(r_data["segments"], 1):
+                mid = seg_coords[len(seg_coords) // 2]
+                # Find nearest monitored corridor to inherit live traffic metrics
+                nearest = min(
+                    self.latest_metrics,
+                    key=lambda m: (m.center_lng - mid[0]) ** 2 + (m.center_lat - mid[1]) ** 2,
+                )
+                props = nearest.model_dump()
+                props["name"] = f"Tuyến {route_filter} ({r_data['route_name']}) — Đoạn {idx}/{len(r_data['segments'])}"
+                props["length_km"] = round(r_data["length_km"] / len(r_data["segments"]), 2)
+                props["bus_routes"] = [route_filter]
+                props["center_lng"] = mid[0]
+                props["center_lat"] = mid[1]
+                features.append(
+                    {
+                        "type": "Feature",
+                        "id": f"route_{route_filter}_seg_{idx}",
+                        "geometry": {
+                            "type": "LineString",
+                            "coordinates": seg_coords,
+                        },
+                        "properties": props,
+                    }
+                )
+            return {"type": "FeatureCollection", "features": features}
+
         features = []
         for m in self.latest_metrics:
             if route_filter and route_filter not in m.bus_routes:
