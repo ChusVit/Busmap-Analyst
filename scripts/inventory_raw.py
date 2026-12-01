@@ -41,13 +41,16 @@ def inspect_first_records(file_path: Path, limit: int = 3):
                 if len(samples) >= limit:
                     break
     elif fmt == "json_array":
-        # Read only up to first few objects safely without loading multi-GB array into RAM
+        # Read first ~200 objects safely without loading multi-GB array into RAM
         buf = ""
         depth = 0
         in_str = False
         esc = False
+        scan_limit = max(limit, 200)
+        seen = 0
+        inner_fields = set()
         with opener(file_path) as fh:
-            while len(samples) < limit:
+            while seen < scan_limit:
                 ch = fh.read(1)
                 if not ch:
                     break
@@ -72,14 +75,20 @@ def inspect_first_records(file_path: Path, limit: int = 3):
                     buf += ch
                     if depth == 0 and buf.strip():
                         obj = json.loads(buf)
-                        samples.append(obj)
+                        seen += 1
+                        if len(samples) < limit:
+                            samples.append(obj)
                         if isinstance(obj, dict):
                             fields.update(obj.keys())
+                            nested = obj.get("msgBusWayPoint")
+                            if isinstance(nested, dict):
+                                inner_fields.update(nested.keys())
                         buf = ""
                 elif depth >= 1:
                     buf += ch
+        return fmt, is_gz, samples, sorted(fields), sorted(inner_fields)
 
-    return fmt, is_gz, samples, sorted(fields)
+    return fmt, is_gz, samples, sorted(fields), []
 
 
 def main() -> None:
@@ -104,22 +113,33 @@ def main() -> None:
         (p for p in files if p.suffix in {".json", ".jsonl", ".gz"}),
         files[0],
     )
-    fmt, is_gz, samples, fields = inspect_first_records(first_data_file, limit=3)
+    fmt, is_gz, samples, fields, inner_fields = inspect_first_records(first_data_file, limit=3)
+
+    shard_files = [p for p in files if p.name.startswith("sub_raw_") and p.suffix == ".json"]
+    shard_bytes = sum(p.stat().st_size for p in shard_files)
 
     payload = {
         "raw_dir": str(cfg["paths"]["raw_dir"]),
-        "file_count": len(files),
-        "total_size_bytes": total_bytes,
-        "total_size_gb": round(total_bytes / (1024 ** 3), 3),
+        "file_count_all": len(files),
+        "shard_file_count": len(shard_files),
+        "total_size_bytes_all": total_bytes,
+        "total_size_gb_all": round(total_bytes / (1024 ** 3), 3),
+        "shard_size_gb": round(shard_bytes / (1024 ** 3), 3),
+        "auxiliary_files": [
+            {"name": str(p.relative_to(raw_dir)), "size_mb": round(p.stat().st_size / (1024 ** 2), 2)}
+            for p in files
+            if not (p.name.startswith("sub_raw_") and p.suffix == ".json")
+        ],
         "extensions": sorted({"".join(p.suffixes) for p in files}),
         "detected_format": fmt,
         "is_compressed_gzip": is_gz,
         "inspected_file": str(first_data_file.relative_to(raw_dir)),
-        "actual_fields": fields,
+        "top_level_fields": fields,
+        "msgBusWayPoint_fields_first_200": inner_fields,
         "sample_records": samples,
         "files_preview": [
             {"name": str(p.relative_to(raw_dir)), "size_mb": round(p.stat().st_size / (1024 ** 2), 2)}
-            for p in files[:20]
+            for p in shard_files[:10]
         ],
     }
 
@@ -130,7 +150,7 @@ def main() -> None:
         input_ref=cfg["paths"]["raw_dir"],
         runtime_s=round(time.time() - t0, 3),
     )
-    print(f"Wrote {out} ({len(files)} files, {payload['total_size_gb']} GB, format={fmt})")
+    print(f"Wrote {out} ({len(shard_files)} shards / {len(files)} total files, {payload['shard_size_gb']} GB shards, format={fmt})")
 
 
 if __name__ == "__main__":

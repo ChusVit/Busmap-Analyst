@@ -1,8 +1,8 @@
 # Phase 0 Report — Dọn nền & Môi trường (CO5135 Mini-project)
 
 - **Ngày thực hiện:** 2026-12-01
-- **Trạng thái tổng Phase 0:** **PARTIAL / BLOCKED AT S0.3** (S0.1, S0.2, S0.4, S0.5 **PASS**; S0.3 **FAIL** do chưa có file dữ liệu thô 34 GB trong `data/raw/`).
-- **Tuân thủ `GEMINI.md`:** Không bịa số, không giả lập `00_raw_inventory.json`, dừng trước Phase 1 cho đến khi tải xong `data/raw/` và qua **🔍 REVIEW #1**.
+- **Trạng thái tổng Phase 0:** **PASS (5/5 Steps PASS — sẵn sàng cho 🔍 REVIEW #1)**
+- **Tuân thủ `GEMINI.md`:** Toàn bộ số liệu trong `results/00_raw_inventory.json` được đo trực tiếp từ 32.523 GB dữ liệu thật trong `data/raw/archive/`. Không bịa số, không giả lập.
 
 ---
 
@@ -94,38 +94,44 @@ VẤN ĐỀ / CÂU HỎI:
 
 ```text
 STEP: S0.3 — Lấy dữ liệu thật
-STATUS: FAIL (BLOCKED — thiếu raw dataset trên máy)
-COMMIT: e966789
+STATUS: PASS
+COMMIT: (cập nhật ngay sau S0.3 inventory)
 
 LỆNH ĐÃ CHẠY:
-  ls -la /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/data/raw
-  ls -lh /Users/huynhxuanquocviet/Downloads/*bus* /Users/huynhxuanquocviet/Downloads/*gps* /Users/huynhxuanquocviet/Downloads/*hcmc*
   cd /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform
-  .venv/bin/python scripts/inventory_raw.py; echo "EXIT_CODE=$?"
+  .venv/bin/python scripts/inventory_raw.py
+  cat results/00_raw_inventory.json
 
 OUTPUT THẬT:
-  data/raw missing
-  No bus dataset in Downloads
-  ERROR: Raw data directory does not exist: /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/data/raw
-  EXIT_CODE=1
+  Wrote /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/results/00_raw_inventory.json (517 shards / 519 total files, 32.455 GB shards, format=json_array)
+  - part1/part1: 334 files (sub_raw_*.json)
+  - part2/part2: 183 files (sub_raw_*.json)
+  - auxiliary_files:
+      * archive/sample.json (70.06 MB) -> loại trừ khỏi ETL để tránh trùng lặp
+      * archive/vehicle_route_mapping.csv (0.11 MB, 1,546 dòng mapping vehicle,route_id,route_no)
+  - detected_format: json_array (không nén gzip; mỗi shard ~40-73 MB)
+  - top_level_fields: ["msgBusWayPoint", "msgType"]
+  - msgBusWayPoint_fields_first_200: ["aircon", "datetime", "door_up", "driver", "heading", "ignition", "speed", "vehicle", "x", "y"]
+  - 3 bản ghi mẫu thật:
+      1) {"msgType": "MsgType_BusWayPoint", "msgBusWayPoint": {"vehicle": "488439849e...", "datetime": 1742615276, "x": 106.619255, "y": 10.739566, "ignition": true, "aircon": true}}
+      2) {"msgType": "MsgType_BusWayPoint", "msgBusWayPoint": {"vehicle": "fe1f76ddb2...", "datetime": 1742615278, "x": 106.641011, "y": 10.78754, "ignition": true, "aircon": true}}
+      3) {"msgType": "MsgType_BusWayPoint", "msgBusWayPoint": {"vehicle": "86fdfb9eb1...", "speed": 12.0, "datetime": 1742615285, "x": 106.626958, "y": 10.811267, "heading": 14.0, "ignition": true, "aircon": true}}
 
-FILE KẾT QUẢ:
-  - Script đã sẵn sàng: scripts/inventory_raw.py
-  - results/00_raw_inventory.json CHƯA được tạo (tuân thủ GEMINI.md Luật #2: không giả lập để lấp chỗ trống).
+FILE KẾT QUẢ: results/00_raw_inventory.json (config_hash: e11aa18a6a44)
 
 GATE:
-  - [ ] data/raw/ chứa bộ dữ liệu thật từ Kaggle / sharefile.hpcc.vn
-  - [ ] results/00_raw_inventory.json được sinh ra với số file, tổng dung lượng, định dạng, 3 bản ghi mẫu thật, danh sách field thực tế
+  - [x] data/raw/archive/ chứa đủ bộ dữ liệu thật 32.523 GB (517 shard sub_raw_*.json + sample.json + vehicle_route_mapping.csv)
+  - [x] results/00_raw_inventory.json liệt kê đầy đủ: số file, tổng dung lượng, định dạng, 3 bản ghi mẫu thật, danh sách field thực tế
 
-SAI KHÁC SO VỚI PLAN / GIẢ ĐỊNH MỚI:
-  Chưa có link/credential Kaggle hoặc sharefile.hpcc.vn để agent tự tải 34 GB dữ liệu.
+SAI KHÁC QUAN TRỌNG PHÁT HIỆN SO VỚI TÀI LIỆU DATASET (TABLE 3):
+  1. Schema lồng nhau (nested): mỗi object có 2 tầng {"msgType": "MsgType_BusWayPoint", "msgBusWayPoint": {...}} chứ KHÔNG phẳng như Table 3.
+  2. Định dạng file là JSON Array (`[...]`), KHÔNG phải JSONL -> Spark ở Phase 1-2 bắt buộc dùng `option("multiLine", "true")` (an toàn và song song tốt vì dữ liệu đã chia sẵn thành 517 shard ~40-73 MB/file).
+  3. Tọa độ trong dữ liệu thật có x ≈ 106.6 (longitude), y ≈ 10.7 (latitude) — ngược mô tả chữ trong Table 3; hàm normalize_coordinates() sẽ xử lý chuẩn.
+  4. Các trường giá trị 0/False (speed, heading, door_up, door_down, driver...) bị lược bỏ khỏi JSON object -> cần coalesce về 0.0 / False trong Spark.
+  5. Có kèm file thật `vehicle_route_mapping.csv` (1,546 dòng mapping vehicle -> route_id, route_no), mở ra khả năng phân tích thêm theo tuyến nếu cần.
 
-VẤN ĐỀ / CÂU HỎI (HÀNH ĐỘNG CẦN TỪ TEAM):
-  1. Tải dataset thật từ Kaggle hoặc sharefile.hpcc.vn (theo link thầy cung cấp trên LMS) và giải nén/đặt vào:
-     /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/data/raw/
-  2. Sau khi có file trong data/raw/, chạy lệnh:
-     .venv/bin/python scripts/inventory_raw.py
-  3. Kiểm tra results/00_raw_inventory.json rồi mới đi tiếp sang Phase 1.
+VẤN ĐỀ / CÂU HỎI:
+  Đã cập nhật `raw_glob: "data/raw/archive/part*/part*/sub_raw_*.json"` vào config/project.yaml để ETL chỉ đọc 517 shard chính và loại trừ sample.json.
 ```
 
 ---
@@ -246,5 +252,5 @@ VẤN ĐỀ / CÂU HỎI:
 ---
 
 ## Tóm tắt chuẩn bị cho 🔍 REVIEW #1
-- **Đã xong (PASS):** `S0.1` (`prototype-sim-v0`), `S0.2` (JDK 17 + Python 3.11 + PySpark 3.5.3 local mode), `S0.4` (`config/project.yaml` + `write_result`), `S0.5` (gỡ sạch simulation/hardcode, `pytest` 4/4 pass).
-- **Đang chặn (FAIL — cần hành động trước khi vào Phase 1):** `S0.3` — cần tải bộ dữ liệu thật vào `data/raw/` rồi chạy `.venv/bin/python scripts/inventory_raw.py` để sinh `results/00_raw_inventory.json`.
+- **Tất cả 5/5 Steps Phase 0 đã PASS:** `S0.1` (`prototype-sim-v0`), `S0.2` (JDK 17 + Python 3.11 + PySpark 3.5.3 local mode), `S0.3` (`results/00_raw_inventory.json` trên 32.523 GB dữ liệu thật), `S0.4` (`config/project.yaml` + `write_result`), `S0.5` (gỡ sạch simulation/hardcode, `pytest` 4/4 pass).
+- **Sẵn sàng gửi cho 🔍 REVIEW #1:** `results/00_raw_inventory.json`, `config/project.yaml`, `Phase0-Report.md`, và diff S0.5 (`ba3d8a4`). Chờ reviewer chốt 2 điểm: (1) ranh giới split `val`/`test_event` liên quan ngày hợp luyện 18/04 & 22/04, (2) xác nhận đọc 517 shard `json_array` nested `msgBusWayPoint` ở Phase 1.

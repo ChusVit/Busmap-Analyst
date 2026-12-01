@@ -1,0 +1,133 @@
+{
+  "_meta": {
+    "script": "scripts/inventory_raw.py",
+    "git_sha": "9471aa2",
+    "generated_at": "2026-12-01T23:52:56+07:00",
+    "input": "data/raw",
+    "date_range": null,
+    "filters": "",
+    "rows_in": null,
+    "runtime_s": 0.013,
+    "config_hash": "e11aa18a6a44"
+  },
+  "data": {
+    "raw_dir": "data/raw",
+    "file_count_all": 519,
+    "shard_file_count": 517,
+    "total_size_bytes_all": 34921549746,
+    "total_size_gb_all": 32.523,
+    "shard_size_gb": 32.455,
+    "auxiliary_files": [
+      {
+        "name": "archive/sample.json",
+        "size_mb": 70.06
+      },
+      {
+        "name": "archive/vehicle_route_mapping.csv",
+        "size_mb": 0.11
+      }
+    ],
+    "extensions": [
+      ".csv",
+      ".json"
+    ],
+    "detected_format": "json_array",
+    "is_compressed_gzip": false,
+    "inspected_file": "archive/part1/part1/sub_raw_100.json",
+    "top_level_fields": [
+      "msgBusWayPoint",
+      "msgType"
+    ],
+    "msgBusWayPoint_fields_first_200": [
+      "aircon",
+      "datetime",
+      "door_up",
+      "driver",
+      "heading",
+      "ignition",
+      "speed",
+      "vehicle",
+      "x",
+      "y"
+    ],
+    "sample_records": [
+      {
+        "msgType": "MsgType_BusWayPoint",
+        "msgBusWayPoint": {
+          "vehicle": "488439849e64c06f875faae507a3b42268e78dbfff94660a0c35da3c31340942",
+          "datetime": 1742615276,
+          "x": 106.619255,
+          "y": 10.739566,
+          "ignition": true,
+          "aircon": true
+        }
+      },
+      {
+        "msgType": "MsgType_BusWayPoint",
+        "msgBusWayPoint": {
+          "vehicle": "fe1f76ddb2174b8c2213474a4b0f59a59af1f282a6dc7e12fbb71303b4446019",
+          "datetime": 1742615278,
+          "x": 106.64101099999999,
+          "y": 10.78754,
+          "ignition": true,
+          "aircon": true
+        }
+      },
+      {
+        "msgType": "MsgType_BusWayPoint",
+        "msgBusWayPoint": {
+          "vehicle": "86fdfb9eb15814fc8eff12e7a9bcf95c64e26366097a8f7be453b6b4638fb4e5",
+          "speed": 12.0,
+          "datetime": 1742615285,
+          "x": 106.62695833333333,
+          "y": 10.811266666666667,
+          "heading": 14.0,
+          "ignition": true,
+          "aircon": true
+        }
+      }
+    ],
+    "files_preview": [
+      {
+        "name": "archive/part1/part1/sub_raw_100.json",
+        "size_mb": 69.67
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_101.json",
+        "size_mb": 67.63
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_102.json",
+        "size_mb": 68.86
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_103.json",
+        "size_mb": 72.15
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_104.json",
+        "size_mb": 71.4
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_105.json",
+        "size_mb": 47.31
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_106.json",
+        "size_mb": 46.13
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_107.json",
+        "size_mb": 72.57
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_108.json",
+        "size_mb": 70.92
+      },
+      {
+        "name": "archive/part1/part1/sub_raw_109.json",
+        "size_mb": 70.84
+      }
+    ]
+  }
+}

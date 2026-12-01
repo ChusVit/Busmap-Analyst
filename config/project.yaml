@@ -11,6 +11,10 @@ project:
 
 paths:
   raw_dir: "data/raw"
+  raw_glob: "data/raw/archive/part*/part*/sub_raw_*.json"
+  raw_format: "json_array"
+  raw_nested_key: "msgBusWayPoint"
+  vehicle_route_mapping: "data/raw/archive/vehicle_route_mapping.csv"
   lake_pings: "data/lake/pings"
   lake_segments: "data/lake/segments"
   lake_cell_slot: "data/lake/cell_slot"
