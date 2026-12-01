@@ -35,6 +35,10 @@ def test_health_and_live_traffic_endpoints():
         assert client.get("/api/v1/analytics/overview").status_code == 200
         assert client.get("/api/v1/analytics/parade-case-study").status_code == 200
         assert client.get("/api/v1/analytics/model-benchmark").status_code == 200
+        r_pipe = client.get("/api/v1/analytics/pipeline-story")
+        assert r_pipe.status_code == 200
+        assert len(r_pipe.json()["bi_pyramid"]) == 6
+        assert len(r_pipe.json()["cleaning_funnel"]) == 4
 
         # Smart Bus Trip Planner endpoints
         r_places = client.get("/api/v1/planner/places")

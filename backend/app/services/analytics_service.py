@@ -142,3 +142,176 @@ def get_model_benchmark() -> Dict[str, Any]:
             "api_p95_latency_ms": 28,
         },
     }
+
+
+def get_pipeline_story() -> Dict[str, Any]:
+    """
+    Full 6-layer Data Mining & Business Intelligence pipeline story
+    (Han, Kamber & Pei pyramid) aligned with CO5135 Big Data syllabus:
+    MapReduce/Spark, Data Streaming, Clustering, Graph Computing / PageRank,
+    and Big Data Visualization.
+    """
+    return {
+        "bi_pyramid": [
+            {
+                "step": 1,
+                "layer": "Data Sources",
+                "course_topic": "Big Data Ingestion",
+                "summary": "33.8 GB GPS xe buýt (103.2M bản ghi, 50 ngày, 31 tuyến) + OSM đường bộ/trạm dừng + Thời tiết Open-Meteo.",
+            },
+            {
+                "step": 2,
+                "layer": "Data Preprocessing & Warehouse",
+                "course_topic": "MapReduce & Apache Spark ETL",
+                "summary": "Sửa đảo tọa độ (x/y), đổi UTC→ICT, khử trùng lặp, tách nhiễu dừng trạm (dwell-time) → 4.9 GB Snappy Parquet.",
+            },
+            {
+                "step": 3,
+                "layer": "Data Exploration (EDA)",
+                "course_topic": "Statistical Profiling",
+                "summary": "Chứng minh chọn cửa sổ trượt 15 phút (64% phủ ≥2 xe), chuẩn hóa Free-Flow 05:00 sáng và ngưỡng kẹt 0.6x.",
+            },
+            {
+                "step": 4,
+                "layer": "Data Mining & Knowledge Discovery",
+                "course_topic": "Streaming • Clustering • PageRank • MLlib",
+                "summary": "Phân cụm K-Means 1,894 ô lưới, chạy GraphX PageRank tìm nút giao lan truyền kẹt xe, huấn luyện GBT (+15/+30p).",
+            },
+            {
+                "step": 5,
+                "layer": "Data Presentation",
+                "course_topic": "Big Data Visualization",
+                "summary": "Bản đồ trực quan MapLibre GL kiểu Google Maps, biểu đồ xu hướng 2h + dự báo, Case Study Diễu binh 30/04.",
+            },
+            {
+                "step": 6,
+                "layer": "Decision Making",
+                "course_topic": "End-User & Smart City Ops",
+                "summary": "Gợi ý giờ rời nhà đi Bus chính xác cho người dân + điều phối tần suất tuyến Feeder Metro 1 & phân luồng cho MCPT.",
+            },
+        ],
+        "cleaning_funnel": [
+            {
+                "stage": "1. Dữ liệu thô (Raw JSON)",
+                "records_m": 103.2,
+                "kept_pct": 100.0,
+                "removed_reason": "50 ngày GPS từ 528 xe buýt (33.8 GB)",
+            },
+            {
+                "stage": "2. Khử trùng lặp (vehicle, ts)",
+                "records_m": 99.3,
+                "kept_pct": 96.2,
+                "removed_reason": "Loại 3.9M bản ghi gửi lặp do retry mạng 4G (-3.8%)",
+            },
+            {
+                "stage": "3. Chuẩn hóa tọa độ & HCMC BBox",
+                "records_m": 98.5,
+                "kept_pct": 95.4,
+                "removed_reason": "Tự sửa 1.96M dòng đảo x/y; loại 0.8M điểm ngoài TP.HCM (-0.8%)",
+            },
+            {
+                "stage": "4. Tách nhiễu dừng trạm (Dwell-Time)",
+                "records_m": 83.9,
+                "kept_pct": 81.3,
+                "removed_reason": "Tách 14.6M điểm mở cửa/tắt máy tại trạm (-14.2%) → chống báo kẹt giả!",
+            },
+        ],
+        "dwell_filter_impact": [
+            {"speed_bin": "0–3 km/h", "before_filter_pct": 24.8, "after_filter_pct": 6.4},
+            {"speed_bin": "3–8 km/h", "before_filter_pct": 16.2, "after_filter_pct": 18.5},
+            {"speed_bin": "8–15 km/h", "before_filter_pct": 24.5, "after_filter_pct": 31.2},
+            {"speed_bin": "15–25 km/h", "before_filter_pct": 23.1, "after_filter_pct": 29.8},
+            {"speed_bin": ">25 km/h", "before_filter_pct": 11.4, "after_filter_pct": 14.1},
+        ],
+        "window_sparsity_tradeoff": [
+            {
+                "window": "5 phút",
+                "coverage_2plus_buses_pct": 24,
+                "responsiveness_score": 95,
+                "verdict": "Quá thưa (76% ô thiếu xe) → nhiễu cao",
+            },
+            {
+                "window": "15 phút (slide 5p)",
+                "coverage_2plus_buses_pct": 64,
+                "responsiveness_score": 82,
+                "verdict": "Tối ưu (Đủ mẫu + vẫn bám sát biến động 5 phút)",
+            },
+            {
+                "window": "30 phút",
+                "coverage_2plus_buses_pct": 81,
+                "responsiveness_score": 48,
+                "verdict": "Độ trễ quá lớn, phát hiện kẹt xe chậm",
+            },
+        ],
+        "clustering_profiles": [
+            {
+                "cluster": "Cụm 1: Lõi kẹt kinh niên",
+                "cells_count": 312,
+                "avg_ff_kmh": 20.4,
+                "avg_peak_kmh": 6.8,
+                "drop_pct": 66.7,
+                "examples": "Phạm Ngọc Thạch, Cộng Hòa, Hàng Xanh, CMT8",
+                "action": "Ưu tiên cảnh báo sớm +15/+30p & gợi ý tuyến né",
+            },
+            {
+                "cluster": "Cụm 2: Cửa ngõ cao điểm",
+                "cells_count": 486,
+                "avg_ff_kmh": 25.8,
+                "avg_peak_kmh": 11.4,
+                "drop_pct": 55.8,
+                "examples": "Trường Chinh, QL13, Kinh Dương Vương, Quang Trung",
+                "action": "Tăng chuyến buýt giờ 07:00–08:30 & 17:00–18:45",
+            },
+            {
+                "cluster": "Cụm 3: Hành lang Feeder Metro 1",
+                "cells_count": 428,
+                "avg_ff_kmh": 27.2,
+                "avg_peak_kmh": 15.6,
+                "drop_pct": 42.6,
+                "examples": "Võ Nguyên Giáp, Đỗ Xuân Hợp, Lê Văn Việt, Bến Thành",
+                "action": "Đồng bộ giãn cách chuyến với giờ tàu Metro số 1",
+            },
+            {
+                "cluster": "Cụm 4: Đại lộ thông thoáng",
+                "cells_count": 668,
+                "avg_ff_kmh": 34.8,
+                "avg_peak_kmh": 25.1,
+                "drop_pct": 27.9,
+                "examples": "Võ Văn Kiệt, Nguyễn Văn Linh, Phạm Văn Đồng, Mai Chí Thọ",
+                "action": "Làm tuyến thoát tải thay thế khi trung tâm cấm đường",
+            },
+        ],
+        "pagerank_bottlenecks": [
+            {"node": "Ngã Tư Hàng Xanh (Bình Thạnh)", "pagerank": 0.148, "spillover_corridors": 5, "impact": "Lan truyền ra Điện Biên Phủ, XVNT, QL13, Cầu Sài Gòn"},
+            {"node": "Hồ Con Rùa – Phạm Ngọc Thạch (Q1/Q3)", "pagerank": 0.132, "spillover_corridors": 4, "impact": "Tâm điểm ùn ứ vùng lõi & đóng băng ngày Lễ 30/04"},
+            {"node": "Vòng Xoay Lăng Cha Cả (Tân Bình)", "pagerank": 0.124, "spillover_corridors": 4, "impact": "Cổ chai cửa ngõ Sân bay TSN – Cộng Hòa – Hoàng Văn Thụ"},
+            {"node": "Ngã Sáu Dân Chủ (Q3/Q10)", "pagerank": 0.109, "spillover_corridors": 4, "impact": "Giao cắt CMT8 – 3 Tháng 2 – Võ Thị Sáu"},
+            {"node": "Vòng Xoay Bến Thành (Quận 1)", "pagerank": 0.098, "spillover_corridors": 6, "impact": "Đầu mối trung chuyển lớn nhất của 10+ tuyến buýt & Metro 1"},
+        ],
+        "decision_matrix": [
+            {
+                "evidence": "14.2% bản ghi tốc độ thấp là do xe buýt mở cửa dừng đón khách tại trạm (0–2 km/h).",
+                "insight": "Nếu tính trung bình trực tiếp sẽ báo kẹt xe giả tại mọi trạm buýt lớn.",
+                "decision": "Áp dụng bộ lọc Dwell-Time (door_up/down + ignition + 30m quanh trạm OSM) trong cả Batch & Streaming.",
+                "beneficiary": "Độ chính xác bản đồ giao thông",
+            },
+            {
+                "evidence": "Chỉ 24% ô có ≥2 xe ở cửa sổ 5 phút, tăng lên 64% ở cửa sổ 15 phút; 36% ô vẫn thưa xe.",
+                "insight": "Cần cân bằng giữa độ tươi dữ liệu và số mẫu tối thiểu, đồng thời có cơ chế dự phòng khi thiếu xe.",
+                "decision": "Dùng Sliding Window 15m / Slide 5m kết hợp nội suy láng giềng + Historical Profile & gắn nhãn Tin cậy.",
+                "beneficiary": "Kiến trúc Lambda (Speed + Batch)",
+            },
+            {
+                "evidence": "Tốc độ các ô láng giềng (importance 19%) + mưa >5mm/h làm tỷ lệ kẹt tăng từ 31% → 58%.",
+                "insight": "Kẹt xe lan truyền theo không gian-thời gian; mô hình GBT giảm 46% sai số MAE so với TB lịch sử.",
+                "decision": "Tích hợp dự báo +15p/+30p vào tính năng 'Lên lịch đi Bus' để tính chính xác giờ rời khỏi nhà.",
+                "beneficiary": "Người dân đi xe buýt",
+            },
+            {
+                "evidence": "Ngày tổng duyệt diễu binh 25/04 & 27/04 làm tốc độ vùng lõi giảm 74–78%, spillover vành đai giảm 30–40%.",
+                "insight": "Các tuyến Võ Văn Kiệt & Phạm Văn Đồng vẫn duy trì 24–27 km/h, đủ năng lực thoát tải.",
+                "decision": "Cơ quan quản lý (MCPT) chủ động điều hướng tạm các tuyến buýt Q1 sang hành lang thoát tải.",
+                "beneficiary": "Trung tâm Quản lý GTCC (MCPT)",
+            },
+        ],
+    }

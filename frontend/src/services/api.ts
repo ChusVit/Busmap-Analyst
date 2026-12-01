@@ -69,13 +69,15 @@ export async function fetchAnalyticsBundle(): Promise<{
   overview: any;
   parade: any;
   benchmark: any;
+  pipeline: any;
 }> {
-  const [overview, parade, benchmark] = await Promise.all([
+  const [overview, parade, benchmark, pipeline] = await Promise.all([
     fetch(`${API_BASE}/api/v1/analytics/overview`).then((r) => r.json()),
     fetch(`${API_BASE}/api/v1/analytics/parade-case-study`).then((r) => r.json()),
     fetch(`${API_BASE}/api/v1/analytics/model-benchmark`).then((r) => r.json()),
+    fetch(`${API_BASE}/api/v1/analytics/pipeline-story`).then((r) => r.json()),
   ]);
-  return { overview, parade, benchmark };
+  return { overview, parade, benchmark, pipeline };
 }
 
 export function connectTrafficWebSocket(

@@ -5,6 +5,7 @@ from app.services.analytics_service import (
     get_analytics_overview,
     get_model_benchmark,
     get_parade_case_study,
+    get_pipeline_story,
 )
 
 router = APIRouter(prefix="/api/v1/analytics", tags=["Analytics & Insights"])
@@ -23,3 +24,8 @@ def parade_case_study() -> Dict[str, Any]:
 @router.get("/model-benchmark")
 def model_benchmark() -> Dict[str, Any]:
     return get_model_benchmark()
+
+
+@router.get("/pipeline-story")
+def pipeline_story() -> Dict[str, Any]:
+    return get_pipeline_story()
