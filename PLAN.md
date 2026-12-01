@@ -130,6 +130,15 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 > - Field vắng mặt = giá trị mặc định kiểu protobuf: khi có mặt thì không bao giờ là 0/False. Vậy thiếu `speed` → 0, thiếu `ignition` → **False**, thiếu `door_*` → False. `heading` chỉ có ở ~12% ping → không dùng.
 > - Hướng tọa độ chuẩn của dữ liệu thật: **x = lng, y = lat**. Tài liệu ghi ngược. Đây không phải "nhiễu đảo tọa độ".
 > - Biên dữ liệu theo **ngày UTC**: giờ VN phủ 20/03 07:00 → 11/05 06:59.
+>
+> **Bổ sung từ REVIEW #2 (đã xác minh bằng S1.1 và kiểm tra độc lập):**
+> - 103,022,631 dòng thô; 528 xe; 4.55% trùng `(vehicle, datetime)` → 98,339,279 dòng duy nhất.
+> - "Xung đột payload" thực chất chủ yếu do **sai số biểu diễn float** (vd `106.64101099999999` và `106.641011`). Sau khi làm tròn tọa độ đến 6 chữ số, chỉ còn khoảng 2% nhóm trùng xung đột thật, gần như toàn bộ là `ignition`; độ lệch vị trí tối đa khoảng 150 m.
+> - Ngữ nghĩa `ignition` đáng tin: ping thiếu ignition (tắt máy) chỉ có ~0.6% đang di chuyển; tỷ lệ tắt máy là 60–70% lúc 0–3h và 7–11% ban ngày.
+> - **Có các đợt mất dữ liệu toàn thành phố**: 22/04 17–21h, 24/04 13–21h, 30/04 09–16h, 05/05 11h. Có thêm **outage một phần ngày 21/04 từ 11h đến hết ngày** (chỉ còn khoảng 23% lượng ping bình thường), mà quy tắc "< 1000 ping/giờ" bỏ sót. Mọi phân tích phải **mask các giờ outage** (đọc từ `results/01_outage_hours.csv`, sinh theo quy tắc tương đối).
+> - **Near-duplicate:** ở các ngày có shard chồng thời gian (vd 14/04, 18/04), sau khi đã dedup chính xác theo khóa vẫn dư khoảng 13% ping. Tỷ lệ khoảng cách 1–9 s giữa hai ping tăng 3–4 lần, và có 3.7% ping trùng vị trí trong vòng ≤ 3 s. Phải điều tra rồi mới chốt quy tắc lọc cho S2.1.
+> - Ngoài bbox: 236,474 ping của 8 xe. 3 xe nằm ngoài vùng 100% thời gian; có giá trị rác y ≈ 1.09e14. → Loại theo bbox, và loại cả **xe-ngày** có > 50% ping nằm ngoài vùng.
+> - Ngày cấm đường **xác minh được bằng dữ liệu** (dùng chỉ số theo tỷ trọng: ping trong polygon / ping toàn TP, so với đối chứng): 18/04 (tối), 25/04, 27/04 (giảm 83%), **30/04 khung 03–08h (giảm 98.8% dù toàn TP chỉ giảm 26%)**. Ngày 22/04 **không xác minh được** vì outage.
 
 **S1.0 Staging Parquet (lossless)** `pipelines/batch/00_stage_raw.py`
 - Mỗi shard JSON array → Parquet staging `data/lake/staging/` (đọc từng shard, có resume theo shard). Flatten `msgBusWayPoint`, giữ nguyên null (chưa coalesce), thêm cột `shard_id`, `msgType`.
@@ -161,6 +170,8 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 **S2.1 Sửa & chạy ETL** `pipelines/batch/02_etl.py`
 - Đọc từ **staging** (S1.0), không đọc lại JSON.
 - Làm sạch: hướng tọa độ chuẩn x=lng/y=lat (chỉ đảo khi phát hiện ngược thật), lọc bbox, coalesce theo ngữ nghĩa protobuf (thiếu `ignition` → **False**), timezone (theo kết luận S1.1), **dedup toàn cục** `(vehicle, datetime)`, lọc speed ngoài [0, 85].
+- Tie-break khi trùng khóa (phải xác định, chạy lại cho cùng kết quả): làm tròn x/y đến 6 chữ số → ưu tiên bản ghi có **nhiều field không-null nhất** → nếu vẫn hòa thì lấy `shard_id` nhỏ nhất. Không dùng tiêu chí "shard mới nhất" vì số thứ tự shard không theo thời gian.
+- Gắn cờ `is_outage_hour` (join với `results/01_outage_hours.csv`) và giữ cờ này trong lake. Các phase sau tự lọc theo cờ.
 - Sửa `pipelines/common/cleaning.py` và `schema.py` cho khớp. Code hiện tại coi x=lat là chuẩn và mặc định `ignition=True` khi thiếu, **cả hai đều sai** với dữ liệu thật.
 - Output: `data/lake/pings/` partition theo `date_vn`, Snappy Parquet.
 - Ghi `results/02_etl_funnel.json`: số bản ghi sau từng bước lọc (đây là "cleaning funnel" thật), dung lượng Parquet, thời gian chạy từng ngày.
@@ -242,7 +253,7 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - Gate: tổng delay toàn mạng có độ lớn hợp lý (đối chiếu: số bus-hours vận hành/ngày ≈ số xe × giờ chạy; delay phải là một phần nhỏ hơn con số đó). Jaccard/Spearman được báo cáo dù cao hay thấp.
 
 **S5.2 RQ4 – Sự kiện** `pipelines/batch/07_rq4_events.py`
-- Ngày treatment: các ngày cấm đường (từ config). Control: **cùng thứ trong tuần** ở các tuần bình thường trước đó.
+- Ngày treatment: các ngày cấm đường **đã xác minh bằng dữ liệu** (18/04 tối, 25/04, 27/04, và 30/04 khung 03–09h). Ngày 22/04 không dùng vì outage; trong report trình bày nó như một hạn chế của dữ liệu. Control: **cùng thứ trong tuần** ở các tuần bình thường trước đó.
 - Vùng: (i) vùng cấm đường — polygon định nghĩa thủ công trong config, kèm link nguồn tin; (ii) phần còn lại.
 - **Difference-in-differences** trên `v_sm` (và `r`) theo khung giờ cấm.
 - **Phát hiện detour bằng dữ liệu:** ô có `n_passes` giảm > X% vs control (xe không đi qua nữa) và ô có lượt tăng bất thường (đường vòng).
@@ -459,3 +470,5 @@ VẤN ĐỀ / CÂU HỎI:
 | 01/12/2026 | — | Tạo plan | Review: prototype dùng số giả lập; chuyển sang phân tích trên dữ liệu thật |
 | 01/12/2026 | S1.0, S1.1, S2.1 | Thêm bước staging Parquet; profile thêm độ phủ thời gian, trùng lặp giữa các shard, ngữ nghĩa field, xác minh ngày cấm đường bằng dữ liệu; ETL dedup toàn cục, sửa hướng tọa độ và mặc định ignition | REVIEW #1: shard chồng thời gian và có trùng lặp; field thiếu = mặc định protobuf; tọa độ thật là x=lng |
 | 01/12/2026 | S6.2 | Split: train 20/03–13/04, val 14–17/04, test 18/04–10/05 phân tầng event/holiday/normal | REVIEW #1: hợp luyện 18/04 và 22/04 làm hỏng split cũ; phân tầng theo ngày giữ được nhiều ngày test bình thường hơn |
+| 02/12/2026 | S1.1, S2.1, S5.2 | Thêm file outage theo quy tắc; tie-break dedup theo số field không-null; RQ4 chỉ dùng các ngày cấm đường đã xác minh | REVIEW #2: có outage toàn TP trùng khung cấm đường; "30% xung đột" chủ yếu là sai số float |
+| 02/12/2026 | S1.1 (làm lại) | Review sâu (đọc code + quét lại 517 shard): thêm outage 21/04, near-duplicate, xe ngoài vùng, chỉ số verify theo tỷ trọng; S1.1 phải sửa và chạy lại trước S2.1 | REVIEW #2 (bản đầy đủ) |

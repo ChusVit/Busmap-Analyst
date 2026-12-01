@@ -46,6 +46,20 @@ cleaning:
   layover_min_minutes: 5
   near_stop_radius_m: 30
 
+profiling:
+  outage_relative_ratio: 0.50
+  parade_verify_drop_pct: 25.0
+  parade_outage_city_ratio_min: 0.10
+  moving_check_speed_kmh_low: 5.0
+  moving_check_speed_kmh_high: 10.0
+  moving_check_dist_m: 30.0
+  coord_round_decimals: 6
+  near_dup_max_dt_sec: 9
+  near_dup_round_decimals: 5
+  near_dup_max_dist_m: 5.0
+  out_of_bbox_samples_per_vehicle: 3
+  parade_apr30_clean_window_ict: ["03:00", "09:00"]
+
 temporal:
   service_start_hour: 5
   service_end_hour: 22
@@ -86,6 +100,7 @@ calendar:
       - "https://thuvienphapluat.vn/chinh-sach-phap-luat-moi/vn/ho-tro-phap-luat/chinh-sach-moi/75410/lich-nghi-le-30-4-va-1-5-nam-2025-chinh-thuc-theo-thong-bao-6150-tb-bldtbxh"
     parade_closures_official:
       - "https://vnexpress.net/hop-luyen-dieu-binh-o-duong-le-duan-toi-18-4-4875434.html"
+      - "https://muctim.tuoitre.vn/tu-17h30-hom-nay-22-4-cam-xe-nhieu-tuyen-duong-trung-tam-tphcm-101250422071206734.htm"
       - "https://tuoitre.vn/so-duyet-dieu-binh-dieu-hanh-toi-25-4-goi-y-diem-gui-xe-gan-khu-vuc-dieu-binh-dieu-hanh-20250425102239039.htm"
       - "https://www.sggp.org.vn/tphcm-cam-xe-vao-trung-tam-de-tong-duyet-le-30-4-cap-nha-nuoc-post792474.html"
       - "https://baochinhphu.vn/lich-trinh-dieu-binh-dieu-hanh-ngay-30-4-tai-tphcm-102250408224507085.htm"
@@ -116,7 +131,7 @@ calendar:
     - date: "2025-04-22"
       stage: "Hợp luyện lần 2"
       window_ict: ["17:30", "23:59"]
-      source: "https://vnexpress.net/hop-luyen-dieu-binh-o-duong-le-duan-toi-18-4-4875434.html"
+      source: "https://muctim.tuoitre.vn/tu-17h30-hom-nay-22-4-cam-xe-nhieu-tuyen-duong-trung-tam-tphcm-101250422071206734.htm"
     - date: "2025-04-25"
       stage: "Sơ duyệt cấp Nhà nước"
       window_ict: ["15:30", "23:59"]
