@@ -21,47 +21,55 @@ export const ReplayDock: React.FC<ReplayDockProps> = ({ status, onControl }) => 
   ];
 
   return (
-    <div className="fixed bottom-4 left-4 z-20 bg-slate-900/92 backdrop-blur-md border border-slate-700/75 rounded-2xl px-4 py-3 shadow-2xl max-w-[92vw]">
+    <div className="fixed bottom-4 left-4 z-20 frosted-panel rounded-2xl px-4 py-3 max-w-[94vw]">
       <div className="flex flex-wrap items-center gap-4">
-        {/* Playback controls */}
+        {/* Playback Controls */}
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => onControl({ action: status.is_playing ? 'pause' : 'play' })}
-            className="w-9 h-9 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center transition shadow"
+            className="w-9 h-9 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-95 text-white flex items-center justify-center transition shadow-sm"
             title={status.is_playing ? 'Tạm dừng Stream' : 'Chạy Stream Replay'}
+            aria-label={status.is_playing ? 'Tạm dừng Stream' : 'Chạy Stream Replay'}
           >
-            {status.is_playing ? <Pause className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+            {status.is_playing ? (
+              <Pause className="w-4 h-4 fill-current" />
+            ) : (
+              <Play className="w-4 h-4 fill-current ml-0.5" />
+            )}
           </button>
           <button
             onClick={() => onControl({ action: 'reset' })}
-            className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition"
+            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-900 flex items-center justify-center transition"
             title="Reset khung giờ"
+            aria-label="Reset khung giờ"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
 
         {/* Simulated Vietnam Clock */}
-        <div className="pr-3 border-r border-slate-700/80">
-          <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
-            Stream Replay Clock (UTC+7)
+        <div className="pr-4 border-r border-slate-200/90">
+          <div className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+            Stream Replay (UTC+7)
           </div>
-          <div className="text-sm font-mono font-bold text-white">{status.sim_time_vn}</div>
+          <div className="text-sm font-mono-data font-bold text-slate-900">{status.sim_time_vn}</div>
         </div>
 
         {/* Scenario Switcher */}
-        <div className="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/60">
+        <div className="flex items-center gap-1 bg-slate-100/90 p-1 rounded-xl border border-slate-200/70">
           {scenarios.map((s) => (
             <button
               key={s.id}
               onClick={() => onControl({ action: 'configure', scenario: s.id })}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${
                 status.scenario === s.id
-                  ? 'bg-amber-500 text-slate-950 font-semibold shadow'
-                  : 'text-slate-300 hover:bg-slate-700/70'
+                  ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/5'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {s.icon}
+              <span className={status.scenario === s.id ? 'text-teal-600' : 'text-slate-400'}>
+                {s.icon}
+              </span>
               <span>{s.label}</span>
             </button>
           ))}
@@ -73,10 +81,10 @@ export const ReplayDock: React.FC<ReplayDockProps> = ({ status, onControl }) => 
             <button
               key={spd}
               onClick={() => onControl({ action: 'configure', speed_multiplier: spd })}
-              className={`px-2 py-1 rounded-lg text-xs font-mono font-semibold transition ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-mono-data font-semibold transition border ${
                 status.speed_multiplier === spd
-                  ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/50'
-                  : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                  ? 'bg-teal-50 text-teal-800 border-teal-200'
+                  : 'bg-white text-slate-500 border-slate-200 hover:text-slate-800'
               }`}
             >
               {spd}x
@@ -85,26 +93,29 @@ export const ReplayDock: React.FC<ReplayDockProps> = ({ status, onControl }) => 
         </div>
 
         {/* Live Telemetry Counters */}
-        <div className="hidden xl:flex items-center gap-4 pl-3 border-l border-slate-700/80 text-xs">
+        <div className="hidden xl:flex items-center gap-5 pl-4 border-l border-slate-200/90 text-xs">
           <div>
-            <div className="text-[10px] text-slate-400">TB Toàn TP</div>
-            <div className="font-bold text-sky-300">{status.avg_city_speed_kmh} km/h</div>
-          </div>
-          <div>
-            <div className="text-[10px] text-slate-400">Tuyến kẹt (&lt;0.6x)</div>
-            <div className="font-bold text-orange-400">
-              {status.congested_corridors} <span className="text-red-400">({status.severe_corridors} nặng)</span>
+            <div className="text-[10px] font-medium text-slate-500">TB Toàn TP</div>
+            <div className="font-mono-data font-bold text-slate-900">
+              {status.avg_city_speed_kmh} <span className="text-[10px] font-normal text-slate-500">km/h</span>
             </div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">Dwell-time đã lọc</div>
-            <div className="font-mono font-semibold text-slate-200">
+            <div className="text-[10px] font-medium text-slate-500">Tuyến kẹt (&lt;0.6x)</div>
+            <div className="font-mono-data font-bold text-orange-600">
+              {status.congested_corridors}{' '}
+              <span className="text-red-600 font-semibold">({status.severe_corridors} nặng)</span>
+            </div>
+          </div>
+          <div>
+            <div className="text-[10px] font-medium text-slate-500">Dwell-time lọc</div>
+            <div className="font-mono-data font-semibold text-slate-700">
               {status.dwell_filtered_total.toLocaleString()}
             </div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400">GPS Records</div>
-            <div className="font-mono font-semibold text-emerald-300">
+            <div className="text-[10px] font-medium text-slate-500">GPS Records</div>
+            <div className="font-mono-data font-bold text-teal-700">
               {status.records_processed.toLocaleString()}
             </div>
           </div>

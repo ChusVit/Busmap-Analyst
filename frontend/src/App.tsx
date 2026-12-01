@@ -154,7 +154,7 @@ export default function App() {
   );
 
   return (
-    <div className="relative w-screen h-screen bg-slate-950 overflow-hidden">
+    <div className="relative w-screen h-screen bg-[#F7F8FA] overflow-hidden">
       <TopControlBar
         activeTab={activeTab}
         onTabChange={setActiveTab}

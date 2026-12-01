@@ -188,23 +188,23 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         popup
           .setLngLat(e.lngLat)
           .setHTML(`
-            <div style="min-width:240px">
-              <div style="font-weight:700;font-size:13px;margin-bottom:2px">${p.name}</div>
-              <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">${p.district} • Dài ${p.length_km} km</div>
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
-                <span style="width:9px;height:9px;border-radius:99px;background:${badgeColor};display:inline-block"></span>
-                <span style="font-size:12px;font-weight:600;color:${badgeColor}">${CONGESTION_LABELS[lvl]}</span>
+            <div style="min-width:245px">
+              <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:2px">${p.name}</div>
+              <div style="font-size:11px;color:#64748b;margin-bottom:6px">${p.district} • Dài ${p.length_km} km</div>
+              <div style="display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;background:${badgeColor}18;margin-bottom:6px">
+                <span style="width:8px;height:8px;border-radius:99px;background:${badgeColor};display:inline-block"></span>
+                <span style="font-size:11px;font-weight:700;color:${badgeColor}">${CONGESTION_LABELS[lvl]}</span>
               </div>
-              <div style="font-size:12px;color:#e2e8f0;margin-bottom:3px">
-                Tốc độ: <b>${p.display_speed} km/h</b> <span style="color:#94a3b8">/ ${p.free_flow_speed} km/h thông thoáng</span>
+              <div style="font-size:12px;color:#1e293b;margin-bottom:3px">
+                Tốc độ: <b>${p.display_speed} km/h</b> <span style="color:#64748b">/ ${p.free_flow_speed} km/h chuẩn</span>
               </div>
-              <div style="font-size:11px;color:#38bdf8;margin-bottom:4px">
-                🚌 Tuyến buýt đi qua: <b>${p.bus_routes_label}</b>
+              <div style="font-size:11px;color:#0f766e;margin-bottom:4px;font-weight:600">
+                🚌 Tuyến buýt: ${p.bus_routes_label}
               </div>
-              <div style="font-size:11px;color:#cbd5e1;margin-bottom:3px">
+              <div style="font-size:11px;color:#475569;margin-bottom:4px">
                 Dự báo: <b>+15p: ${p.forecast_15m_speed} km/h</b> • <b>+30p: ${p.forecast_30m_speed} km/h</b>
               </div>
-              <div style="font-size:10px;color:#94a3b8;border-top:1px solid rgba(148,163,184,0.2);padding-top:4px;margin-top:4px">
+              <div style="font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:5px;margin-top:4px">
                 ${p.active_bus_count} xe cảm biến đang đo • Click để xem biểu đồ chi tiết
               </div>
             </div>
@@ -225,18 +225,18 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         if (!feat || !feat.properties) return;
         const b = feat.properties;
         const isDwell = b.is_dwell === true || b.is_dwell === 'true';
-        const statusColor = isDwell ? '#94a3b8' : '#38bdf8';
+        const statusColor = isDwell ? '#64748b' : '#0d9488';
         const statusText = isDwell
           ? 'Đang dừng đón khách (Dwell-time đã lọc)'
           : 'Đang lưu thông (Probe hợp lệ)';
         popup
           .setLngLat(e.lngLat)
           .setHTML(`
-            <div style="min-width:210px">
-              <div style="font-weight:700;font-size:13px;color:#38bdf8;margin-bottom:3px">
-                🚌 Xe buýt Tuyến ${b.route_no} <span style="color:#94a3b8;font-weight:500">(${b.vehicle_id})</span>
+            <div style="min-width:215px">
+              <div style="font-weight:700;font-size:13px;color:#0f766e;margin-bottom:3px">
+                🚌 Xe buýt Tuyến ${b.route_no} <span style="color:#64748b;font-weight:500">(${b.vehicle_id})</span>
               </div>
-              <div style="font-size:12px;color:#e2e8f0;margin-bottom:4px">
+              <div style="font-size:12px;color:#0f172a;margin-bottom:4px">
                 Tốc độ GPS: <b>${b.speed_kmh} km/h</b>
               </div>
               <div style="font-size:11px;color:${statusColor};font-weight:600">
