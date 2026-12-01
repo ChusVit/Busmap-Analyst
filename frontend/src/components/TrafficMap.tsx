@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
   ActiveTripOverlay,
@@ -91,7 +91,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
-  const mapLoadedRef = useRef(false);
+  const [mapLoaded, setMapLoaded] = useState(false);
 
   // Initialize MapLibre instance
   useEffect(() => {
@@ -115,7 +115,34 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
     popupRef.current = popup;
 
     map.on('load', () => {
-      mapLoadedRef.current = true;
+      // Register a crisp vector-like Canvas directional arrow icon (zero external glyph dependency!)
+      const size = 28;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.clearRect(0, 0, size, size);
+        ctx.beginPath();
+        ctx.moveTo(6, 5);
+        ctx.lineTo(23, 14);
+        ctx.lineTo(6, 23);
+        ctx.lineTo(10.5, 14);
+        ctx.closePath();
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#0f172a';
+        ctx.stroke();
+        const imgData = ctx.getImageData(0, 0, size, size);
+        if (!map.hasImage('trip-arrow')) {
+          map.addImage('trip-arrow', {
+            width: size,
+            height: size,
+            data: new Uint8Array(imgData.data.buffer),
+          });
+        }
+      }
 
       map.addSource('corridors', {
         type: 'geojson',
@@ -220,17 +247,12 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         source: 'trip-route',
         layout: {
           'symbol-placement': 'line',
-          'symbol-spacing': 60,
-          'text-field': '▶',
-          'text-size': 13,
-          'text-keep-upright': false,
-          'text-allow-overlap': true,
-          'text-ignore-placement': true,
-        },
-        paint: {
-          'text-color': '#ffffff',
-          'text-halo-color': '#0f172a',
-          'text-halo-width': 1.5,
+          'symbol-spacing': 55,
+          'icon-image': 'trip-arrow',
+          'icon-size': 0.72,
+          'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
         },
       });
 
@@ -318,20 +340,24 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         const cid = e.features?.[0]?.properties?.corridor_id;
         if (cid) onSelectCorridor(cid);
       });
+
+      setMapLoaded(true);
     });
 
     mapRef.current = map;
     return () => {
+      markersRef.current.forEach((m) => m.remove());
+      markersRef.current = [];
       map.remove();
       mapRef.current = null;
-      mapLoadedRef.current = false;
+      setMapLoaded(false);
     };
   }, []);
 
   // Update corridor GeoJSON & colors when data or horizon changes
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoadedRef.current || !geojson) return;
+    if (!map || !mapLoaded || !geojson) return;
 
     const src = map.getSource('corridors') as maplibregl.GeoJSONSource | undefined;
     if (src) {
@@ -346,17 +372,17 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         5.5,
       ]);
     }
-  }, [geojson, horizon, selectedCorridorId]);
+  }, [geojson, horizon, selectedCorridorId, mapLoaded]);
 
   // Update bus probe dots
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoadedRef.current) return;
+    if (!map || !mapLoaded) return;
     const src = map.getSource('bus-probes') as maplibregl.GeoJSONSource | undefined;
     if (src) {
       src.setData(busesToGeoJSON(showBuses ? buses : []));
     }
-  }, [buses, showBuses]);
+  }, [buses, showBuses, mapLoaded]);
 
   // Fly to searched corridor
   useEffect(() => {
@@ -368,7 +394,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   // Render Trip Planner Overlay (walking legs, directed bus path with arrows, Origin & Destination labeled pins)
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoadedRef.current) return;
+    if (!map || !mapLoaded) return;
 
     // Clear previous markers
     markersRef.current.forEach((m) => m.remove());
@@ -473,7 +499,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
       maxZoom: 14.5,
       duration: 900,
     });
-  }, [tripOverlay]);
+  }, [tripOverlay, mapLoaded]);
 
   return <div ref={containerRef} className="w-full h-full" />;
 };

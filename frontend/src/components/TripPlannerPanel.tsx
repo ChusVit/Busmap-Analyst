@@ -98,10 +98,13 @@ export const TripPlannerPanel: React.FC<TripPlannerPanelProps> = ({
     }
   };
 
-  // Auto-calculate initial example when opened
+  // Auto-calculate initial example when opened, or restore active overlay on re-open
   useEffect(() => {
-    if (isOpen && !result) {
+    if (!isOpen) return;
+    if (!result) {
       runPlanner();
+    } else if (result.options && result.options.length > 0) {
+      onShowTripOverlay(buildOverlay(result, result.options[0]));
     }
   }, [isOpen]);
 
