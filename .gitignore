@@ -15,6 +15,7 @@ venv/
 # Node / Frontend
 frontend/node_modules/
 frontend/dist/
+*.tsbuildinfo
 
 # Big Data Raw & Generated Lake (34GB+ - never commit to Git)
 data/raw/

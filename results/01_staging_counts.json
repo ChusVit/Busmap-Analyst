@@ -1,0 +1,2610 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/00_stage_raw.py",
+    "git_sha": "4fa4ba4-dirty",
+    "generated_at": "2026-12-02T00:06:25+07:00",
+    "input": "data/raw/archive/part*/part*/sub_raw_*.json",
+    "date_range": null,
+    "filters": "",
+    "rows_in": 103022631,
+    "runtime_s": 62.79,
+    "config_hash": "cc3c8d0256d1"
+  },
+  "data": {
+    "shard_count": 517,
+    "total_json_elements": 103022631,
+    "total_parquet_rows": 103022631,
+    "spark_verified_rows": 103022631,
+    "exact_match": true,
+    "staging_size_bytes": 1456602111,
+    "staging_size_gb": 1.357,
+    "runtime_s": 62.79,
+    "per_shard": [
+      {
+        "shard_id": "sub_raw_100",
+        "rows": 211300,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_101",
+        "rows": 205999,
+        "parquet_mb": 2.95
+      },
+      {
+        "shard_id": "sub_raw_102",
+        "rows": 209468,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_103",
+        "rows": 219171,
+        "parquet_mb": 3.22
+      },
+      {
+        "shard_id": "sub_raw_104",
+        "rows": 223368,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_105",
+        "rows": 164522,
+        "parquet_mb": 1.43
+      },
+      {
+        "shard_id": "sub_raw_106",
+        "rows": 156735,
+        "parquet_mb": 1.64
+      },
+      {
+        "shard_id": "sub_raw_107",
+        "rows": 221898,
+        "parquet_mb": 3.22
+      },
+      {
+        "shard_id": "sub_raw_108",
+        "rows": 216041,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_109",
+        "rows": 215590,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_110",
+        "rows": 215514,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_111",
+        "rows": 214016,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_112",
+        "rows": 215353,
+        "parquet_mb": 3.16
+      },
+      {
+        "shard_id": "sub_raw_113",
+        "rows": 225339,
+        "parquet_mb": 3.29
+      },
+      {
+        "shard_id": "sub_raw_114",
+        "rows": 193471,
+        "parquet_mb": 2.13
+      },
+      {
+        "shard_id": "sub_raw_115",
+        "rows": 143926,
+        "parquet_mb": 1.05
+      },
+      {
+        "shard_id": "sub_raw_116",
+        "rows": 203652,
+        "parquet_mb": 2.81
+      },
+      {
+        "shard_id": "sub_raw_117",
+        "rows": 213290,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_118",
+        "rows": 210583,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_119",
+        "rows": 203945,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_120",
+        "rows": 204034,
+        "parquet_mb": 2.91
+      },
+      {
+        "shard_id": "sub_raw_121",
+        "rows": 207892,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_122",
+        "rows": 222993,
+        "parquet_mb": 3.24
+      },
+      {
+        "shard_id": "sub_raw_123",
+        "rows": 242997,
+        "parquet_mb": 3.39
+      },
+      {
+        "shard_id": "sub_raw_124",
+        "rows": 194173,
+        "parquet_mb": 1.87
+      },
+      {
+        "shard_id": "sub_raw_125",
+        "rows": 154177,
+        "parquet_mb": 1.12
+      },
+      {
+        "shard_id": "sub_raw_126",
+        "rows": 226325,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_127",
+        "rows": 226318,
+        "parquet_mb": 3.28
+      },
+      {
+        "shard_id": "sub_raw_128",
+        "rows": 216958,
+        "parquet_mb": 3.05
+      },
+      {
+        "shard_id": "sub_raw_129",
+        "rows": 205110,
+        "parquet_mb": 2.87
+      },
+      {
+        "shard_id": "sub_raw_130",
+        "rows": 217789,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_131",
+        "rows": 199469,
+        "parquet_mb": 2.67
+      },
+      {
+        "shard_id": "sub_raw_132",
+        "rows": 222753,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_133",
+        "rows": 223575,
+        "parquet_mb": 3.23
+      },
+      {
+        "shard_id": "sub_raw_134",
+        "rows": 240439,
+        "parquet_mb": 3.4
+      },
+      {
+        "shard_id": "sub_raw_135",
+        "rows": 216572,
+        "parquet_mb": 2.31
+      },
+      {
+        "shard_id": "sub_raw_136",
+        "rows": 167697,
+        "parquet_mb": 1.16
+      },
+      {
+        "shard_id": "sub_raw_137",
+        "rows": 212811,
+        "parquet_mb": 2.65
+      },
+      {
+        "shard_id": "sub_raw_138",
+        "rows": 225035,
+        "parquet_mb": 3.22
+      },
+      {
+        "shard_id": "sub_raw_139",
+        "rows": 222281,
+        "parquet_mb": 3.16
+      },
+      {
+        "shard_id": "sub_raw_140",
+        "rows": 220625,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_141",
+        "rows": 220158,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_142",
+        "rows": 219987,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_143",
+        "rows": 220854,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_144",
+        "rows": 140971,
+        "parquet_mb": 1.9
+      },
+      {
+        "shard_id": "sub_raw_145",
+        "rows": 173188,
+        "parquet_mb": 2.24
+      },
+      {
+        "shard_id": "sub_raw_146",
+        "rows": 174358,
+        "parquet_mb": 2.39
+      },
+      {
+        "shard_id": "sub_raw_147",
+        "rows": 182453,
+        "parquet_mb": 2.49
+      },
+      {
+        "shard_id": "sub_raw_148",
+        "rows": 201489,
+        "parquet_mb": 2.37
+      },
+      {
+        "shard_id": "sub_raw_149",
+        "rows": 162895,
+        "parquet_mb": 1.19
+      },
+      {
+        "shard_id": "sub_raw_150",
+        "rows": 178106,
+        "parquet_mb": 1.94
+      },
+      {
+        "shard_id": "sub_raw_151",
+        "rows": 221966,
+        "parquet_mb": 3.17
+      },
+      {
+        "shard_id": "sub_raw_152",
+        "rows": 217419,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_153",
+        "rows": 216662,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_154",
+        "rows": 216420,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_155",
+        "rows": 213596,
+        "parquet_mb": 2.92
+      },
+      {
+        "shard_id": "sub_raw_156",
+        "rows": 215286,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_157",
+        "rows": 220564,
+        "parquet_mb": 3.19
+      },
+      {
+        "shard_id": "sub_raw_158",
+        "rows": 240484,
+        "parquet_mb": 3.2
+      },
+      {
+        "shard_id": "sub_raw_159",
+        "rows": 246220,
+        "parquet_mb": 2.21
+      },
+      {
+        "shard_id": "sub_raw_160",
+        "rows": 179892,
+        "parquet_mb": 1.22
+      },
+      {
+        "shard_id": "sub_raw_161",
+        "rows": 197178,
+        "parquet_mb": 2.36
+      },
+      {
+        "shard_id": "sub_raw_162",
+        "rows": 221449,
+        "parquet_mb": 3.16
+      },
+      {
+        "shard_id": "sub_raw_163",
+        "rows": 219183,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_164",
+        "rows": 213878,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_165",
+        "rows": 148785,
+        "parquet_mb": 2.19
+      },
+      {
+        "shard_id": "sub_raw_166",
+        "rows": 214349,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_167",
+        "rows": 215226,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_168",
+        "rows": 273698,
+        "parquet_mb": 3.78
+      },
+      {
+        "shard_id": "sub_raw_169",
+        "rows": 231708,
+        "parquet_mb": 3.29
+      },
+      {
+        "shard_id": "sub_raw_170",
+        "rows": 213589,
+        "parquet_mb": 2.38
+      },
+      {
+        "shard_id": "sub_raw_171",
+        "rows": 171325,
+        "parquet_mb": 1.16
+      },
+      {
+        "shard_id": "sub_raw_172",
+        "rows": 197267,
+        "parquet_mb": 2.24
+      },
+      {
+        "shard_id": "sub_raw_173",
+        "rows": 222420,
+        "parquet_mb": 3.14
+      },
+      {
+        "shard_id": "sub_raw_174",
+        "rows": 220227,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_175",
+        "rows": 215967,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_176",
+        "rows": 218288,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_177",
+        "rows": 217478,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_178",
+        "rows": 223208,
+        "parquet_mb": 3.17
+      },
+      {
+        "shard_id": "sub_raw_179",
+        "rows": 231608,
+        "parquet_mb": 3.31
+      },
+      {
+        "shard_id": "sub_raw_180",
+        "rows": 240438,
+        "parquet_mb": 3.16
+      },
+      {
+        "shard_id": "sub_raw_181",
+        "rows": 182584,
+        "parquet_mb": 1.54
+      },
+      {
+        "shard_id": "sub_raw_182",
+        "rows": 172027,
+        "parquet_mb": 1.49
+      },
+      {
+        "shard_id": "sub_raw_183",
+        "rows": 235741,
+        "parquet_mb": 3.22
+      },
+      {
+        "shard_id": "sub_raw_184",
+        "rows": 231495,
+        "parquet_mb": 3.22
+      },
+      {
+        "shard_id": "sub_raw_185",
+        "rows": 231087,
+        "parquet_mb": 3.2
+      },
+      {
+        "shard_id": "sub_raw_186",
+        "rows": 231487,
+        "parquet_mb": 3.21
+      },
+      {
+        "shard_id": "sub_raw_187",
+        "rows": 226992,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_188",
+        "rows": 222394,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_189",
+        "rows": 228151,
+        "parquet_mb": 3.24
+      },
+      {
+        "shard_id": "sub_raw_190",
+        "rows": 235718,
+        "parquet_mb": 3.17
+      },
+      {
+        "shard_id": "sub_raw_191",
+        "rows": 178862,
+        "parquet_mb": 1.62
+      },
+      {
+        "shard_id": "sub_raw_192",
+        "rows": 161566,
+        "parquet_mb": 1.17
+      },
+      {
+        "shard_id": "sub_raw_193",
+        "rows": 208346,
+        "parquet_mb": 2.87
+      },
+      {
+        "shard_id": "sub_raw_194",
+        "rows": 205314,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_195",
+        "rows": 206913,
+        "parquet_mb": 3.05
+      },
+      {
+        "shard_id": "sub_raw_196",
+        "rows": 183903,
+        "parquet_mb": 2.7
+      },
+      {
+        "shard_id": "sub_raw_197",
+        "rows": 219413,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_198",
+        "rows": 205048,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_199",
+        "rows": 204839,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_200",
+        "rows": 218999,
+        "parquet_mb": 3.25
+      },
+      {
+        "shard_id": "sub_raw_201",
+        "rows": 203974,
+        "parquet_mb": 2.36
+      },
+      {
+        "shard_id": "sub_raw_202",
+        "rows": 148431,
+        "parquet_mb": 1.06
+      },
+      {
+        "shard_id": "sub_raw_203",
+        "rows": 193387,
+        "parquet_mb": 2.47
+      },
+      {
+        "shard_id": "sub_raw_204",
+        "rows": 213137,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_205",
+        "rows": 210470,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_206",
+        "rows": 208012,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_207",
+        "rows": 204003,
+        "parquet_mb": 2.98
+      },
+      {
+        "shard_id": "sub_raw_208",
+        "rows": 206189,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_209",
+        "rows": 209263,
+        "parquet_mb": 3.15
+      },
+      {
+        "shard_id": "sub_raw_210",
+        "rows": 189716,
+        "parquet_mb": 2.74
+      },
+      {
+        "shard_id": "sub_raw_211",
+        "rows": 180904,
+        "parquet_mb": 2.65
+      },
+      {
+        "shard_id": "sub_raw_212",
+        "rows": 186145,
+        "parquet_mb": 2.66
+      },
+      {
+        "shard_id": "sub_raw_213",
+        "rows": 217119,
+        "parquet_mb": 2.68
+      },
+      {
+        "shard_id": "sub_raw_214",
+        "rows": 156370,
+        "parquet_mb": 1.29
+      },
+      {
+        "shard_id": "sub_raw_215",
+        "rows": 163722,
+        "parquet_mb": 1.84
+      },
+      {
+        "shard_id": "sub_raw_216",
+        "rows": 213737,
+        "parquet_mb": 3.17
+      },
+      {
+        "shard_id": "sub_raw_217",
+        "rows": 212514,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_218",
+        "rows": 205459,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_219",
+        "rows": 207805,
+        "parquet_mb": 3.05
+      },
+      {
+        "shard_id": "sub_raw_220",
+        "rows": 204695,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_221",
+        "rows": 207229,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_222",
+        "rows": 219427,
+        "parquet_mb": 3.28
+      },
+      {
+        "shard_id": "sub_raw_223",
+        "rows": 211545,
+        "parquet_mb": 2.58
+      },
+      {
+        "shard_id": "sub_raw_224",
+        "rows": 149221,
+        "parquet_mb": 1.1
+      },
+      {
+        "shard_id": "sub_raw_225",
+        "rows": 189848,
+        "parquet_mb": 2.38
+      },
+      {
+        "shard_id": "sub_raw_226",
+        "rows": 213301,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_227",
+        "rows": 210460,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_228",
+        "rows": 207437,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_229",
+        "rows": 208793,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_230",
+        "rows": 224965,
+        "parquet_mb": 3.19
+      },
+      {
+        "shard_id": "sub_raw_231",
+        "rows": 192430,
+        "parquet_mb": 2.92
+      },
+      {
+        "shard_id": "sub_raw_232",
+        "rows": 219161,
+        "parquet_mb": 3.27
+      },
+      {
+        "shard_id": "sub_raw_233",
+        "rows": 207183,
+        "parquet_mb": 2.5
+      },
+      {
+        "shard_id": "sub_raw_234",
+        "rows": 147832,
+        "parquet_mb": 1.08
+      },
+      {
+        "shard_id": "sub_raw_235",
+        "rows": 188680,
+        "parquet_mb": 2.5
+      },
+      {
+        "shard_id": "sub_raw_236",
+        "rows": 208793,
+        "parquet_mb": 3.14
+      },
+      {
+        "shard_id": "sub_raw_237",
+        "rows": 207414,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_238",
+        "rows": 199870,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_239",
+        "rows": 200976,
+        "parquet_mb": 2.97
+      },
+      {
+        "shard_id": "sub_raw_240",
+        "rows": 205723,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_241",
+        "rows": 206731,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_242",
+        "rows": 217407,
+        "parquet_mb": 3.25
+      },
+      {
+        "shard_id": "sub_raw_243",
+        "rows": 209398,
+        "parquet_mb": 2.69
+      },
+      {
+        "shard_id": "sub_raw_244",
+        "rows": 147796,
+        "parquet_mb": 1.14
+      },
+      {
+        "shard_id": "sub_raw_245",
+        "rows": 176264,
+        "parquet_mb": 2.16
+      },
+      {
+        "shard_id": "sub_raw_246",
+        "rows": 211472,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_247",
+        "rows": 206476,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_248",
+        "rows": 202601,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_249",
+        "rows": 203432,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_250",
+        "rows": 200845,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_251",
+        "rows": 204750,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_252",
+        "rows": 216393,
+        "parquet_mb": 3.19
+      },
+      {
+        "shard_id": "sub_raw_253",
+        "rows": 195093,
+        "parquet_mb": 2.32
+      },
+      {
+        "shard_id": "sub_raw_254",
+        "rows": 142308,
+        "parquet_mb": 1.06
+      },
+      {
+        "shard_id": "sub_raw_255",
+        "rows": 186168,
+        "parquet_mb": 2.39
+      },
+      {
+        "shard_id": "sub_raw_256",
+        "rows": 212967,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_257",
+        "rows": 212729,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_258",
+        "rows": 210670,
+        "parquet_mb": 3.05
+      },
+      {
+        "shard_id": "sub_raw_259",
+        "rows": 208136,
+        "parquet_mb": 2.89
+      },
+      {
+        "shard_id": "sub_raw_260",
+        "rows": 206670,
+        "parquet_mb": 2.95
+      },
+      {
+        "shard_id": "sub_raw_261",
+        "rows": 208990,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_262",
+        "rows": 216321,
+        "parquet_mb": 2.92
+      },
+      {
+        "shard_id": "sub_raw_263",
+        "rows": 155197,
+        "parquet_mb": 1.36
+      },
+      {
+        "shard_id": "sub_raw_264",
+        "rows": 145468,
+        "parquet_mb": 1.44
+      },
+      {
+        "shard_id": "sub_raw_265",
+        "rows": 210373,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_266",
+        "rows": 204962,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_267",
+        "rows": 201623,
+        "parquet_mb": 2.88
+      },
+      {
+        "shard_id": "sub_raw_268",
+        "rows": 201037,
+        "parquet_mb": 2.81
+      },
+      {
+        "shard_id": "sub_raw_269",
+        "rows": 197960,
+        "parquet_mb": 2.77
+      },
+      {
+        "shard_id": "sub_raw_270",
+        "rows": 198267,
+        "parquet_mb": 2.88
+      },
+      {
+        "shard_id": "sub_raw_271",
+        "rows": 204575,
+        "parquet_mb": 2.97
+      },
+      {
+        "shard_id": "sub_raw_272",
+        "rows": 185745,
+        "parquet_mb": 2.19
+      },
+      {
+        "shard_id": "sub_raw_273",
+        "rows": 132873,
+        "parquet_mb": 0.98
+      },
+      {
+        "shard_id": "sub_raw_274",
+        "rows": 175721,
+        "parquet_mb": 2.23
+      },
+      {
+        "shard_id": "sub_raw_275",
+        "rows": 200915,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_276",
+        "rows": 196697,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_277",
+        "rows": 192977,
+        "parquet_mb": 2.9
+      },
+      {
+        "shard_id": "sub_raw_278",
+        "rows": 195471,
+        "parquet_mb": 2.85
+      },
+      {
+        "shard_id": "sub_raw_279",
+        "rows": 193530,
+        "parquet_mb": 2.8
+      },
+      {
+        "shard_id": "sub_raw_280",
+        "rows": 192821,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_281",
+        "rows": 202637,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_282",
+        "rows": 197830,
+        "parquet_mb": 2.47
+      },
+      {
+        "shard_id": "sub_raw_283",
+        "rows": 144883,
+        "parquet_mb": 1.09
+      },
+      {
+        "shard_id": "sub_raw_284",
+        "rows": 165503,
+        "parquet_mb": 2.02
+      },
+      {
+        "shard_id": "sub_raw_285",
+        "rows": 203268,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_286",
+        "rows": 199155,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_287",
+        "rows": 195756,
+        "parquet_mb": 2.95
+      },
+      {
+        "shard_id": "sub_raw_288",
+        "rows": 197477,
+        "parquet_mb": 2.92
+      },
+      {
+        "shard_id": "sub_raw_289",
+        "rows": 198739,
+        "parquet_mb": 2.85
+      },
+      {
+        "shard_id": "sub_raw_290",
+        "rows": 197600,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_291",
+        "rows": 212409,
+        "parquet_mb": 3.19
+      },
+      {
+        "shard_id": "sub_raw_292",
+        "rows": 207567,
+        "parquet_mb": 2.62
+      },
+      {
+        "shard_id": "sub_raw_293",
+        "rows": 140520,
+        "parquet_mb": 1.04
+      },
+      {
+        "shard_id": "sub_raw_294",
+        "rows": 174084,
+        "parquet_mb": 2.22
+      },
+      {
+        "shard_id": "sub_raw_295",
+        "rows": 200721,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_296",
+        "rows": 204684,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_297",
+        "rows": 201909,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_298",
+        "rows": 203434,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_299",
+        "rows": 199639,
+        "parquet_mb": 2.9
+      },
+      {
+        "shard_id": "sub_raw_300",
+        "rows": 204812,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_301",
+        "rows": 218696,
+        "parquet_mb": 3.26
+      },
+      {
+        "shard_id": "sub_raw_302",
+        "rows": 207333,
+        "parquet_mb": 2.49
+      },
+      {
+        "shard_id": "sub_raw_303",
+        "rows": 154872,
+        "parquet_mb": 1.15
+      },
+      {
+        "shard_id": "sub_raw_304",
+        "rows": 184968,
+        "parquet_mb": 2.34
+      },
+      {
+        "shard_id": "sub_raw_305",
+        "rows": 205328,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_306",
+        "rows": 203322,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_307",
+        "rows": 201338,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_308",
+        "rows": 196035,
+        "parquet_mb": 2.86
+      },
+      {
+        "shard_id": "sub_raw_309",
+        "rows": 199481,
+        "parquet_mb": 2.92
+      },
+      {
+        "shard_id": "sub_raw_310",
+        "rows": 231708,
+        "parquet_mb": 3.29
+      },
+      {
+        "shard_id": "sub_raw_311",
+        "rows": 217058,
+        "parquet_mb": 3.3
+      },
+      {
+        "shard_id": "sub_raw_312",
+        "rows": 221886,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_313",
+        "rows": 166347,
+        "parquet_mb": 1.49
+      },
+      {
+        "shard_id": "sub_raw_314",
+        "rows": 150223,
+        "parquet_mb": 1.42
+      },
+      {
+        "shard_id": "sub_raw_315",
+        "rows": 206691,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_316",
+        "rows": 199367,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_317",
+        "rows": 196212,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_318",
+        "rows": 208963,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_319",
+        "rows": 203540,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_320",
+        "rows": 197214,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_321",
+        "rows": 209746,
+        "parquet_mb": 3.14
+      },
+      {
+        "shard_id": "sub_raw_322",
+        "rows": 220390,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_323",
+        "rows": 169692,
+        "parquet_mb": 1.57
+      },
+      {
+        "shard_id": "sub_raw_324",
+        "rows": 149485,
+        "parquet_mb": 1.37
+      },
+      {
+        "shard_id": "sub_raw_325",
+        "rows": 215742,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_326",
+        "rows": 212473,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_327",
+        "rows": 207943,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_328",
+        "rows": 210350,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_329",
+        "rows": 204529,
+        "parquet_mb": 2.91
+      },
+      {
+        "shard_id": "sub_raw_330",
+        "rows": 208779,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_331",
+        "rows": 220912,
+        "parquet_mb": 3.25
+      },
+      {
+        "shard_id": "sub_raw_332",
+        "rows": 186803,
+        "parquet_mb": 2.1
+      },
+      {
+        "shard_id": "sub_raw_333",
+        "rows": 144033,
+        "parquet_mb": 1.08
+      },
+      {
+        "shard_id": "sub_raw_334",
+        "rows": 191124,
+        "parquet_mb": 2.64
+      },
+      {
+        "shard_id": "sub_raw_335",
+        "rows": 203723,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_336",
+        "rows": 201412,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_337",
+        "rows": 199411,
+        "parquet_mb": 2.98
+      },
+      {
+        "shard_id": "sub_raw_338",
+        "rows": 201003,
+        "parquet_mb": 2.87
+      },
+      {
+        "shard_id": "sub_raw_339",
+        "rows": 199412,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_340",
+        "rows": 202668,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_341",
+        "rows": 217694,
+        "parquet_mb": 3.22
+      },
+      {
+        "shard_id": "sub_raw_342",
+        "rows": 178638,
+        "parquet_mb": 1.86
+      },
+      {
+        "shard_id": "sub_raw_343",
+        "rows": 136785,
+        "parquet_mb": 1.25
+      },
+      {
+        "shard_id": "sub_raw_344",
+        "rows": 225365,
+        "parquet_mb": 2.32
+      },
+      {
+        "shard_id": "sub_raw_345",
+        "rows": 224012,
+        "parquet_mb": 2.2
+      },
+      {
+        "shard_id": "sub_raw_346",
+        "rows": 211350,
+        "parquet_mb": 2.25
+      },
+      {
+        "shard_id": "sub_raw_347",
+        "rows": 199478,
+        "parquet_mb": 2.34
+      },
+      {
+        "shard_id": "sub_raw_348",
+        "rows": 208935,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_349",
+        "rows": 204762,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_350",
+        "rows": 199984,
+        "parquet_mb": 2.97
+      },
+      {
+        "shard_id": "sub_raw_351",
+        "rows": 201855,
+        "parquet_mb": 2.97
+      },
+      {
+        "shard_id": "sub_raw_352",
+        "rows": 199270,
+        "parquet_mb": 2.85
+      },
+      {
+        "shard_id": "sub_raw_353",
+        "rows": 201255,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_354",
+        "rows": 207270,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_355",
+        "rows": 210584,
+        "parquet_mb": 2.79
+      },
+      {
+        "shard_id": "sub_raw_356",
+        "rows": 151398,
+        "parquet_mb": 1.22
+      },
+      {
+        "shard_id": "sub_raw_357",
+        "rows": 168368,
+        "parquet_mb": 1.96
+      },
+      {
+        "shard_id": "sub_raw_358",
+        "rows": 211744,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_359",
+        "rows": 204342,
+        "parquet_mb": 3.05
+      },
+      {
+        "shard_id": "sub_raw_360",
+        "rows": 203681,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_361",
+        "rows": 204406,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_362",
+        "rows": 201073,
+        "parquet_mb": 2.88
+      },
+      {
+        "shard_id": "sub_raw_363",
+        "rows": 204967,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_364",
+        "rows": 212140,
+        "parquet_mb": 3.17
+      },
+      {
+        "shard_id": "sub_raw_365",
+        "rows": 208103,
+        "parquet_mb": 2.67
+      },
+      {
+        "shard_id": "sub_raw_366",
+        "rows": 148622,
+        "parquet_mb": 1.11
+      },
+      {
+        "shard_id": "sub_raw_367",
+        "rows": 174940,
+        "parquet_mb": 2.06
+      },
+      {
+        "shard_id": "sub_raw_368",
+        "rows": 209816,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_369",
+        "rows": 208750,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_370",
+        "rows": 205428,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_371",
+        "rows": 200978,
+        "parquet_mb": 2.92
+      },
+      {
+        "shard_id": "sub_raw_372",
+        "rows": 198305,
+        "parquet_mb": 2.83
+      },
+      {
+        "shard_id": "sub_raw_373",
+        "rows": 199966,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_374",
+        "rows": 211124,
+        "parquet_mb": 3.14
+      },
+      {
+        "shard_id": "sub_raw_375",
+        "rows": 210845,
+        "parquet_mb": 2.76
+      },
+      {
+        "shard_id": "sub_raw_376",
+        "rows": 151946,
+        "parquet_mb": 1.21
+      },
+      {
+        "shard_id": "sub_raw_377",
+        "rows": 160592,
+        "parquet_mb": 1.81
+      },
+      {
+        "shard_id": "sub_raw_378",
+        "rows": 206564,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_379",
+        "rows": 201321,
+        "parquet_mb": 2.95
+      },
+      {
+        "shard_id": "sub_raw_380",
+        "rows": 197560,
+        "parquet_mb": 2.9
+      },
+      {
+        "shard_id": "sub_raw_381",
+        "rows": 196380,
+        "parquet_mb": 2.7
+      },
+      {
+        "shard_id": "sub_raw_382",
+        "rows": 207293,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_383",
+        "rows": 193435,
+        "parquet_mb": 2.8
+      },
+      {
+        "shard_id": "sub_raw_384",
+        "rows": 200912,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_385",
+        "rows": 338618,
+        "parquet_mb": 3.67
+      },
+      {
+        "shard_id": "sub_raw_386",
+        "rows": 258911,
+        "parquet_mb": 3.63
+      },
+      {
+        "shard_id": "sub_raw_387",
+        "rows": 220106,
+        "parquet_mb": 2.65
+      },
+      {
+        "shard_id": "sub_raw_388",
+        "rows": 153874,
+        "parquet_mb": 1.15
+      },
+      {
+        "shard_id": "sub_raw_389",
+        "rows": 197554,
+        "parquet_mb": 2.63
+      },
+      {
+        "shard_id": "sub_raw_390",
+        "rows": 211302,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_391",
+        "rows": 205500,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_392",
+        "rows": 206467,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_393",
+        "rows": 204790,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_394",
+        "rows": 201871,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_395",
+        "rows": 211382,
+        "parquet_mb": 3.16
+      },
+      {
+        "shard_id": "sub_raw_396",
+        "rows": 224940,
+        "parquet_mb": 3.22
+      },
+      {
+        "shard_id": "sub_raw_397",
+        "rows": 206908,
+        "parquet_mb": 2.27
+      },
+      {
+        "shard_id": "sub_raw_398",
+        "rows": 161208,
+        "parquet_mb": 1.4
+      },
+      {
+        "shard_id": "sub_raw_399",
+        "rows": 173773,
+        "parquet_mb": 1.92
+      },
+      {
+        "shard_id": "sub_raw_400",
+        "rows": 222103,
+        "parquet_mb": 3.23
+      },
+      {
+        "shard_id": "sub_raw_401",
+        "rows": 217572,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_402",
+        "rows": 216446,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_403",
+        "rows": 214212,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_404",
+        "rows": 210427,
+        "parquet_mb": 2.98
+      },
+      {
+        "shard_id": "sub_raw_405",
+        "rows": 217170,
+        "parquet_mb": 3.19
+      },
+      {
+        "shard_id": "sub_raw_406",
+        "rows": 227872,
+        "parquet_mb": 3.25
+      },
+      {
+        "shard_id": "sub_raw_407",
+        "rows": 186125,
+        "parquet_mb": 1.84
+      },
+      {
+        "shard_id": "sub_raw_408",
+        "rows": 153882,
+        "parquet_mb": 1.24
+      },
+      {
+        "shard_id": "sub_raw_409",
+        "rows": 217526,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_410",
+        "rows": 212412,
+        "parquet_mb": 3.14
+      },
+      {
+        "shard_id": "sub_raw_411",
+        "rows": 208837,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_412",
+        "rows": 260403,
+        "parquet_mb": 3.37
+      },
+      {
+        "shard_id": "sub_raw_413",
+        "rows": 211100,
+        "parquet_mb": 2.05
+      },
+      {
+        "shard_id": "sub_raw_414",
+        "rows": 287822,
+        "parquet_mb": 2.9
+      },
+      {
+        "shard_id": "sub_raw_415",
+        "rows": 195601,
+        "parquet_mb": 2.97
+      },
+      {
+        "shard_id": "sub_raw_416",
+        "rows": 205249,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_417",
+        "rows": 204220,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_418",
+        "rows": 204377,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_419",
+        "rows": 163208,
+        "parquet_mb": 1.94
+      },
+      {
+        "shard_id": "sub_raw_420",
+        "rows": 216911,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_421",
+        "rows": 211361,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_422",
+        "rows": 194735,
+        "parquet_mb": 2.86
+      },
+      {
+        "shard_id": "sub_raw_423",
+        "rows": 204566,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_424",
+        "rows": 204721,
+        "parquet_mb": 2.88
+      },
+      {
+        "shard_id": "sub_raw_425",
+        "rows": 213170,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_426",
+        "rows": 215337,
+        "parquet_mb": 3.16
+      },
+      {
+        "shard_id": "sub_raw_427",
+        "rows": 228797,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_428",
+        "rows": 176836,
+        "parquet_mb": 1.56
+      },
+      {
+        "shard_id": "sub_raw_429",
+        "rows": 161740,
+        "parquet_mb": 1.52
+      },
+      {
+        "shard_id": "sub_raw_430",
+        "rows": 211641,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_431",
+        "rows": 203908,
+        "parquet_mb": 3.05
+      },
+      {
+        "shard_id": "sub_raw_432",
+        "rows": 200936,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_433",
+        "rows": 182055,
+        "parquet_mb": 2.4
+      },
+      {
+        "shard_id": "sub_raw_434",
+        "rows": 147870,
+        "parquet_mb": 1.21
+      },
+      {
+        "shard_id": "sub_raw_435",
+        "rows": 212846,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_436",
+        "rows": 208589,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_437",
+        "rows": 208430,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_438",
+        "rows": 206904,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_439",
+        "rows": 197271,
+        "parquet_mb": 2.82
+      },
+      {
+        "shard_id": "sub_raw_440",
+        "rows": 202037,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_441",
+        "rows": 207927,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_442",
+        "rows": 227579,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_443",
+        "rows": 194651,
+        "parquet_mb": 2.05
+      },
+      {
+        "shard_id": "sub_raw_444",
+        "rows": 150549,
+        "parquet_mb": 1.21
+      },
+      {
+        "shard_id": "sub_raw_445",
+        "rows": 213262,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_446",
+        "rows": 209669,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_447",
+        "rows": 201605,
+        "parquet_mb": 2.98
+      },
+      {
+        "shard_id": "sub_raw_448",
+        "rows": 206491,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_449",
+        "rows": 202431,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_450",
+        "rows": 203644,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_451",
+        "rows": 214368,
+        "parquet_mb": 3.23
+      },
+      {
+        "shard_id": "sub_raw_452",
+        "rows": 229892,
+        "parquet_mb": 3.2
+      },
+      {
+        "shard_id": "sub_raw_453",
+        "rows": 181604,
+        "parquet_mb": 2.07
+      },
+      {
+        "shard_id": "sub_raw_454",
+        "rows": 219564,
+        "parquet_mb": 2.25
+      },
+      {
+        "shard_id": "sub_raw_455",
+        "rows": 206719,
+        "parquet_mb": 1.9
+      },
+      {
+        "shard_id": "sub_raw_456",
+        "rows": 185978,
+        "parquet_mb": 2.31
+      },
+      {
+        "shard_id": "sub_raw_457",
+        "rows": 221628,
+        "parquet_mb": 3.19
+      },
+      {
+        "shard_id": "sub_raw_458",
+        "rows": 215395,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_459",
+        "rows": 216380,
+        "parquet_mb": 3.17
+      },
+      {
+        "shard_id": "sub_raw_460",
+        "rows": 211329,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_461",
+        "rows": 209046,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_462",
+        "rows": 212846,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_463",
+        "rows": 230355,
+        "parquet_mb": 3.19
+      },
+      {
+        "shard_id": "sub_raw_464",
+        "rows": 176447,
+        "parquet_mb": 1.64
+      },
+      {
+        "shard_id": "sub_raw_465",
+        "rows": 150454,
+        "parquet_mb": 1.37
+      },
+      {
+        "shard_id": "sub_raw_466",
+        "rows": 217070,
+        "parquet_mb": 3.15
+      },
+      {
+        "shard_id": "sub_raw_467",
+        "rows": 214640,
+        "parquet_mb": 3.19
+      },
+      {
+        "shard_id": "sub_raw_468",
+        "rows": 209084,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_469",
+        "rows": 206098,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_470",
+        "rows": 203981,
+        "parquet_mb": 2.91
+      },
+      {
+        "shard_id": "sub_raw_471",
+        "rows": 202004,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_472",
+        "rows": 208552,
+        "parquet_mb": 3.13
+      },
+      {
+        "shard_id": "sub_raw_473",
+        "rows": 222243,
+        "parquet_mb": 3.05
+      },
+      {
+        "shard_id": "sub_raw_474",
+        "rows": 165005,
+        "parquet_mb": 1.48
+      },
+      {
+        "shard_id": "sub_raw_475",
+        "rows": 158012,
+        "parquet_mb": 1.64
+      },
+      {
+        "shard_id": "sub_raw_476",
+        "rows": 211097,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_477",
+        "rows": 201914,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_478",
+        "rows": 200072,
+        "parquet_mb": 2.98
+      },
+      {
+        "shard_id": "sub_raw_479",
+        "rows": 199577,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_480",
+        "rows": 195260,
+        "parquet_mb": 2.84
+      },
+      {
+        "shard_id": "sub_raw_481",
+        "rows": 197139,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_482",
+        "rows": 200097,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_483",
+        "rows": 206366,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_484",
+        "rows": 172189,
+        "parquet_mb": 1.82
+      },
+      {
+        "shard_id": "sub_raw_485",
+        "rows": 145755,
+        "parquet_mb": 1.2
+      },
+      {
+        "shard_id": "sub_raw_486",
+        "rows": 203494,
+        "parquet_mb": 2.86
+      },
+      {
+        "shard_id": "sub_raw_487",
+        "rows": 199474,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_488",
+        "rows": 210845,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_489",
+        "rows": 183047,
+        "parquet_mb": 1.98
+      },
+      {
+        "shard_id": "sub_raw_490",
+        "rows": 135501,
+        "parquet_mb": 1.02
+      },
+      {
+        "shard_id": "sub_raw_491",
+        "rows": 207253,
+        "parquet_mb": 2.84
+      },
+      {
+        "shard_id": "sub_raw_492",
+        "rows": 216778,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_493",
+        "rows": 208866,
+        "parquet_mb": 2.97
+      },
+      {
+        "shard_id": "sub_raw_494",
+        "rows": 205851,
+        "parquet_mb": 2.89
+      },
+      {
+        "shard_id": "sub_raw_495",
+        "rows": 204662,
+        "parquet_mb": 2.84
+      },
+      {
+        "shard_id": "sub_raw_496",
+        "rows": 201955,
+        "parquet_mb": 2.91
+      },
+      {
+        "shard_id": "sub_raw_497",
+        "rows": 210554,
+        "parquet_mb": 3.04
+      },
+      {
+        "shard_id": "sub_raw_498",
+        "rows": 192334,
+        "parquet_mb": 2.29
+      },
+      {
+        "shard_id": "sub_raw_499",
+        "rows": 137820,
+        "parquet_mb": 1.03
+      },
+      {
+        "shard_id": "sub_raw_500",
+        "rows": 190326,
+        "parquet_mb": 2.56
+      },
+      {
+        "shard_id": "sub_raw_501",
+        "rows": 203265,
+        "parquet_mb": 2.92
+      },
+      {
+        "shard_id": "sub_raw_502",
+        "rows": 198438,
+        "parquet_mb": 2.85
+      },
+      {
+        "shard_id": "sub_raw_503",
+        "rows": 200078,
+        "parquet_mb": 2.86
+      },
+      {
+        "shard_id": "sub_raw_504",
+        "rows": 199470,
+        "parquet_mb": 2.79
+      },
+      {
+        "shard_id": "sub_raw_505",
+        "rows": 197817,
+        "parquet_mb": 2.86
+      },
+      {
+        "shard_id": "sub_raw_506",
+        "rows": 205090,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_507",
+        "rows": 209771,
+        "parquet_mb": 2.72
+      },
+      {
+        "shard_id": "sub_raw_508",
+        "rows": 152837,
+        "parquet_mb": 1.25
+      },
+      {
+        "shard_id": "sub_raw_509",
+        "rows": 171488,
+        "parquet_mb": 2.07
+      },
+      {
+        "shard_id": "sub_raw_510",
+        "rows": 199180,
+        "parquet_mb": 2.89
+      },
+      {
+        "shard_id": "sub_raw_511",
+        "rows": 192064,
+        "parquet_mb": 2.78
+      },
+      {
+        "shard_id": "sub_raw_512",
+        "rows": 198926,
+        "parquet_mb": 2.91
+      },
+      {
+        "shard_id": "sub_raw_513",
+        "rows": 194907,
+        "parquet_mb": 2.76
+      },
+      {
+        "shard_id": "sub_raw_514",
+        "rows": 194344,
+        "parquet_mb": 2.81
+      },
+      {
+        "shard_id": "sub_raw_515",
+        "rows": 200847,
+        "parquet_mb": 2.97
+      },
+      {
+        "shard_id": "sub_raw_516",
+        "rows": 210367,
+        "parquet_mb": 2.92
+      },
+      {
+        "shard_id": "sub_raw_517",
+        "rows": 161907,
+        "parquet_mb": 1.48
+      },
+      {
+        "shard_id": "sub_raw_518",
+        "rows": 152059,
+        "parquet_mb": 1.51
+      },
+      {
+        "shard_id": "sub_raw_519",
+        "rows": 211552,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_520",
+        "rows": 205093,
+        "parquet_mb": 2.97
+      },
+      {
+        "shard_id": "sub_raw_521",
+        "rows": 202859,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_522",
+        "rows": 204623,
+        "parquet_mb": 2.89
+      },
+      {
+        "shard_id": "sub_raw_523",
+        "rows": 199731,
+        "parquet_mb": 2.84
+      },
+      {
+        "shard_id": "sub_raw_524",
+        "rows": 204296,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_525",
+        "rows": 217062,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_526",
+        "rows": 187075,
+        "parquet_mb": 2.0
+      },
+      {
+        "shard_id": "sub_raw_527",
+        "rows": 149657,
+        "parquet_mb": 1.12
+      },
+      {
+        "shard_id": "sub_raw_528",
+        "rows": 211736,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_529",
+        "rows": 210470,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_530",
+        "rows": 203658,
+        "parquet_mb": 3.03
+      },
+      {
+        "shard_id": "sub_raw_531",
+        "rows": 199509,
+        "parquet_mb": 2.91
+      },
+      {
+        "shard_id": "sub_raw_532",
+        "rows": 198725,
+        "parquet_mb": 2.89
+      },
+      {
+        "shard_id": "sub_raw_533",
+        "rows": 202936,
+        "parquet_mb": 3.1
+      },
+      {
+        "shard_id": "sub_raw_534",
+        "rows": 223312,
+        "parquet_mb": 3.35
+      },
+      {
+        "shard_id": "sub_raw_535",
+        "rows": 195879,
+        "parquet_mb": 2.27
+      },
+      {
+        "shard_id": "sub_raw_536",
+        "rows": 139100,
+        "parquet_mb": 1.03
+      },
+      {
+        "shard_id": "sub_raw_537",
+        "rows": 194652,
+        "parquet_mb": 2.67
+      },
+      {
+        "shard_id": "sub_raw_538",
+        "rows": 205846,
+        "parquet_mb": 3.14
+      },
+      {
+        "shard_id": "sub_raw_539",
+        "rows": 202424,
+        "parquet_mb": 3.05
+      },
+      {
+        "shard_id": "sub_raw_540",
+        "rows": 203651,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_541",
+        "rows": 203473,
+        "parquet_mb": 2.96
+      },
+      {
+        "shard_id": "sub_raw_542",
+        "rows": 204208,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_543",
+        "rows": 206563,
+        "parquet_mb": 3.16
+      },
+      {
+        "shard_id": "sub_raw_544",
+        "rows": 222259,
+        "parquet_mb": 3.29
+      },
+      {
+        "shard_id": "sub_raw_545",
+        "rows": 184099,
+        "parquet_mb": 1.9
+      },
+      {
+        "shard_id": "sub_raw_546",
+        "rows": 152691,
+        "parquet_mb": 1.25
+      },
+      {
+        "shard_id": "sub_raw_547",
+        "rows": 216792,
+        "parquet_mb": 3.14
+      },
+      {
+        "shard_id": "sub_raw_548",
+        "rows": 212732,
+        "parquet_mb": 3.23
+      },
+      {
+        "shard_id": "sub_raw_549",
+        "rows": 216774,
+        "parquet_mb": 3.26
+      },
+      {
+        "shard_id": "sub_raw_550",
+        "rows": 207974,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_551",
+        "rows": 203894,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_552",
+        "rows": 198479,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_553",
+        "rows": 210627,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_554",
+        "rows": 228134,
+        "parquet_mb": 3.2
+      },
+      {
+        "shard_id": "sub_raw_555",
+        "rows": 173101,
+        "parquet_mb": 1.58
+      },
+      {
+        "shard_id": "sub_raw_556",
+        "rows": 159924,
+        "parquet_mb": 1.71
+      },
+      {
+        "shard_id": "sub_raw_557",
+        "rows": 223565,
+        "parquet_mb": 3.3
+      },
+      {
+        "shard_id": "sub_raw_558",
+        "rows": 211588,
+        "parquet_mb": 3.15
+      },
+      {
+        "shard_id": "sub_raw_559",
+        "rows": 207310,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_560",
+        "rows": 208460,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_561",
+        "rows": 206187,
+        "parquet_mb": 2.95
+      },
+      {
+        "shard_id": "sub_raw_562",
+        "rows": 204948,
+        "parquet_mb": 3.07
+      },
+      {
+        "shard_id": "sub_raw_563",
+        "rows": 218752,
+        "parquet_mb": 3.24
+      },
+      {
+        "shard_id": "sub_raw_564",
+        "rows": 213529,
+        "parquet_mb": 2.69
+      },
+      {
+        "shard_id": "sub_raw_565",
+        "rows": 151353,
+        "parquet_mb": 1.12
+      },
+      {
+        "shard_id": "sub_raw_566",
+        "rows": 186138,
+        "parquet_mb": 2.34
+      },
+      {
+        "shard_id": "sub_raw_567",
+        "rows": 207313,
+        "parquet_mb": 3.12
+      },
+      {
+        "shard_id": "sub_raw_568",
+        "rows": 206248,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_569",
+        "rows": 200660,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_570",
+        "rows": 203015,
+        "parquet_mb": 2.94
+      },
+      {
+        "shard_id": "sub_raw_571",
+        "rows": 201906,
+        "parquet_mb": 2.95
+      },
+      {
+        "shard_id": "sub_raw_572",
+        "rows": 203464,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_573",
+        "rows": 220600,
+        "parquet_mb": 3.26
+      },
+      {
+        "shard_id": "sub_raw_574",
+        "rows": 202306,
+        "parquet_mb": 2.34
+      },
+      {
+        "shard_id": "sub_raw_575",
+        "rows": 143873,
+        "parquet_mb": 1.06
+      },
+      {
+        "shard_id": "sub_raw_576",
+        "rows": 201963,
+        "parquet_mb": 2.74
+      },
+      {
+        "shard_id": "sub_raw_577",
+        "rows": 211020,
+        "parquet_mb": 3.15
+      },
+      {
+        "shard_id": "sub_raw_578",
+        "rows": 205331,
+        "parquet_mb": 3.02
+      },
+      {
+        "shard_id": "sub_raw_579",
+        "rows": 203938,
+        "parquet_mb": 3.01
+      },
+      {
+        "shard_id": "sub_raw_580",
+        "rows": 203957,
+        "parquet_mb": 2.99
+      },
+      {
+        "shard_id": "sub_raw_581",
+        "rows": 207005,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_582",
+        "rows": 214391,
+        "parquet_mb": 3.21
+      },
+      {
+        "shard_id": "sub_raw_583",
+        "rows": 231033,
+        "parquet_mb": 3.25
+      },
+      {
+        "shard_id": "sub_raw_584",
+        "rows": 171719,
+        "parquet_mb": 1.55
+      },
+      {
+        "shard_id": "sub_raw_585",
+        "rows": 176246,
+        "parquet_mb": 2.0
+      },
+      {
+        "shard_id": "sub_raw_586",
+        "rows": 143857,
+        "parquet_mb": 2.2
+      },
+      {
+        "shard_id": "sub_raw_629",
+        "rows": 55591,
+        "parquet_mb": 0.7
+      },
+      {
+        "shard_id": "sub_raw_73",
+        "rows": 153908,
+        "parquet_mb": 2.41
+      },
+      {
+        "shard_id": "sub_raw_74",
+        "rows": 208621,
+        "parquet_mb": 3.08
+      },
+      {
+        "shard_id": "sub_raw_75",
+        "rows": 219331,
+        "parquet_mb": 3.25
+      },
+      {
+        "shard_id": "sub_raw_753",
+        "rows": 8349,
+        "parquet_mb": 0.11
+      },
+      {
+        "shard_id": "sub_raw_76",
+        "rows": 222398,
+        "parquet_mb": 3.15
+      },
+      {
+        "shard_id": "sub_raw_764",
+        "rows": 11458,
+        "parquet_mb": 0.16
+      },
+      {
+        "shard_id": "sub_raw_77",
+        "rows": 224954,
+        "parquet_mb": 3.31
+      },
+      {
+        "shard_id": "sub_raw_78",
+        "rows": 230202,
+        "parquet_mb": 3.43
+      },
+      {
+        "shard_id": "sub_raw_79",
+        "rows": 223580,
+        "parquet_mb": 2.86
+      },
+      {
+        "shard_id": "sub_raw_80",
+        "rows": 149763,
+        "parquet_mb": 1.11
+      },
+      {
+        "shard_id": "sub_raw_81",
+        "rows": 196659,
+        "parquet_mb": 2.55
+      },
+      {
+        "shard_id": "sub_raw_82",
+        "rows": 148918,
+        "parquet_mb": 2.32
+      },
+      {
+        "shard_id": "sub_raw_83",
+        "rows": 191435,
+        "parquet_mb": 2.85
+      },
+      {
+        "shard_id": "sub_raw_84",
+        "rows": 209850,
+        "parquet_mb": 3.09
+      },
+      {
+        "shard_id": "sub_raw_85",
+        "rows": 203559,
+        "parquet_mb": 3.0
+      },
+      {
+        "shard_id": "sub_raw_86",
+        "rows": 204567,
+        "parquet_mb": 2.93
+      },
+      {
+        "shard_id": "sub_raw_87",
+        "rows": 204476,
+        "parquet_mb": 3.06
+      },
+      {
+        "shard_id": "sub_raw_88",
+        "rows": 214500,
+        "parquet_mb": 3.18
+      },
+      {
+        "shard_id": "sub_raw_89",
+        "rows": 214905,
+        "parquet_mb": 2.76
+      },
+      {
+        "shard_id": "sub_raw_90",
+        "rows": 139061,
+        "parquet_mb": 1.09
+      },
+      {
+        "shard_id": "sub_raw_91",
+        "rows": 174983,
+        "parquet_mb": 2.21
+      },
+      {
+        "shard_id": "sub_raw_92",
+        "rows": 211539,
+        "parquet_mb": 3.11
+      },
+      {
+        "shard_id": "sub_raw_93",
+        "rows": 183235,
+        "parquet_mb": 2.34
+      },
+      {
+        "shard_id": "sub_raw_94",
+        "rows": 142989,
+        "parquet_mb": 0.61
+      },
+      {
+        "shard_id": "sub_raw_95",
+        "rows": 143723,
+        "parquet_mb": 0.63
+      },
+      {
+        "shard_id": "sub_raw_96",
+        "rows": 143801,
+        "parquet_mb": 0.62
+      },
+      {
+        "shard_id": "sub_raw_97",
+        "rows": 144867,
+        "parquet_mb": 0.95
+      },
+      {
+        "shard_id": "sub_raw_98",
+        "rows": 145067,
+        "parquet_mb": 1.01
+      },
+      {
+        "shard_id": "sub_raw_99",
+        "rows": 192521,
+        "parquet_mb": 2.59
+      }
+    ]
+  }
+}
