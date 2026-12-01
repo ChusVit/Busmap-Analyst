@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
 from zoneinfo import ZoneInfo
 
+from pyspark import StorageLevel
 from pyspark.sql import SparkSession, Window, functions as F
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -72,7 +73,7 @@ def _audit_vehicle_route_mapping(csv_path: Path) -> Tuple[Dict[str, Any], Set[st
         for row in reader:
             total_rows += 1
             v = (row.get("vehicle") or "").strip()
-            r = (row.get("route") or "").strip()
+            r = (row.get("route_no") or "").strip()
             if not v:
                 continue
             r_norm = r.lstrip("0") or "0"
@@ -497,7 +498,12 @@ def main() -> None:
 
     ms_valid_cond = F.col("speed").isNull() & (F.col("dt") > 0) & (F.col("dt") <= max_dt) & both_in_bbox
 
-    seg_enriched = seg_base.withColumn("dist_m", dist_m).withColumn("v_gps_kmh", v_gps_kmh).withColumn("is_near_dup", is_near_dup)
+    seg_enriched = (
+        seg_base.withColumn("dist_m", dist_m)
+        .withColumn("v_gps_kmh", v_gps_kmh)
+        .withColumn("is_near_dup", is_near_dup)
+        .persist(StorageLevel.DISK_ONLY)
+    )
 
     dt_stats = (
         seg_enriched.agg(
@@ -568,6 +574,7 @@ def main() -> None:
         .limit(20)
         .collect()
     ]
+    seg_enriched.unpersist()
 
     # ------------------------------------------------------------------
     # Pass 6: Deduped minute-level citywide & District-1 polygon counts
@@ -657,15 +664,7 @@ def main() -> None:
                     "ratio_to_median": ratio,
                 })
 
-    # Write results/01_outage_hours.csv
     outage_csv = REPO_ROOT / "results" / "01_outage_hours.csv"
-    with outage_csv.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(
-            fh,
-            fieldnames=["date_vn", "hour_vn", "day_type", "pings_dedup", "baseline_median", "ratio_to_median"],
-        )
-        writer.writeheader()
-        writer.writerows(outage_rows)
 
     # Parade closure verification (minute-exact, deduped share-ratio, outage-masked)
     # Control dates: clean dates in train_start..val_end (excluding holidays, parade dates, boundary dates) with same weekday
@@ -891,6 +890,15 @@ def main() -> None:
         rows_in=total_rows,
         runtime_s=runtime_s,
     )
+
+    # Write auxiliary CSVs AFTER write_result so git_sha in 01_data_profile.json is clean
+    with outage_csv.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(
+            fh,
+            fieldnames=["date_vn", "hour_vn", "day_type", "pings_dedup", "baseline_median", "ratio_to_median"],
+        )
+        writer.writeheader()
+        writer.writerows(outage_rows)
 
     shard_csv = REPO_ROOT / "results" / "01_shard_time_ranges.csv"
     with shard_csv.open("w", newline="", encoding="utf-8") as fh:
