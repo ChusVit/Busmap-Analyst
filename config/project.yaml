@@ -1,0 +1,140 @@
+# ==============================================================================
+# CO5135 Big Data — Single Source of Truth Configuration
+# All pipelines, tests, and serving scripts MUST read parameters from this file.
+# ==============================================================================
+
+project:
+  name: "Short-Term Traffic Congestion Estimation and Forecasting in HCMC Using Bus GPS Trajectories"
+  course: "CO5135 Big Data (HCMUT)"
+  timezone: "Asia/Ho_Chi_Minh"
+  utc_offset_hours: 7
+
+paths:
+  raw_dir: "data/raw"
+  lake_pings: "data/lake/pings"
+  lake_segments: "data/lake/segments"
+  lake_cell_slot: "data/lake/cell_slot"
+  baselines_dir: "data/baselines"
+  models_dir: "data/models"
+  results_dir: "results"
+  figures_dir: "results/figures"
+
+spark:
+  master: "local[8]"
+  driver_memory: "10g"
+  shuffle_partitions: 32
+
+spatial:
+  # HCMC bounding box (WGS84)
+  lat_min: 10.35
+  lat_max: 11.16
+  lng_min: 106.35
+  lng_max: 107.02
+  # ~275m x 275m grid cell matching Milestone 1's 1,894 cells (~144 km^2)
+  grid_deg_step: 0.0025
+
+cleaning:
+  min_valid_speed_kmh: 0.0
+  max_valid_speed_kmh: 85.0
+  max_segment_dt_sec: 60
+  layover_speed_kmh: 1.0
+  layover_min_minutes: 5
+  near_stop_radius_m: 30
+
+temporal:
+  service_start_hour: 5
+  service_end_hour: 22
+  window_minutes: 15
+  slide_minutes: 5
+  watermark_minutes: 5
+  free_flow_hours: [5, 6]
+  free_flow_percentile: 0.85
+  min_ff_samples: 20
+
+thresholds:
+  # Congestion index r = v_space_mean / v_free_flow
+  free_flow_min: 0.80
+  moderate_min: 0.60
+  congested_min: 0.40
+  # Sensitivity thresholds for S4.1
+  sensitivity_congested: [0.50, 0.60, 0.70]
+  confidence_high_min_buses: 3
+  confidence_medium_min_buses: 2
+
+forecasting:
+  horizons_slots: [1, 2]          # +15 min, +30 min (1 slot = 15 min)
+  min_train_slots_per_cell: 100
+  min_target_buses: 2
+
+# ==============================================================================
+# Verified 2025 Calendar & Chronological Train / Val / Test Splits
+# ==============================================================================
+calendar:
+  dataset_start: "2025-03-20"
+  dataset_end: "2025-05-10"
+  sources:
+    holidays_official:
+      - "https://thuvienphapluat.vn/chinh-sach-phap-luat-moi/vn/ho-tro-phap-luat/chinh-sach-moi/75410/lich-nghi-le-30-4-va-1-5-nam-2025-chinh-thuc-theo-thong-bao-6150-tb-bldtbxh"
+      - "Thông báo số 6150/TB-BLĐTBXH (Bộ LĐ-TB&XH): nghỉ 5 ngày liên tục 30/04–04/05/2025, hoán đổi làm bù Thứ Bảy 26/04/2025"
+    parade_closures_official:
+      - "https://vov.gov.vn (Lịch hợp luyện 18/04 & 22/04, sơ duyệt 25/04, tổng duyệt 27/04, lễ chính thức 30/04/2025 tại trục Lê Duẩn, Q1)"
+      - "https://www.sggp.org.vn (Thông báo phân luồng, cấm đường của Phòng CSGT Công an TP.HCM phục vụ Lễ kỷ niệm 50 năm 30/04)"
+
+  public_holidays:
+    - date: "2025-04-07"
+      name: "Giỗ Tổ Hùng Vương (10/3 ÂL)"
+    - date: "2025-04-30"
+      name: "Ngày Giải phóng miền Nam 30/4"
+    - date: "2025-05-01"
+      name: "Ngày Quốc tế Lao động 1/5"
+    - date: "2025-05-02"
+      name: "Nghỉ hoán đổi lễ 30/4–1/5 (làm bù vào 26/04)"
+    - date: "2025-05-03"
+      name: "Nghỉ lễ 30/4–1/5 (Thứ Bảy)"
+    - date: "2025-05-04"
+      name: "Nghỉ lễ 30/4–1/5 (Chủ Nhật)"
+
+  compensatory_workdays:
+    - date: "2025-04-26"
+      name: "Thứ Bảy làm bù cho ngày 02/05/2025 (xếp loại weekday)"
+
+  parade_closure_events:
+    - date: "2025-04-18"
+      stage: "Hợp luyện lần 1"
+      window_ict: ["18:00", "23:59"]
+    - date: "2025-04-22"
+      stage: "Hợp luyện lần 2"
+      window_ict: ["17:30", "23:59"]
+    - date: "2025-04-25"
+      stage: "Sơ duyệt cấp Nhà nước"
+      window_ict: ["15:30", "23:59"]
+    - date: "2025-04-27"
+      stage: "Tổng duyệt cấp Nhà nước"
+      window_ict: ["03:00", "12:00"]
+    - date: "2025-04-30"
+      stage: "Lễ kỷ niệm & Diễu binh chính thức"
+      window_ict: ["03:00", "12:00"]
+
+  # District 1 Parade Closure Core Bounding Polygon (Cầu Ba Son - Tôn Đức Thắng -
+  # Nguyễn Bỉnh Khiêm - Nguyễn Đình Chiểu - Đinh Tiên Hoàng - Võ Văn Tần -
+  # Hai Bà Trưng - Lý Tự Trọng - CMT8 - Nguyễn Du - Nguyễn Thị Minh Khai)
+  parade_closure_polygon_wgs84:
+    - [106.6885, 10.7740]
+    - [106.6935, 10.7855]
+    - [106.7065, 10.7905]
+    - [106.7095, 10.7825]
+    - [106.7045, 10.7715]
+    - [106.6930, 10.7705]
+    - [106.6885, 10.7740]
+
+splits:
+  # Adjusted from PLAN.md draft because verified official Hợp luyện lần 2 falls on 2025-04-22:
+  # keeping validation strictly free of major parade closures!
+  train_start: "2025-03-20"
+  train_end: "2025-04-17"
+  val_start: "2025-04-18"
+  val_end: "2025-04-21"
+  test_event_start: "2025-04-22"
+  test_event_end: "2025-05-04"
+  test_normal_start: "2025-05-05"
+  test_normal_end: "2025-05-10"
