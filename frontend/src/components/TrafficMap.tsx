@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
   ActiveTripOverlay,
-  BusProbe,
   CONGESTION_COLORS,
   CONGESTION_LABELS,
   CongestionLevel,
@@ -12,9 +11,7 @@ import {
 
 interface TrafficMapProps {
   geojson: CorridorGeoJSON | null;
-  buses: BusProbe[];
   horizon: HorizonType;
-  showBuses: boolean;
   selectedCorridorId: string | null;
   flyToCoords: [number, number] | null;
   tripOverlay: ActiveTripOverlay | null;
@@ -57,31 +54,9 @@ function enrichGeoJSONForHorizon(geojson: CorridorGeoJSON, horizon: HorizonType)
   };
 }
 
-function busesToGeoJSON(buses: BusProbe[]): any {
-  return {
-    type: 'FeatureCollection',
-    features: buses.map((b) => ({
-      type: 'Feature',
-      geometry: {
-        type: 'Point',
-        coordinates: [b.lng, b.lat],
-      },
-      properties: {
-        vehicle_id: b.vehicle_id,
-        route_no: b.route_no,
-        speed_kmh: b.speed_kmh,
-        is_dwell: b.is_dwell,
-        color: b.is_dwell ? '#94a3b8' : '#38bdf8',
-      },
-    })),
-  };
-}
-
 export const TrafficMap: React.FC<TrafficMapProps> = ({
   geojson,
-  buses,
   horizon,
-  showBuses,
   selectedCorridorId,
   flyToCoords,
   tripOverlay,
@@ -180,24 +155,6 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         },
       });
 
-      // Bus probes source & layer
-      map.addSource('bus-probes', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-
-      map.addLayer({
-        id: 'bus-probes-circle',
-        type: 'circle',
-        source: 'bus-probes',
-        paint: {
-          'circle-radius': 4.5,
-          'circle-color': ['get', 'color'],
-          'circle-stroke-width': 1.5,
-          'circle-stroke-color': '#0f172a',
-        },
-      });
-
       // Trip Planner Overlay: Dashed walking legs + directed bus segment + directional arrows
       map.addSource('trip-walk', {
         type: 'geojson',
@@ -265,10 +222,6 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         popup.remove();
       });
       map.on('mousemove', 'corridors-line', (e) => {
-        // If cursor is directly over a bus probe dot, let the bus tooltip take priority
-        const busHits = map.queryRenderedFeatures(e.point, { layers: ['bus-probes-circle'] });
-        if (busHits.length > 0) return;
-
         const feat = e.features?.[0];
         if (!feat || !feat.properties) return;
         const p = feat.properties;
@@ -295,41 +248,6 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
               </div>
               <div style="font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:5px;margin-top:4px">
                 ${p.active_bus_count} xe cảm biến đang đo • Click để xem biểu đồ chi tiết
-              </div>
-            </div>
-          `)
-          .addTo(map);
-      });
-
-      // Interactive hover tooltip for individual Bus Probes
-      map.on('mouseenter', 'bus-probes-circle', () => {
-        map.getCanvas().style.cursor = 'pointer';
-      });
-      map.on('mouseleave', 'bus-probes-circle', () => {
-        map.getCanvas().style.cursor = '';
-        popup.remove();
-      });
-      map.on('mousemove', 'bus-probes-circle', (e) => {
-        const feat = e.features?.[0];
-        if (!feat || !feat.properties) return;
-        const b = feat.properties;
-        const isDwell = b.is_dwell === true || b.is_dwell === 'true';
-        const statusColor = isDwell ? '#64748b' : '#0d9488';
-        const statusText = isDwell
-          ? 'Đang dừng đón khách (Dwell-time đã lọc)'
-          : 'Đang lưu thông (Probe hợp lệ)';
-        popup
-          .setLngLat(e.lngLat)
-          .setHTML(`
-            <div style="min-width:215px">
-              <div style="font-weight:700;font-size:13px;color:#0f766e;margin-bottom:3px">
-                🚌 Xe buýt Tuyến ${b.route_no} <span style="color:#64748b;font-weight:500">(${b.vehicle_id})</span>
-              </div>
-              <div style="font-size:12px;color:#0f172a;margin-bottom:4px">
-                Tốc độ GPS: <b>${b.speed_kmh} km/h</b>
-              </div>
-              <div style="font-size:11px;color:${statusColor};font-weight:600">
-                ● ${statusText}
               </div>
             </div>
           `)
@@ -373,16 +291,6 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
       ]);
     }
   }, [geojson, horizon, selectedCorridorId, mapLoaded]);
-
-  // Update bus probe dots
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !mapLoaded) return;
-    const src = map.getSource('bus-probes') as maplibregl.GeoJSONSource | undefined;
-    if (src) {
-      src.setData(busesToGeoJSON(showBuses ? buses : []));
-    }
-  }, [buses, showBuses, mapLoaded]);
 
   // Fly to searched corridor
   useEffect(() => {

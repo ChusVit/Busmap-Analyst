@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActiveTripOverlay,
-  BusProbe,
   CorridorDetail,
   CorridorGeoJSON,
   HorizonType,
@@ -29,14 +28,12 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoute, setSelectedRoute] = useState('');
   const [routes, setRoutes] = useState<string[]>([]);
-  const [showBuses, setShowBuses] = useState(true);
   const [showPlanner, setShowPlanner] = useState(false);
   const [wsConnected, setWsConnected] = useState(false);
 
   const [replayStatus, setReplayStatus] = useState<ReplayStatus | null>(null);
   const [rawGeojson, setRawGeojson] = useState<CorridorGeoJSON | null>(null);
   const [routeGeojson, setRouteGeojson] = useState<CorridorGeoJSON | null>(null);
-  const [buses, setBuses] = useState<BusProbe[]>([]);
 
   const [selectedCorridorId, setSelectedCorridorId] = useState<string | null>(null);
   const [corridorDetail, setCorridorDetail] = useState<CorridorDetail | null>(null);
@@ -87,7 +84,6 @@ export default function App() {
       (payload) => {
         setReplayStatus(payload.replay);
         setRawGeojson(payload.geojson);
-        setBuses(payload.buses);
       },
       setWsConnected
     );
@@ -128,14 +124,6 @@ export default function App() {
     };
   }, [rawGeojson, routeGeojson, searchQuery, selectedRoute, tripOverlay]);
 
-  const filteredBuses = useMemo(() => {
-    if (tripOverlay) {
-      return buses.filter((b) => b.route_no === tripOverlay.route_no);
-    }
-    if (!selectedRoute) return buses;
-    return buses.filter((b) => b.route_no === selectedRoute);
-  }, [buses, selectedRoute, tripOverlay]);
-
   const handleSelectCorridor = useCallback(
     (corridorId: string) => {
       setSelectedCorridorId(corridorId);
@@ -175,8 +163,6 @@ export default function App() {
         selectedRoute={selectedRoute}
         routes={routes}
         onRouteChange={setSelectedRoute}
-        showBuses={showBuses}
-        onToggleBuses={() => setShowBuses((v) => !v)}
         showPlanner={showPlanner}
         onTogglePlanner={() => setShowPlanner((v) => !v)}
         wsConnected={wsConnected}
@@ -186,9 +172,7 @@ export default function App() {
         <>
           <TrafficMap
             geojson={filteredGeojson}
-            buses={filteredBuses}
             horizon={horizon}
-            showBuses={showBuses}
             selectedCorridorId={selectedCorridorId}
             flyToCoords={flyToCoords}
             tripOverlay={tripOverlay}
