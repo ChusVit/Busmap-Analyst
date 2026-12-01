@@ -105,8 +105,11 @@ export default function App() {
       .catch(console.error);
   }, [selectedCorridorId, replayStatus?.sim_time_vn]);
 
-  // Use single continuous route GeoJSON when a route is selected; otherwise all 41 corridors
+  // When Trip Planner has an active route focused, hide all other background corridors to keep the map uncluttered
   const filteredGeojson = useMemo<CorridorGeoJSON | null>(() => {
+    if (tripOverlay) {
+      return { type: 'FeatureCollection', features: [] };
+    }
     if (selectedRoute && routeGeojson) {
       return routeGeojson;
     }
@@ -123,12 +126,15 @@ export default function App() {
         );
       }),
     };
-  }, [rawGeojson, routeGeojson, searchQuery, selectedRoute]);
+  }, [rawGeojson, routeGeojson, searchQuery, selectedRoute, tripOverlay]);
 
   const filteredBuses = useMemo(() => {
+    if (tripOverlay) {
+      return buses.filter((b) => b.route_no === tripOverlay.route_no);
+    }
     if (!selectedRoute) return buses;
     return buses.filter((b) => b.route_no === selectedRoute);
-  }, [buses, selectedRoute]);
+  }, [buses, selectedRoute, tripOverlay]);
 
   const handleSelectCorridor = useCallback(
     (corridorId: string) => {
