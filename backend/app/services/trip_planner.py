@@ -155,6 +155,17 @@ def plan_bus_trip(
         bus_dist_km = max(0.8, _polyline_distance_km(pts, o_idx, d_idx))
         mid_pt = pts[(o_idx + d_idx) // 2]
 
+        # Extract exact ordered segment [lng, lat] from boarding stop -> alighting stop
+        if o_idx <= d_idx:
+            seg_pts = pts[o_idx : d_idx + 1]
+        else:
+            seg_pts = list(reversed(pts[d_idx : o_idx + 1]))
+        if len(seg_pts) < 2:
+            seg_pts = [(origin["lat"], origin["lng"]), (dest["lat"], dest["lng"])]
+        path_coords = [[round(lng, 6), round(lat, 6)] for lat, lng in seg_pts]
+        walk_origin_coords = [[origin["lng"], origin["lat"]], path_coords[0]]
+        walk_dest_coords = [path_coords[-1], [dest["lng"], dest["lat"]]]
+
         pred_speed, ff_speed, bottleneck_corridor = _estimate_speed_at_hour(
             mid_pt[0], mid_pt[1], travel_hour, scenario
         )
@@ -206,6 +217,9 @@ def plan_bus_trip(
                 "congestion_delay_min": congestion_delay_min,
                 "key_corridor": bottleneck_corridor,
                 "transfer_note": transfer_note,
+                "path_coordinates": path_coords,
+                "walk_origin_coords": walk_origin_coords,
+                "walk_dest_coords": walk_dest_coords,
                 "breakdown": {
                     "walk_to_stop_min": walk_to_stop_min,
                     "wait_bus_min": wait_min,

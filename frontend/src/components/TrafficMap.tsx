@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
+  ActiveTripOverlay,
   BusProbe,
   CONGESTION_COLORS,
   CONGESTION_LABELS,
@@ -16,6 +17,7 @@ interface TrafficMapProps {
   showBuses: boolean;
   selectedCorridorId: string | null;
   flyToCoords: [number, number] | null;
+  tripOverlay: ActiveTripOverlay | null;
   onSelectCorridor: (corridorId: string) => void;
 }
 
@@ -82,11 +84,13 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   showBuses,
   selectedCorridorId,
   flyToCoords,
+  tripOverlay,
   onSelectCorridor,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
   const mapLoadedRef = useRef(false);
 
   // Initialize MapLibre instance
@@ -164,6 +168,69 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
           'circle-color': ['get', 'color'],
           'circle-stroke-width': 1.5,
           'circle-stroke-color': '#0f172a',
+        },
+      });
+
+      // Trip Planner Overlay: Dashed walking legs + directed bus segment + directional arrows
+      map.addSource('trip-walk', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'trip-walk-line',
+        type: 'line',
+        source: 'trip-walk',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#475569',
+          'line-width': 3.5,
+          'line-dasharray': [1.5, 2],
+        },
+      });
+
+      map.addSource('trip-route', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      map.addLayer({
+        id: 'trip-route-casing',
+        type: 'line',
+        source: 'trip-route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#0f172a',
+          'line-width': 12,
+          'line-opacity': 0.8,
+        },
+      });
+      map.addLayer({
+        id: 'trip-route-line',
+        type: 'line',
+        source: 'trip-route',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 7.5,
+          'line-opacity': 1,
+        },
+      });
+      map.addLayer({
+        id: 'trip-route-arrows',
+        type: 'symbol',
+        source: 'trip-route',
+        layout: {
+          'symbol-placement': 'line',
+          'symbol-spacing': 60,
+          'text-field': '▶',
+          'text-size': 13,
+          'text-keep-upright': false,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        },
+        paint: {
+          'text-color': '#ffffff',
+          'text-halo-color': '#0f172a',
+          'text-halo-width': 1.5,
         },
       });
 
@@ -297,6 +364,116 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
     if (!map || !flyToCoords) return;
     map.flyTo({ center: flyToCoords, zoom: 14.2, speed: 1.4 });
   }, [flyToCoords]);
+
+  // Render Trip Planner Overlay (walking legs, directed bus path with arrows, Origin & Destination labeled pins)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoadedRef.current) return;
+
+    // Clear previous markers
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = [];
+
+    const walkSrc = map.getSource('trip-walk') as maplibregl.GeoJSONSource | undefined;
+    const routeSrc = map.getSource('trip-route') as maplibregl.GeoJSONSource | undefined;
+
+    if (!tripOverlay) {
+      walkSrc?.setData({ type: 'FeatureCollection', features: [] });
+      routeSrc?.setData({ type: 'FeatureCollection', features: [] });
+      return;
+    }
+
+    const lineColor = CONGESTION_COLORS[tripOverlay.congestion_level] || '#0d9488';
+
+    walkSrc?.setData({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: tripOverlay.walk_origin_coords },
+          properties: {},
+        },
+        {
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: tripOverlay.walk_dest_coords },
+          properties: {},
+        },
+      ],
+    });
+
+    routeSrc?.setData({
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          geometry: { type: 'LineString', coordinates: tripOverlay.path_coordinates },
+          properties: { color: lineColor },
+        },
+      ],
+    });
+
+    // Helper to build crisp Daylight Cartography labeled pin markers
+    const createPin = (tag: string, title: string, accent: string) => {
+      const wrap = document.createElement('div');
+      wrap.style.display = 'flex';
+      wrap.style.flexDirection = 'column';
+      wrap.style.alignItems = 'center';
+      wrap.style.pointerEvents = 'none';
+
+      const pill = document.createElement('div');
+      pill.style.background = 'rgba(255,255,255,0.96)';
+      pill.style.border = `2px solid ${accent}`;
+      pill.style.borderRadius = '10px';
+      pill.style.padding = '4px 9px';
+      pill.style.boxShadow = '0 6px 18px rgba(15,23,42,0.18)';
+      pill.style.fontFamily = "'Plus Jakarta Sans', sans-serif";
+      pill.style.fontSize = '11px';
+      pill.style.fontWeight = '700';
+      pill.style.color = '#0f172a';
+      pill.style.whiteSpace = 'nowrap';
+      pill.style.marginBottom = '4px';
+      pill.innerHTML = `<span style="color:${accent};font-weight:800;margin-right:4px">${tag}:</span>${title.split('(')[0].trim()}`;
+
+      const dot = document.createElement('div');
+      dot.style.width = '16px';
+      dot.style.height = '16px';
+      dot.style.borderRadius = '9999px';
+      dot.style.background = accent;
+      dot.style.border = '3px solid #ffffff';
+      dot.style.boxShadow = '0 3px 10px rgba(15,23,42,0.35)';
+
+      wrap.appendChild(pill);
+      wrap.appendChild(dot);
+      return wrap;
+    };
+
+    const originMarker = new maplibregl.Marker({
+      element: createPin('Điểm đi', tripOverlay.origin.name, '#0d9488'),
+      anchor: 'bottom',
+    })
+      .setLngLat([tripOverlay.origin.lng, tripOverlay.origin.lat])
+      .addTo(map);
+
+    const destMarker = new maplibregl.Marker({
+      element: createPin('Điểm đến', tripOverlay.destination.name, '#e11d48'),
+      anchor: 'bottom',
+    })
+      .setLngLat([tripOverlay.destination.lng, tripOverlay.destination.lat])
+      .addTo(map);
+
+    markersRef.current = [originMarker, destMarker];
+
+    // Auto-frame the entire trip cleanly to the right of the Trip Planner panel
+    const bounds = new maplibregl.LngLatBounds();
+    bounds.extend([tripOverlay.origin.lng, tripOverlay.origin.lat]);
+    bounds.extend([tripOverlay.destination.lng, tripOverlay.destination.lat]);
+    tripOverlay.path_coordinates.forEach((pt) => bounds.extend([pt[0], pt[1]]));
+    map.fitBounds(bounds, {
+      padding: { top: 100, bottom: 130, left: 450, right: 80 },
+      maxZoom: 14.5,
+      duration: 900,
+    });
+  }, [tripOverlay]);
 
   return <div ref={containerRef} className="w-full h-full" />;
 };

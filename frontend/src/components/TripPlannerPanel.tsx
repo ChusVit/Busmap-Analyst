@@ -10,14 +10,20 @@ import {
   Timer,
   X,
 } from 'lucide-react';
-import { CONGESTION_COLORS, CONGESTION_LABELS, CongestionLevel, ScenarioType } from '../types/traffic';
+import {
+  ActiveTripOverlay,
+  CONGESTION_COLORS,
+  CONGESTION_LABELS,
+  CongestionLevel,
+  ScenarioType,
+} from '../types/traffic';
 import { fetchPlannerPlaces, planBusTrip } from '../services/api';
 
 interface TripPlannerPanelProps {
   isOpen: boolean;
   currentScenario: ScenarioType;
   onClose: () => void;
-  onSelectRouteOnMap: (routeNo: string) => void;
+  onShowTripOverlay: (overlay: ActiveTripOverlay | null) => void;
 }
 
 interface Place {
@@ -30,7 +36,7 @@ export const TripPlannerPanel: React.FC<TripPlannerPanelProps> = ({
   isOpen,
   currentScenario,
   onClose,
-  onSelectRouteOnMap,
+  onShowTripOverlay,
 }) => {
   const [places, setPlaces] = useState<Place[]>([]);
   const [originId, setOriginId] = useState('bachkhoa');
@@ -49,6 +55,17 @@ export const TripPlannerPanel: React.FC<TripPlannerPanelProps> = ({
   useEffect(() => {
     fetchPlannerPlaces().then(setPlaces).catch(console.error);
   }, []);
+
+  const buildOverlay = (planData: any, opt: any): ActiveTripOverlay => ({
+    route_no: opt.route_no,
+    route_name: opt.route_name,
+    congestion_level: opt.congestion_level,
+    origin: planData.origin,
+    destination: planData.destination,
+    path_coordinates: opt.path_coordinates,
+    walk_origin_coords: opt.walk_origin_coords,
+    walk_dest_coords: opt.walk_dest_coords,
+  });
 
   const runPlanner = async (
     o = originId,
@@ -69,6 +86,11 @@ export const TripPlannerPanel: React.FC<TripPlannerPanelProps> = ({
         scenario: sc,
       });
       setResult(data);
+      if (data.options && data.options.length > 0) {
+        onShowTripOverlay(buildOverlay(data, data.options[0]));
+      } else {
+        onShowTripOverlay(null);
+      }
     } catch (e: any) {
       setError(e.message || 'Lỗi tính toán lộ trình');
     } finally {
@@ -328,11 +350,11 @@ export const TripPlannerPanel: React.FC<TripPlannerPanelProps> = ({
                   {/* Highlight on Map CTA */}
                   <button
                     type="button"
-                    onClick={() => onSelectRouteOnMap(opt.route_no)}
+                    onClick={() => onShowTripOverlay(buildOverlay(result, opt))}
                     className="w-full mt-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200/80 text-xs font-bold transition flex items-center justify-center gap-1.5"
                   >
                     <Bus className="w-3.5 h-3.5" />
-                    <span>Xem Tuyến {opt.route_no} trực tiếp trên bản đồ ({opt.total_duration_min} phút)</span>
+                    <span>Hiển thị lộ trình Tuyến {opt.route_no} trên bản đồ ({opt.total_duration_min} phút)</span>
                   </button>
                 </div>
               );

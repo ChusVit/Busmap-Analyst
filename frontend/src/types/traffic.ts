@@ -92,6 +92,17 @@ export interface LiveFramePayload {
   buses: BusProbe[];
 }
 
+export interface ActiveTripOverlay {
+  route_no: string;
+  route_name: string;
+  congestion_level: CongestionLevel;
+  origin: { name: string; lat: number; lng: number };
+  destination: { name: string; lat: number; lng: number };
+  path_coordinates: number[][];
+  walk_origin_coords: number[][];
+  walk_dest_coords: number[][];
+}
+
 export const CONGESTION_COLORS: Record<CongestionLevel, string> = {
   free_flow: '#10b981', // Emerald Green
   moderate: '#f59e0b',  // Amber Yellow

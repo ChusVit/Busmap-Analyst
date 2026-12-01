@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActiveTripOverlay,
   BusProbe,
   CorridorDetail,
   CorridorGeoJSON,
@@ -40,6 +41,7 @@ export default function App() {
   const [selectedCorridorId, setSelectedCorridorId] = useState<string | null>(null);
   const [corridorDetail, setCorridorDetail] = useState<CorridorDetail | null>(null);
   const [flyToCoords, setFlyToCoords] = useState<[number, number] | null>(null);
+  const [tripOverlay, setTripOverlay] = useState<ActiveTripOverlay | null>(null);
 
   // Initial REST fetch + route list
   useEffect(() => {
@@ -183,6 +185,7 @@ export default function App() {
             showBuses={showBuses}
             selectedCorridorId={selectedCorridorId}
             flyToCoords={flyToCoords}
+            tripOverlay={tripOverlay}
             onSelectCorridor={handleSelectCorridor}
           />
           {!showPlanner && <TrafficLegend />}
@@ -190,8 +193,11 @@ export default function App() {
           <TripPlannerPanel
             isOpen={showPlanner}
             currentScenario={replayStatus?.scenario || 'weekday_rush'}
-            onClose={() => setShowPlanner(false)}
-            onSelectRouteOnMap={(routeNo) => setSelectedRoute(routeNo)}
+            onClose={() => {
+              setShowPlanner(false);
+              setTripOverlay(null);
+            }}
+            onShowTripOverlay={(overlay) => setTripOverlay(overlay)}
           />
           <CorridorDrawer
             detail={corridorDetail}
