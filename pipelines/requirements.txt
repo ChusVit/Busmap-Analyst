@@ -1,0 +1,7 @@
+pyspark==3.5.3
+kafka-python-ng==2.2.3
+psycopg2-binary==2.9.9
+redis==5.2.0
+requests==2.32.3
+pandas==2.2.3
+pyarrow==18.1.0

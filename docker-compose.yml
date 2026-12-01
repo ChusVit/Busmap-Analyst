@@ -1,0 +1,176 @@
+services:
+  # ============================================================================
+  # 1. SERVING & ANALYTICAL DATABASE (PostgreSQL 16 + PostGIS)
+  # ============================================================================
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: hcmc-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hcmc_traffic}
+      POSTGRES_USER: ${POSTGRES_USER:-traffic_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-traffic_secret_2026}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-traffic_admin} -d ${POSTGRES_DB:-hcmc_traffic}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - traffic-net
+
+  # ============================================================================
+  # 2. LOW-LATENCY STATE CACHE & PUB/SUB (Redis 7)
+  # ============================================================================
+  redis:
+    image: redis:7.2-alpine
+    container_name: hcmc-redis
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - traffic-net
+
+  # ============================================================================
+  # 3. STREAMING MESSAGE BROKER (Apache Kafka - KRaft Mode, No Zookeeper)
+  # ============================================================================
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: hcmc-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: "hcmc-bus-traffic-kraft-2026"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - traffic-net
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: hcmc-kafka-ui
+    profiles: ["bigdata"]
+    ports:
+      - "8085:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: hcmc-bus-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - traffic-net
+
+  # ============================================================================
+  # 4. BIG DATA PROCESSING CLUSTER (Apache Spark 3.5 - Batch & Streaming)
+  # ============================================================================
+  spark-master:
+    image: bitnami/spark:3.5
+    container_name: hcmc-spark-master
+    profiles: ["bigdata"]
+    environment:
+      SPARK_MODE: master
+      SPARK_RPC_AUTHENTICATION_ENABLED: "no"
+      SPARK_RPC_ENCRYPTION_ENABLED: "no"
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    volumes:
+      - ./pipelines:/opt/spark-apps/pipelines
+      - ./data:/opt/spark-apps/data
+    networks:
+      - traffic-net
+
+  spark-worker:
+    image: bitnami/spark:3.5
+    container_name: hcmc-spark-worker
+    profiles: ["bigdata"]
+    environment:
+      SPARK_MODE: worker
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_WORKER_MEMORY: 4G
+      SPARK_WORKER_CORES: 2
+    volumes:
+      - ./pipelines:/opt/spark-apps/pipelines
+      - ./data:/opt/spark-apps/data
+    depends_on:
+      - spark-master
+    networks:
+      - traffic-net
+
+  # ============================================================================
+  # 5. SERVING LAYER API & REAL-TIME WEBSOCKET ENGINE (FastAPI)
+  # ============================================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: hcmc-backend
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-traffic_admin}:${POSTGRES_PASSWORD:-traffic_secret_2026}@postgres:5432/${POSTGRES_DB:-hcmc_traffic}
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_RAW: bus-gps-raw
+      ENABLE_AUTO_REPLAY: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - traffic-net
+
+  # ============================================================================
+  # 6. INTERACTIVE WEB UI (React + TypeScript + MapLibre GL JS + Nginx)
+  # ============================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: hcmc-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - traffic-net
+
+volumes:
+  postgres_data:
+
+networks:
+  traffic-net:
+    driver: bridge

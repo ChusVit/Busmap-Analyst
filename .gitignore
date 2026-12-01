@@ -1,0 +1,29 @@
+# Environment & Secrets
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+*.db
+*.sqlite3
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Big Data Raw & Generated Lake (34GB+ - never commit to Git)
+data/raw/
+data/lake/
+data/baselines/
+data/models/
+data/enrichment/
+
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/
