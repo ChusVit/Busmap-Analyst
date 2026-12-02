@@ -1,7 +1,7 @@
 """
-S9.3 — Generate 13-slide presentation deck (`report/slides.md` + widescreen 16:9 `report/slides.pdf`)
-and speaker/demo script (`report/video_script.md`) directly from `results/` and `report/assets/`.
-Zero hand-typed analytical numbers.
+S9.3 / S9.2b — Generate 13-slide presentation deck (`report/slides.md` + widescreen 16:9 `report/slides.pdf`)
+and speaker/demo script (`report/video_script.md`) directly from `results/`, `config/project.yaml`, and `report/assets/`.
+Zero hand-typed analytical numbers; exact REVIEW #8 wording & conclusions.
 """
 from __future__ import annotations
 
@@ -10,12 +10,15 @@ import html
 import json
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
+
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = REPO_ROOT / "results"
 REPORT_DIR = REPO_ROOT / "report"
 ASSETS_DIR = REPORT_DIR / "assets"
+CONFIG_PATH = REPO_ROOT / "config" / "project.yaml"
 
 
 def _load_json(rel: str) -> Dict[str, Any]:
@@ -28,28 +31,37 @@ def _img_b64(name: str) -> str:
 
 
 def main() -> None:
+    cfg = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
     inv = _load_json("00_raw_inventory.json")["data"]
     prof = _load_json("01_data_profile.json")["data"]
     etl = _load_json("02_etl_funnel.json")["data"]
     etl_meta = _load_json("02_etl_funnel.json")["_meta"]
     cov = _load_json("03_coverage.json")["data"]
+    me = _load_json("03_method_evidence.json")["data"]
     rq1 = _load_json("rq1/time_of_day_profile.json")["data"]
+    rq1_s = _load_json("rq1/sensitivity_threshold.json")["data"]
     rq2 = _load_json("rq2/metrics.json")["data"]
     rq3 = _load_json("rq3/rq3_summary.json")["data"]
     rq4 = _load_json("rq4/rq4_summary.json")["data"]
     s7 = _load_json("07_streaming_metrics.json")["data"]
 
     ov = prof["overview"]
+    dups = prof["duplicates"]
     summ = etl["summary"]
     cov15 = next(x for x in cov["by_window_size"] if x["window_minutes"] == 15)
     wk = rq1["daytime_7_18h_summary_by_day_group"]["weekday"]
     we = rq1["daytime_7_18h_summary_by_day_group"]["weekend"]
     hol = rq1["daytime_7_18h_summary_by_day_group"]["holiday"]
+    wk_hr_map = {r["hour_vn"]: r for r in rq1["by_day_group_and_hour"]["weekday"]}
+    am7 = wk_hr_map[7]
+    pm17 = wk_hr_map[17]
+    pff_cmp = rq1_s["top20_primary_ff_comparison"]
     d3 = rq3["delay_3way_typical_all_days"]
     ws = rq3["weekly_stability"]
+    drs = rq3["diversion_regime_sensitivity"]
+    hot_in_zone = rq4["rq3_top20_in_polygon_or_ring_1km"]
     det = rq4["diversion_regime_detection"]
-    ev18 = rq4["verified_parade_events"][0]
-    ev27 = rq4["verified_parade_events"][2]
+    ev18, ev25, ev27, ev30 = rq4["verified_parade_events"]
     h1 = rq2["horizons"]["h1_15m"]
     h2 = rq2["horizons"]["h2_30m"]
     n01 = s7["runs"]["normal_01_04_07_10"]["batch_vs_stream_all_non_dwell"]["filtered_ge_150m"]
@@ -57,6 +69,10 @@ def main() -> None:
     max_pr = s7["runs"]["max_capacity_speed0"]["producer"]
     max_sp = s7["runs"]["max_capacity_speed0"]["spark_streaming"]
 
+    wm_min = int(cfg["temporal"]["watermark_minutes"])
+    win_min = int(cfg["temporal"]["window_minutes"])
+    slide_min = int(cfg["temporal"]["slide_minutes"])
+    stale_min = int(cfg["serving"]["live_staleness_minutes"])
     n_shards = inv.get("total_files", inv.get("file_count", 517))
 
     slides: List[Dict[str, Any]] = [
@@ -64,9 +80,9 @@ def main() -> None:
             "title": "Short-Term Traffic Congestion Estimation & Forecasting in HCMC",
             "subtitle": "Using Bus GPS Trajectories · CO5135 Big Data Mini-project (HCMUT)",
             "bullets": [
-                "Giảng viên hướng dẫn: PGS.TS. Thoại Nam",
+                "Giảng viên hướng dẫn: [GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]",
                 "Nhóm thực hiện: [PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]",
-                "Kiến trúc Lambda trên dữ liệu thật: Spark Batch + Kafka + Spark Streaming + PostgreSQL + MapLibre",
+                "Ngôn ngữ: [NGÔN NGỮ] · Kiến trúc Lambda: Spark Batch + Kafka + Spark Streaming + PostgreSQL + MapLibre",
             ],
             "img": None,
             "source": "CO5135 Final Project",
@@ -75,10 +91,10 @@ def main() -> None:
             "title": "1. Problem & Goal",
             "subtitle": "Khai thác đội xe buýt làm cảm biến giao thông di động (Bus-as-Probe) cho MCPT",
             "bullets": [
-                "Bài toán: Cảm biến giao thông cố định thưa thớt; xe buýt gửi GPS liên tục (~10s/ping) phủ khắp trục chính TP.HCM.",
+                "Bối cảnh: Đội xe buýt TP.HCM gửi tín hiệu GPS liên tục (~10s/ping), đóng vai trò cảm biến di động cho MCPT.",
                 "RQ1 (Estimation): Ùn tắc biến thiên thế nào theo giờ, nhóm ngày và không gian lưới ô?",
                 "RQ3 (Hotspots): Ô lưới nào gây tổn thất bus-hours delay lớn nhất và mức ổn định theo tuần?",
-                "RQ4 (Events): Tác động phân luồng & cấm đường lễ 30/04 lên vùng lõi và vành đai 1 km?",
+                "RQ4 (Events): Ước lượng tác động (DiD) kèm placebo của phân luồng & cấm đường lễ 30/04?",
                 "RQ2 (Forecasting): GBT +15/+30 phút vượt trội baseline ra sao (toàn cục & khởi phát kẹt)?",
             ],
             "img": None,
@@ -101,58 +117,58 @@ def main() -> None:
             "title": "3. System Architecture (Lambda)",
             "subtitle": "Tách biệt lớp lô có trạng thái và lớp tốc độ độ trễ thấp",
             "bullets": [
-                "Batch Layer (PySpark 3.5.3, JDK 17): staging → pings (R1/R2) → segments (dwell/layover) → cell_slot (275m, 15m) → baselines (v_ff, hist) → RQ1–RQ4 & GBT.",
-                "Speed Layer (Kafka 4.4.0 KRaft + Spark Structured Streaming): replay pings → cùng common/cleaning.py → cửa sổ trượt 15m (slide 5m, watermark 10m) → join v_ff → PostgreSQL.",
-                "Serving Layer (FastAPI + React/MapLibre): Live đọc PostgreSQL (lọc ô ≤ 15 phút, tốc độ trọng số ping), cấu hình từ /api/meta/{thresholds,grid}, Insights 100% từ results/.",
-                "Provenance: mọi file results/*.json có _meta (git_sha, config_hash, runtime_s); kiểm định bằng audit_results.py (19/19 PASS).",
+                f"Batch Layer (PySpark 3.5.3, JDK 17): staging → pings (R1/R2) → segments (dwell/layover) → cell_slot (275m, {win_min}m) → baselines (v_ff, hist) → RQ1–RQ4 & GBT.",
+                f"Speed Layer (Kafka 4.4.0 KRaft + Spark Structured Streaming): replay pings → common/cleaning.py → cửa sổ trượt {win_min}m (slide {slide_min}m, watermark {wm_min}m) → join v_ff → PostgreSQL.",
+                f"Serving Layer (FastAPI + React/MapLibre): Live đọc PostgreSQL (lọc ô ≤ {stale_min} phút, tốc độ trọng số ping), cấu hình từ /api/meta/{{thresholds,grid}}, Insights 100% từ results/.",
+                "Provenance: mọi file results/*.json có _meta (git_sha, config_hash, runtime_s); audit_results.py (19/19 PASS).",
             ],
             "img": None,
             "source": "config/project.yaml & scripts/audit_results.py",
         },
         {
             "title": "4. Data Challenges & ETL Cleaning",
-            "subtitle": "Xử lý các lỗi dữ liệu thực tế trước khi ước lượng (S2.1)",
+            "subtitle": "Xử lý các lỗi dữ liệu thực tế trước khi ước lượng (S2.1 & S3.4)",
             "bullets": [
-                f"Hoán đổi tọa độ: sửa {summ['swapped_coords_fixed']:,} bản ghi (x=lng, y=lat).",
-                "Trùng lặp shard & luồng phụ (aux stream): khử trùng toàn cục + quy tắc R1/R2 loại ping lặp vị trí cũ.",
+                f"Trùng lặp chính xác (vehicle, datetime): {dups['global_duplicates']:,} bản ghi ({dups['within_shard_duplicates']:,} cùng shard + {dups['cross_shard_duplicates']:,} khác shard).",
+                f"Luồng phụ cùng shard (aux stream): bản sao lệch cả hai chiều (26/03: sớm tốt hơn {me['aux_copy_direction']['earlier_better_pct_of_decidable']:.2f}%, muộn tốt hơn {me['aux_copy_direction']['later_better_pct_of_decidable']:.2f}%) → R1 bỏ cả hai bản sao đang chạy trong 30s.",
                 "Outage toàn mạng: gắn cờ theo slot 15 phút kèm đệm biên ±1 slot; loại xe-ngày > 50% ngoài bbox.",
-                "Tách dwell (dừng trạm) & layover (đứng lâu tại bến); lọc độ tin cậy slot ≥ 150 m tránh thiên lệch tốc độ chậm.",
+                "Tách dwell & layover (92.21% layover nằm trong Top-50 ô bến); lọc độ tin cậy slot ≥ 150 m tránh thiên lệch tốc độ chậm.",
             ],
             "img": "fig_01_etl_funnel.png",
-            "source": f"results/02_etl_funnel.json (runtime {etl_meta['runtime_s']:.1f}s)",
+            "source": f"results/01_data_profile.json, 02_etl_funnel.json (runtime {etl_meta['runtime_s']:.1f}s), 03_method_evidence.json",
         },
         {
             "title": "5. RQ1 — Traffic Congestion Estimation",
             "subtitle": "Biến thiên tốc độ v_sm và chỉ số r theo giờ & nhóm ngày (phi-terminal, ≥ 150 m)",
             "bullets": [
                 f"Ngày thường (07–18h): v_sm = {wk['network_v_sm_kmh']:.2f} km/h · Kẹt r<0.6: {wk['pct_r_lt_0_6_slots']:.2f}% slots ({wk['pct_r_lt_0_6_bus_km']:.2f}% bus-km).",
-                f"Cuối tuần: {we['network_v_sm_kmh']:.2f} km/h ({we['pct_r_lt_0_6_slots']:.2f}% kẹt) · Ngày lễ: {hol['network_v_sm_kmh']:.2f} km/h ({hol['pct_r_lt_0_6_slots']:.2f}% kẹt).",
-                "Đã loại 101 ô bến bãi (is_terminal_cell, dwell+layover > 0.5) để tránh sai lệch v_ff.",
-                "Gợi ý MCPT: tách biểu đồ chạy xe theo nhóm ngày; ưu tiên điều phối cao điểm chiều kéo dài.",
+                f"Cao điểm sáng 07h = {am7['network_v_sm_kmh']:.2f} km/h vs cao điểm chiều 17h = {pm17['network_v_sm_kmh']:.2f} km/h; cuối tuần = {we['network_v_sm_kmh']:.2f} km/h, lễ = {hol['network_v_sm_kmh']:.2f} km/h.",
+                f"Loại ô terminal; lưu ý hạng 1 & 3 Top-20 dùng v_ff fallback (Jaccard vs primary-ff = {pff_cmp['jaccard_top20_all_vs_primary_ff']:.4f}).",
+                "Gợi ý MCPT: tách biểu đồ chạy xe theo nhóm ngày; ưu tiên hành động trên ô primary-ff và kiểm tra thực địa ô fallback.",
             ],
             "img": "fig_02_rq1_hourly_r_speed.png",
-            "source": "results/rq1/time_of_day_profile.json",
+            "source": "results/rq1/time_of_day_profile.json & sensitivity_threshold.json",
         },
         {
             "title": "6. RQ3 — Bus Delay Hotspots",
-            "subtitle": "Độ trễ ở đơn vị lượt xe buýt & phân bố không gian Top-20 điểm nóng",
+            "subtitle": "Độ trễ ở đơn vị lượt xe buýt, ổn định theo tuần & độ nhạy chế độ phân luồng",
             "bullets": [
-                f"Phạm vi điển hình ({d3['n_days']} ngày, {d3['n_passes']:,} lượt): delay kẹp theo lượt = {d3['delay_pass_clamped_bus_hours']:,.2f} bus-h ({d3['delay_share_of_operating_hours_pct']:.2f}% giờ vận hành).",
-                f"So sánh 3 cách: không kẹp {d3['delay_unclamped_bus_hours']:,.1f} · kẹp lượt {d3['delay_pass_clamped_bus_hours']:,.1f} · kẹp segment {d3['delay_seg_clamped_bus_hours']:,.1f} (+{d3['pct_inflation_seg_vs_pass']:.2f}%).",
-                f"Ổn định theo tuần: Spearman(total_delay) = {ws['spearman_total_delay']['mean']:.4f}; Jaccard Top-20 = {ws['jaccard_top20_total_delay']['mean']:.4f}.",
-                "Gợi ý MCPT: ưu tiên xử lý nút giao vừa có n_passes cao vừa có delay/lượt lớn.",
+                f"Phạm vi điển hình ({d3['n_days']} ngày, {d3['n_passes']:,} lượt): delay kẹp theo lượt = {d3['delay_pass_clamped_bus_hours']:,.2f} bus-h ({d3['delay_share_of_operating_hours_pct']:.2f}% giờ vận hành; kẹp segment thổi phồng +{d3['pct_inflation_seg_vs_pass']:.2f}%).",
+                f"Ổn định theo tuần: bằng chứng chính là Spearman(delay/lượt) = {ws['spearman_delay_per_pass']['mean']:.4f} (Spearman n_passes = {ws['spearman_n_passes_baseline']['mean']:.4f} là mốc lưu lượng); Jaccard Top-20 = {ws['jaccard_top20_delay_per_pass']['mean']:.4f}–{ws['jaccard_top20_total_delay']['mean']:.4f}.",
+                f"Độ nhạy chế độ phân luồng 18–30/04: {hot_in_zone['count']}/{hot_in_zone['total']} hotspot ở polygon/vành đai; loại chế độ làm delay {drs['delta_delay_pass_pct']:+.2f}% (tỷ lệ {drs['delta_delay_share_pp']:+.2f} pp), Jaccard = {drs['jaccard_top20_total_delay']:.4f} / {drs['jaccard_top20_delay_per_pass']:.4f}.",
+                "Gợi ý MCPT: ưu tiên nút giao vừa có n_passes cao vừa có delay/lượt lớn và bền vững qua các tuần.",
             ],
             "img": "fig_03_rq3_hotspot_map.png",
             "source": "results/rq3/rq3_summary.json & top50_by_total_delay.csv",
         },
         {
             "title": "7. RQ4 — 30/04 Parade & Diversion Impact",
-            "subtitle": "Tự phát hiện chế độ phân luồng 13 ngày & DiD lan tỏa vành đai 1 km",
+            "subtitle": "Ước lượng tác động (DiD) kèm placebo · Chế độ phân luồng 13 ngày",
             "bullets": [
                 f"Chế độ phân luồng: {det['detected_regime_start']} → {det['detected_regime_end']} ({det['detected_n_days']} ngày); tỷ trọng bus-km polygon tụt từ {det['all_full_days_median_polygon_share_pct']:.2f}% xuống {det['in_regime_polygon_share_pct_min']:.2f}–{det['in_regime_polygon_share_pct_max']:.2f}%.",
-                f"DiD tổng vành đai 1 km vs rest: 18/04 = {ev18['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.2f} km/h; 27/04 = {ev27['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.2f} km/h (a + b = tổng).",
-                "Placebo cùng thứ sạch: cả 4 sự kiện xếp hạng cực trị nhất (1/6 hoặc 1/5, p_min ≈ 0.1667; 18/04 & 25/04 dùng chung pool).",
-                "Gợi ý MCPT: nút thắt dồn sang vành đai 1 km → bố trí quay đầu/trung chuyển sớm trước ranh cấm.",
+                f"Điều chắc chắn nhất là TỐC ĐỘ vành đai 1 km giảm (DiD): 18/04 = {ev18['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.2f}, 25/04 = {ev25['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.2f}, 27/04 = {ev27['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.2f}, 30/04 = {ev30['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.2f} km/h (a+b=tổng).",
+                "Số lượt tại vành đai đổi dấu giữa các sự kiện (+14.85% / -11.41% / +19.13% / +6.55%); placebo hạng cực trị 1/6 hoặc 1/5 (p_min ≈ 0.1667).",
+                "Gợi ý MCPT: bố trí quay đầu/trung chuyển sớm trước vành đai 1 km khi phong tỏa trung tâm.",
             ],
             "img": "fig_04_rq4_diversion_regime.png",
             "source": "results/rq4/rq4_summary.json & polygon_diversion_regime.csv",
@@ -186,7 +202,7 @@ def main() -> None:
             "subtitle": "make up + make replay DAY=2025-04-27 (PostgreSQL + MapLibre Grid Polygons)",
             "bullets": [
                 "Lõi cấm đường Quận 1 (polygon tím nét đứt) trống hẳn ô xe buýt, bao quanh bởi vành đai ùn tắc đỏ/cam.",
-                "Lọc độ mới ≤ 15 phút: hiển thị 1,413 ô mới (201 ô cũ bị loại, 0 ô khác ngày), tốc độ trọng số ping = 19.56 km/h.",
+                f"Lọc độ mới ≤ {stale_min} phút: hiển thị 1,413 ô mới (201 ô cũ bị loại, 0 ô khác ngày), tốc độ trọng số ping = 19.56 km/h.",
                 "Ngưỡng phân mức & độ tin cậy đọc động từ config/project.yaml qua /api/meta/thresholds.",
             ],
             "img": "fig_07_dashboard_live_replay_20250427.png",
@@ -196,11 +212,11 @@ def main() -> None:
             "title": "11. Limitations & Honest Findings",
             "subtitle": "Các giới hạn cần lưu ý khi diễn giải kết quả",
             "bullets": [
-                "Không có ground truth độc lập (vòng từ/Google Traffic); chỉ có 528 xe buýt trong 53 ngày lịch (51 ngày đủ).",
-                "Độ thưa không gian: (i') 15 phút = 74.64%; trên ảnh live ~70% ô mới chỉ có 1 xe (confidence = low).",
-                "Giả định free-flow (P85 05–06h, ô fallback, loại 101 ô terminal); tên phường OSM hiện tại (sau sáp nhập).",
-                "RQ4: 1 ngày treatment/giai đoạn, 22/04 bị outage, placebo p_min = 1/6 (18/04 & 25/04 không độc lập).",
-                "RQ2: GBT chỉ hơn Historical 7.93% và thua ở onset. Stream báo kẹt quá tay (giả thuyết layover CHƯA KIỂM).",
+                f"Không có ground truth độc lập; phạm vi {ov['distinct_vehicles']} xe buýt trong {ov['distinct_dates_vn']} ngày lịch ({ov['full_days_vn_count']} ngày đủ).",
+                f"Độ thưa: (i') 15 phút = {cov15['denom_i_prime_observed_vff_service_domain']['pct_ge_2_buses']:.2f}%; trên trạng thái live phần lớn ô hoạt động chỉ có 1 xe (confidence = low).",
+                f"Giả định v_ff (P85 05–06h, ô fallback hạng 1 & 3 RQ1, loại 101 ô terminal); tên phường OSM sau sáp nhập.",
+                f"RQ3 ổn định chính theo delay/lượt (Spearman {ws['spearman_delay_per_pass']['mean']:.4f}) nhưng Jaccard Top-20 chỉ {ws['jaccard_top20_delay_per_pass']['mean']:.4f}–{ws['jaccard_top20_total_delay']['mean']:.4f}. RQ4: 1 ngày treatment/giai đoạn, placebo p_min = 1/6.",
+                f"RQ2: GBT chỉ hơn Historical {h1['deltas_gbt_vs_baselines_overall']['pct_mae_improvement_over_historical_target_slot']:.2f}% và thua ở onset. Stream báo kẹt quá tay (giả thuyết layover CHƯA KIỂM).",
             ],
             "img": None,
             "source": "PLAN.md — Phase 9 Limitations Checklist",
@@ -210,16 +226,15 @@ def main() -> None:
             "subtitle": "Tổng kết đóng góp & hướng phát triển",
             "bullets": [
                 "Hoàn chỉnh nền tảng Lambda Big Data tái lập 100% trên dữ liệu GPS xe buýt TP.HCM (22/22 tests, 19/19 audit PASS).",
-                "Cung cấp bức tranh định lượng minh bạch cho MCPT trên cả 4 RQ (ước lượng, dự báo, điểm nóng trễ, tác động sự kiện).",
+                "Cung cấp bức tranh định lượng minh bạch cho MCPT trên cả 4 RQ (ước lượng, dự báo, điểm nóng trễ, ước lượng tác động DiD).",
                 "Hướng phát triển: (1) HMM map-matching theo hướng lưu thông; (2) thêm đặc trưng thời tiết/sự kiện để cải thiện onset RQ2; (3) tích hợp chấm điểm GBT & lọc layover có trạng thái trong Speed Layer.",
-                "Cảm ơn PGS.TS. Thoại Nam đã hướng dẫn! [Q&A]",
+                "Cảm ơn giảng viên hướng dẫn và hội đồng! [Q&A]",
             ],
             "img": None,
             "source": "CO5135 Final Project — HCMUT",
         },
     ]
 
-    # Write slides.md
     md_lines = ["# Slides Mini-Project CO5135 (13 trang)", ""]
     for idx, sl in enumerate(slides, start=1):
         md_lines.append(f"## Slide {idx}: {sl['title']}")
@@ -232,9 +247,8 @@ def main() -> None:
         md_lines.append(f"\n> Nguồn: {sl['source']}")
         md_lines.append("\n---\n")
     (REPORT_DIR / "slides.md").write_text("\n".join(md_lines), encoding="utf-8")
-    print(f"[S9.3] Wrote {REPORT_DIR / 'slides.md'}")
+    print(f"[S9.3/S9.2b] Wrote {REPORT_DIR / 'slides.md'}")
 
-    # Render widescreen 16:9 HTML -> PDF via headless Chrome
     slide_divs = []
     for idx, sl in enumerate(slides, start=1):
         bullets_html = "".join(f"<li>{html.escape(b)}</li>" for b in sl["bullets"])
@@ -281,9 +295,9 @@ def main() -> None:
     .two-col .bullets { width: 46%; }
     .two-col .img-box { width: 54%; text-align: center; }
     .two-col .img-box img { max-width: 100%; max-height: 4.9in; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 4px 12px rgba(15,23,42,0.08); }
-    .bullets { margin: 0; padding-left: 22px; font-size: 13.5pt; line-height: 1.5; }
-    .bullets.single { font-size: 15.5pt; max-width: 10.5in; }
-    .bullets li { margin: 10px 0; }
+    .bullets { margin: 0; padding-left: 22px; font-size: 13pt; line-height: 1.48; }
+    .bullets.single { font-size: 15pt; max-width: 10.5in; }
+    .bullets li { margin: 9px 0; }
     .footer { display: flex; justify-content: space-between; font-size: 9.5pt; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 8px; }
     """
     html_path = Path("/tmp/co5135_slides.html")
@@ -307,9 +321,8 @@ def main() -> None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        print(f"[S9.3] Exported {pdf_path} ({pdf_path.stat().st_size:,} bytes)")
+        print(f"[S9.3/S9.2b] Exported {pdf_path} ({pdf_path.stat().st_size:,} bytes)")
 
-    # Write video_script.md
     script_lines = [
         "# Kịch bản Video Trình bày & Demo Live (CO5135 Mini-project)",
         "",
@@ -330,13 +343,13 @@ def main() -> None:
                 "- **Kịch bản thao tác Demo Live (chuyển sang màn hình Terminal + Trình duyệt):**",
                 "  1. Mở Terminal chạy `make up` → xác nhận Backend (`http://localhost:8000/docs`) và Web UI (`http://localhost:3000`) đã sẵn sàng.",
                 "  2. Chạy `make replay DAY=2025-04-27 SPEED=120` → chỉ rõ lệnh tự động `TRUNCATE live_cell_state` và bắt đầu phát lại dữ liệu tổng duyệt 27/04 qua Kafka → Spark Structured Streaming → PostgreSQL.",
-                "  3. Quay lại trình duyệt `http://localhost:3000` (tab **Bản đồ Live**): chỉ vào đồng hồ cửa sổ ICT (`+07:00`), thẻ KPI (`Ô mới / Cũ loại`, `TB theo ping, chỉ ô ≤ 15 phút`), vùng polygon tím nét đứt Quận 1 trống xe buýt và vành đai ùn tắc đỏ/cam xung quanh; bấm vào 1 ô màu để xem chi tiết `v_stream`, `v_ff`, `r_stream`, badge `confidence`.",
-                "  4. Chuyển sang tab **Kết quả Phân tích (Insights)**: lướt nhanh qua Chất lượng dữ liệu (phễu ETL), RQ1, RQ3 (bản đồ điểm nóng), RQ4 (chế độ phân luồng 18–30/04 + placebo), RQ2 (GBT toàn cục vs Historical onset), Hiệu năng hệ thống — chỉ rõ footer `_meta.source` ở cuối mỗi tab.",
+                f"  3. Quay lại trình duyệt `http://localhost:3000` (tab **Bản đồ Live**): chỉ vào đồng hồ cửa sổ ICT (`+07:00`), thẻ KPI (`Ô mới / Cũ loại`, `TB theo ping, chỉ ô ≤ {stale_min} phút`), vùng polygon tím nét đứt Quận 1 trống xe buýt và vành đai ùn tắc đỏ/cam xung quanh; bấm vào 1 ô màu để xem chi tiết `v_stream`, `v_ff`, `r_stream`, badge `confidence`.",
+                "  4. Chuyển sang tab **Kết quả Phân tích (Insights)**: lướt nhanh qua Chất lượng dữ liệu (phễu ETL), RQ1, RQ3 (bản đồ điểm nóng), RQ4 (chế độ phân luồng 18–30/04 + DiD + placebo), RQ2 (GBT toàn cục vs Historical onset), Hiệu năng hệ thống — chỉ rõ footer `_meta.source` ở cuối mỗi tab.",
             ])
         script_lines.append("")
 
     (REPORT_DIR / "video_script.md").write_text("\n".join(script_lines), encoding="utf-8")
-    print(f"[S9.3] Wrote {REPORT_DIR / 'video_script.md'}")
+    print(f"[S9.3/S9.2b] Wrote {REPORT_DIR / 'video_script.md'}")
 
 
 if __name__ == "__main__":

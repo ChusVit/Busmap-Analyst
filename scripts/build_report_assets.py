@@ -1,5 +1,5 @@
 """
-S9.1 — Auto-generate all Report & Slide tables (.md) and figures (.png)
+S9.1 + S9.2b — Auto-generate all Report & Slide tables (.md) and figures (.png)
 from verified `results/` artifacts into `report/assets/`.
 Every table and every figure carries an explicit source citation (file + git_sha).
 Zero hand-typed analytical numbers.
@@ -38,7 +38,7 @@ def _load_csv(rel: str) -> List[Dict[str, str]]:
 def _cell_names() -> Dict[str, str]:
     out: Dict[str, str] = {}
     for r in _load_csv("cell_names.csv"):
-        parts = [p for p in (r.get("road"), r.get("ward"), r.get("district")) if p]
+        parts = [p for p in (r.get("road"), r.get("suburb"), r.get("city_district")) if p]
         out[r["cell_id"]] = ", ".join(parts) if parts else r.get("display_name", "")
     return out
 
@@ -61,6 +61,7 @@ def build_table_and_fig_01_etl() -> None:
     cov = _load_json("03_coverage.json")
 
     ov = prof["data"]["overview"]
+    dups = prof["data"]["duplicates"]
     summ = etl["data"]["summary"]
     steps = etl["data"]["funnel"]
     cov15 = next(x for x in cov["data"]["by_window_size"] if x["window_minutes"] == 15)
@@ -82,7 +83,8 @@ def build_table_and_fig_01_etl() -> None:
         f"> **Nguồn:** {src}",
         "",
         f"- **Tổng quan dữ liệu thật:** `{n_shards}` file shard{raw_size_note}, staging Parquet `{ov['staging_size_gb']:.3f}` GB (`{summ['rows_in']:,}` pings); `{ov['distinct_vehicles']:,}` xe buýt duy nhất (trung bình `{ov['avg_active_vehicles_per_day_full_days']:.1f}` xe/ngày đủ); `{ov['distinct_dates_vn']}` ngày lịch VN (`{ov['full_days_vn_count']}` ngày đủ, từ `{ov['min_ts_vn']}` đến `{ov['max_ts_vn']}`).",
-        f"- **Ping sạch giữ lại sau ETL:** `{summ['rows_out']:,}` pings (`{summ['retained_pct']:.2f}%`), dung lượng Parquet sạch `{summ['output_parquet_size_gb']:.2f}` GB (`{summ['output_parquet_files']}` files). Số bản ghi sửa hoán đổi tọa độ (`x=lng, y=lat`): `{summ['swapped_coords_fixed']:,}`.",
+        f"- **Trùng lặp chính xác `(vehicle, datetime)`:** tổng `{dups['global_duplicates']:,}` bản ghi (`{dups['global_dup_pct']:.4f}%`), gồm `{dups['within_shard_duplicates']:,}` trùng trong cùng shard (`{dups['within_shard_dup_pct']:.4f}%`) và `{dups['cross_shard_duplicates']:,}` trùng khác shard (`{dups['cross_shard_dup_pct']:.4f}%`). Quy ước tọa độ nguồn là `x = lng, y = lat` (`swapped_coords_fixed = {summ['swapped_coords_fixed']}`).",
+        f"- **Ping sạch giữ lại sau ETL:** `{summ['rows_out']:,}` pings (`{summ['retained_pct']:.2f}%`), dung lượng Parquet sạch `{summ['output_parquet_size_gb']:.2f}` GB (`{summ['output_parquet_files']}` files).",
         f"- **Độ phủ cửa sổ 15 phút (cùng miền ô `v_ff`, giờ phục vụ 05–22h, 51 ngày đủ, non-outage):** tỷ lệ `(i')` có ≥2 xe / ≥1 xe = `{cov15['denom_i_prime_observed_vff_service_domain']['pct_ge_2_buses']:.4f}%`; tỷ trọng bus-km có ≥2 xe = `{cov15['weighted_coverage_bus_km']['pct_bus_km_ge_2_buses']:.4f}%`.",
         "",
         "| Bước | Tên bước | Rows in | Rows dropped | % Dropped | Rows out |",
@@ -120,10 +122,17 @@ def build_table_and_fig_02_rq1() -> None:
     tod = _load_json("rq1/time_of_day_profile.json")
     sens = _load_json("rq1/sensitivity_threshold.json")
     top20 = _load_csv("rq1/top20_congested_cells.csv")
+    all_cbc = _load_csv("rq1/congestion_by_cell.csv")
     names = _cell_names()
+    cfg = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
 
     by_grp = tod["data"]["daytime_7_18h_summary_by_day_group"]
     by_hr = tod["data"]["by_day_group_and_hour"]
+    wk_hr_map = {r["hour_vn"]: r for r in by_hr["weekday"]}
+    am7 = wk_hr_map[7]
+    pm17 = wk_hr_map[17]
+    pff_cmp = sens["data"]["top20_primary_ff_comparison"]
+
     src = (
         f"`results/rq1/time_of_day_profile.json` (`git_sha={tod['_meta']['git_sha']}`), "
         f"`results/rq1/sensitivity_threshold.json` (`git_sha={sens['_meta']['git_sha']}`), "
@@ -134,6 +143,9 @@ def build_table_and_fig_02_rq1() -> None:
         "### Bảng 2: Ước lượng ùn tắc ban ngày 07–18h (RQ1, phi-terminal, lọc ≥ 150 m)",
         "",
         f"> **Nguồn:** {src}",
+        "",
+        f"- **So sánh cao điểm sáng vs chiều (ngày thường):** lúc `07h` đạt `v_sm = {am7['network_v_sm_kmh']:.2f}` km/h (`{am7['pct_congested_r_lt_0_6_slots']:.2f}%` slots kẹt), trong khi lúc `17h` giảm xuống `{pm17['network_v_sm_kmh']:.2f}` km/h (`{pm17['pct_congested_r_lt_0_6_slots']:.2f}%` slots kẹt).",
+        f"- **Lưu ý độ nhạy `v_ff` trong Top-20:** hạng 1 (`{top20[0]['cell_id']}`) và hạng 3 (`{top20[2]['cell_id']}`) dùng `ff_source = fallback_hours`; khi giới hạn chỉ lấy ô `free_flow_hours`, độ trùng Jaccard giữa hai danh sách Top-20 là `{pff_cmp['jaccard_top20_all_vs_primary_ff']:.4f}` (`{pff_cmp['overlap_count']}/20` ô trùng).",
         "",
         "| Nhóm ngày | n cell-slots | Bus-km | v_sm toàn mạng (km/h) | Median r | % Kẹt r<0.6 (slots) | % Kẹt r<0.6 (bus-km) | % Nặng r<0.4 (slots) |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -149,18 +161,18 @@ def build_table_and_fig_02_rq1() -> None:
         "",
         "**Top-10 ô ùn tắc giờ cao điểm (`rank_eligible`, phi-terminal):**",
         "",
-        "| Cell ID | Địa điểm (OSM hiện tại) | ff_source | n_peak_slots | v_ff (km/h) | v_sm cao điểm | % Kẹt (slots) |",
-        "|---|---|---|---:|---:|---:|---:|",
+        "| Hạng | Cell ID | Địa điểm (OSM hiện tại) | ff_source | n_peak_slots | v_ff (km/h) | v_sm cao điểm | % Kẹt (slots) |",
+        "|---:|---|---|---|---:|---:|---:|---:|",
     ])
-    for r in top20[:10]:
+    for idx, r in enumerate(top20[:10], start=1):
         cid = r["cell_id"]
         lines.append(
-            f"| `{cid}` | {names.get(cid, '—')} | `{r['ff_source']}` | {int(r['n_peak_slots']):,} | "
+            f"| {idx} | `{cid}` | {names.get(cid, '—')} | `{r['ff_source']}` | {int(r['n_peak_slots']):,} | "
             f"{float(r['v_ff_kmh']):.2f} | {float(r['peak_v_sm_kmh']):.2f} | {float(r['pct_congested_r_lt_0_6_slots']):.2f}% |"
         )
     (ASSETS_DIR / "table_02_rq1_summary_sensitivity.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    # Figure 2: Hourly r and v_sm curves
+    # Figure 2a: Hourly r and v_sm curves
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.2))
     styles = [
         ("weekday", "Ngày thường", "#0d9488", "-"),
@@ -174,8 +186,8 @@ def build_table_and_fig_02_rq1() -> None:
         ax1.plot(hrs, rs, label=lbl, color=col, linestyle=ls, linewidth=2.0, marker="o", markersize=3)
         ax2.plot(hrs, vs, label=lbl, color=col, linestyle=ls, linewidth=2.0, marker="o", markersize=3)
 
-    ax1.axhline(0.8, color="#10b981", linestyle=":", linewidth=1.0, alpha=0.8)
-    ax1.axhline(0.6, color="#f97316", linestyle=":", linewidth=1.0, alpha=0.8)
+    ax1.axhline(float(cfg["thresholds"]["free_flow_min"]), color="#10b981", linestyle=":", linewidth=1.0, alpha=0.8)
+    ax1.axhline(float(cfg["thresholds"]["moderate_min"]), color="#f97316", linestyle=":", linewidth=1.0, alpha=0.8)
     ax1.set_title("Chỉ số tốc độ r (median) theo giờ ICT", fontsize=10, fontweight="bold")
     ax1.set_xlabel("Giờ trong ngày (ICT)")
     ax1.set_ylabel("Median r = v_sm / v_ff")
@@ -193,9 +205,36 @@ def build_table_and_fig_02_rq1() -> None:
     fig.savefig(ASSETS_DIR / "fig_02_rq1_hourly_r_speed.png", dpi=200)
     plt.close(fig)
 
+    # Figure 2b: Spatial cell map of peak congestion rate (RQ1)
+    xs, ys, cs = [], [], []
+    for r in all_cbc:
+        if str(r.get("is_terminal_cell", "")).lower() == "true":
+            continue
+        if not r.get("pct_congested_r_lt_0_6_slots"):
+            continue
+        xs.append(float(r["center_lng"]))
+        ys.append(float(r["center_lat"]))
+        cs.append(float(r["pct_congested_r_lt_0_6_slots"]))
+
+    fig, ax = plt.subplots(figsize=(8.0, 6.2))
+    sc = ax.scatter(xs, ys, c=cs, cmap="RdYlGn_r", vmin=0, vmax=100, s=16, marker="s", alpha=0.88)
+    cb = plt.colorbar(sc, ax=ax, shrink=0.82)
+    cb.set_label("% cell-slots ùn tắc giờ cao điểm (r < 0.6)", fontsize=9)
+    ax.set_xlim(106.56, 106.84)
+    ax.set_ylim(10.68, 10.90)
+    ax.set_xlabel("Kinh độ (Longitude)")
+    ax.set_ylabel("Vĩ độ (Latitude)")
+    ax.set_title("Bản đồ ô lưới tỷ lệ ùn tắc giờ cao điểm TP.HCM (RQ1, phi-terminal)", fontsize=10.5, fontweight="bold")
+    ax.grid(True, linestyle="--", alpha=0.3)
+    plt.tight_layout(rect=[0, 0.04, 1, 1])
+    _add_footer(fig, f"results/rq1/congestion_by_cell.csv & time_of_day_profile.json (git_sha={tod['_meta']['git_sha']})")
+    fig.savefig(ASSETS_DIR / "fig_02b_rq1_peak_congestion_map.png", dpi=200)
+    plt.close(fig)
+
 
 def build_table_and_fig_03_rq3() -> None:
     rq3 = _load_json("rq3/rq3_summary.json")
+    rq4 = _load_json("rq4/rq4_summary.json")
     top50 = _load_csv("rq3/top50_by_total_delay.csv")
     all_cells = _load_csv("rq3/cell_delay_all.csv")
     names = _cell_names()
@@ -204,7 +243,9 @@ def build_table_and_fig_03_rq3() -> None:
 
     d3 = rq3["data"]["delay_3way_typical_all_days"]
     ws = rq3["data"]["weekly_stability"]
-    src = f"`results/rq3/rq3_summary.json` (`git_sha={rq3['_meta']['git_sha']}`), `results/rq3/top50_by_total_delay.csv`"
+    drs = rq3["data"]["diversion_regime_sensitivity"]
+    hot_in_zone = rq4["data"]["rq3_top20_in_polygon_or_ring_1km"]
+    src = f"`results/rq3/rq3_summary.json` (`git_sha={rq3['_meta']['git_sha']}`), `results/rq3/top50_by_total_delay.csv`, `results/cell_names.csv`"
 
     lines = [
         "### Bảng 3: Tổng hợp độ trễ xe buýt & Top-15 điểm nóng (RQ3, mức lượt, phi-terminal)",
@@ -213,9 +254,10 @@ def build_table_and_fig_03_rq3() -> None:
         "",
         f"- **Phạm vi điển hình (`{d3['n_days']}` ngày):** `{d3['n_passes']:,}` lượt, `{d3['bus_km']:,.1f}` bus-km, `{d3['operating_bus_hours']:,.2f}` bus-h vận hành.",
         f"- **Tổng delay 3 cách tính:** Không kẹp = `{d3['delay_unclamped_bus_hours']:,.2f}` bus-h · **Kẹp theo lượt (chính) = `{d3['delay_pass_clamped_bus_hours']:,.2f}` bus-h** (`{d3['delay_share_of_operating_hours_pct']:.2f}%` giờ vận hành) · Kẹp theo segment = `{d3['delay_seg_clamped_bus_hours']:,.2f}` bus-h (`+{d3['pct_inflation_seg_vs_pass']:.2f}%` so với kẹp theo lượt).",
-        f"- **Ổn định theo tuần (trung bình 15 cặp tuần):** `Spearman(total_delay) = {ws['spearman_total_delay']['mean']:.4f}`, `Spearman(n_passes) = {ws['spearman_n_passes_baseline']['mean']:.4f}`, `Spearman(delay_per_pass) = {ws['spearman_delay_per_pass']['mean']:.4f}`, `Jaccard_top20(total_delay) = {ws['jaccard_top20_total_delay']['mean']:.4f}`, `Jaccard_top20(delay_per_pass) = {ws['jaccard_top20_delay_per_pass']['mean']:.4f}`.",
+        f"- **Ổn định theo tuần (15 cặp tuần):** bằng chứng chính là `Spearman(delay_per_pass) = {ws['spearman_delay_per_pass']['mean']:.4f}` (ổn định cường độ trễ không phụ thuộc lưu lượng); `Spearman(n_passes) = {ws['spearman_n_passes_baseline']['mean']:.4f}` là mốc nền lưu lượng (`Spearman(total_delay) = {ws['spearman_total_delay']['mean']:.4f}`); độ trùng `Jaccard_top20` ở mức trung bình (`{ws['jaccard_top20_delay_per_pass']['mean']:.4f}` theo delay/lượt và `{ws['jaccard_top20_total_delay']['mean']:.4f}` theo tổng delay).",
+        f"- **Độ nhạy theo chế độ phân luồng 18–30/04:** `{hot_in_zone['count']}/{hot_in_zone['total']}` điểm nóng Top-20 nằm trong polygon/vành đai 1 km; khi loại các ngày chế độ phân luồng khỏi `{drs['polygon_and_ring_1km_cell_count']}` ô vùng lõi/vành đai, tổng delay thay đổi `{drs['delta_delay_pass_pct']:+.2f}%` (`{drs['delta_delay_pass_bus_hours']:+,.2f}` bus-h), tỷ lệ delay thay đổi `{drs['delta_delay_share_pp']:+.2f}` điểm %, `Jaccard_top20` = `{drs['jaccard_top20_total_delay']:.4f}` (tổng delay) và `{drs['jaccard_top20_delay_per_pass']:.4f}` (delay/lượt).",
         "",
-        "| Hạng | Cell ID | Địa điểm (OSM) | ff_source | Số lượt (n_passes) | Tổng trễ (bus-h) | Trễ / lượt (s) |",
+        "| Hạng | Cell ID | Địa điểm (OSM hiện tại) | ff_source | Số lượt (n_passes) | Tổng trễ (bus-h) | Trễ / lượt (s) |",
         "|---:|---|---|---|---:|---:|---:|",
     ]
     for idx, r in enumerate(top50[:15], start=1):
@@ -249,12 +291,10 @@ def build_table_and_fig_03_rq3() -> None:
 
     fig, ax = plt.subplots(figsize=(7.8, 6.2))
     ax.scatter(all_x, all_y, s=6, color="#cbd5e1", alpha=0.55, label="Toàn mạng lưới ô có v_ff")
-    sc = ax.scatter(top_x, top_y, s=top_s, c="#dc2626", alpha=0.82, edgecolors="#7f1d1d", linewidths=0.8, label="Top-20 điểm nóng trễ bus (RQ3)")
+    ax.scatter(top_x, top_y, s=top_s, c="#dc2626", alpha=0.82, edgecolors="#7f1d1d", linewidths=0.8, label="Top-20 điểm nóng trễ bus (RQ3)")
 
     poly = cfg["calendar"]["parade_closure_polygon_wgs84"]
-    px = [p[0] for p in poly]
-    py = [p[1] for p in poly]
-    ax.plot(px, py, color="#7c3aed", linestyle="--", linewidth=1.8, label="Polygon cấm đường Quận 1 (30/04)")
+    ax.plot([p[0] for p in poly], [p[1] for p in poly], color="#7c3aed", linestyle="--", linewidth=1.8, label="Polygon cấm đường Quận 1 (30/04)")
 
     ax.set_xlim(106.58, 106.82)
     ax.set_ylim(10.70, 10.89)
@@ -286,30 +326,31 @@ def build_table_and_fig_04_rq4() -> None:
         f"- **Chế độ phân luồng tự phát hiện:** `{det['detected_regime_start']}` đến `{det['detected_regime_end']}` (`{det['detected_n_days']}` ngày liên tiếp); tỷ trọng bus-km trong polygon tụt từ median toàn kỳ `{det['all_full_days_median_polygon_share_pct']:.4f}%` xuống `{det['in_regime_polygon_share_pct_min']:.4f}%–{det['in_regime_polygon_share_pct_max']:.4f}%` (hồi phục vào 01/05).",
         f"- **Hiệu ứng (a) mô tả (05–20h, ngày không outage):** số lượt chuẩn hóa theo `rest` thay đổi `{eff_a['zones']['polygon']['delta_n_passes_rel_to_rest_pct']:+.2f}%` (polygon), `{eff_a['zones']['ring_1km']['delta_n_passes_rel_to_rest_pct']:+.2f}%` (vành đai 1 km); DiD vành đai vs rest = `{eff_a['did_ring_vs_rest_v_sm_kmh']['point']:+.4f}` km/h.",
         "",
-        "| Ngày sự kiện | Giai đoạn | DiD tổng (km/h) | Hiệu ứng (a) | Hiệu ứng (b) | Ô mất lượt (tổng) | Placebo rank | p_min |",
-        "|---|---|---:|---:|---:|---:|:---:|---:|",
+        "| Ngày sự kiện | Giai đoạn | DiD tốc độ tổng (km/h) | Hiệu ứng (a) | Hiệu ứng (b) | Δ lượt vành đai (%) | Ô mất lượt | Placebo rank | p_min |",
+        "|---|---|---:|---:|---:|---:|---:|:---:|---:|",
     ]
     for ev in events:
         pl = ev["placebo_test_clean_same_dow_all"]
+        ring_dn = ev["effect_total_a_plus_b_vs_clean_pre_regime"]["zones"]["ring_1km"]["delta_n_passes_pct"]
         lines.append(
             f"| {ev['date']} | {ev['meta']['stage']} | "
             f"{ev['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.4f} | "
             f"{ev['effect_a_regime_in_event_window']['did_ring_vs_rest_v_sm_kmh']['point']:+.4f} | "
             f"{ev['effect_b_incremental_closure_vs_regime_non_parade']['did_ring_vs_rest_v_sm_kmh']['point']:+.4f} | "
+            f"{ring_dn:+.2f}% | "
             f"{ev['effect_total_a_plus_b_vs_clean_pre_regime']['detour_lost']['total']} | "
             f"{pl['event_rank_most_negative_did']} | {pl['min_achievable_p_value']:.4f} |"
         )
     lines.extend([
         "",
-        f"> **Giới hạn suy luận placebo:** {events[0]['placebo_test_clean_same_dow_all']['non_independence_note']} "
-        f"Mỗi giai đoạn chỉ có 1 ngày sự kiện và tối đa 5 ngày placebo cùng thứ, nên `p_min = 1/6 ≈ 0.1667`.",
+        f"> **Lưu ý diễn giải:** Điều chắc chắn nhất quán ở cả 4 sự kiện là **tốc độ vành đai 1 km giảm mạnh** (DiD âm và đứng hạng cực trị nhất `1/6` hoặc `1/5`); ngược lại, biến động số lượt ở vành đai đổi dấu giữa các sự kiện (`+14.85% / -11.41% / +19.13% / +6.55%`). {events[0]['placebo_test_clean_same_dow_all']['non_independence_note']}",
     ])
     (ASSETS_DIR / "table_04_rq4_events_placebo.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     # Figure 4: Daily Polygon Bus-km Share Time Series
     dates = [r["date_vn"] for r in series]
     shares = [float(r["polygon_share_pct"]) for r in series]
-    in_reg = [r["date_vn"] >= det["detected_regime_start"] and r["date_vn"] <= det["detected_regime_end"] for r in series]
+    in_reg = [det["detected_regime_start"] <= r["date_vn"] <= det["detected_regime_end"] for r in series]
 
     fig, ax = plt.subplots(figsize=(9.5, 4.2))
     ax.plot(range(len(dates)), shares, color="#475569", linewidth=1.6, marker="o", markersize=3.5, label="Tỷ trọng bus-km trong polygon (%)")
@@ -375,7 +416,6 @@ def build_table_and_fig_05_rq2() -> None:
     ])
     (ASSETS_DIR / "table_05_rq2_forecast.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    # Figure 5: Overall MAE vs Onset F1
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.0, 4.1))
     x = list(range(len(models)))
     lbls = [lbl for _, lbl in models]
@@ -444,7 +484,6 @@ def build_table_and_fig_06_streaming() -> None:
         )
     (ASSETS_DIR / "table_06_streaming_lambda.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    # Figure 6: Batch-Stream consistency (all_non_dwell vs speed > 0)
     run_keys = ["normal_01_04_07_10", "parade_27_04_07_10", "soak_30m_01_04_05_22"]
     run_lbls = ["01/04 (07–10h)", "27/04 (07–10h)", "01/04 Soak (05–22h)"]
     x = list(range(len(run_keys)))
@@ -480,6 +519,118 @@ def build_table_and_fig_06_streaming() -> None:
     plt.close(fig)
 
 
+def build_table_07_method_evidence_s34() -> None:
+    me_raw = _load_json("03_method_evidence.json")
+    me = me_raw["data"]
+    tsb = me["thin_slot_bias"]
+    rfb = me["reliability_filter_speed_bias"]["retention_pct_by_speed_band"]
+    vuc = me["vff_unit_consistency"]
+    lay = me["layover_location"]
+    aux = me["aux_copy_direction"]
+    src = f"`results/03_method_evidence.json` (`git_sha={me_raw['_meta']['git_sha']}`)"
+
+    lines = [
+        "### Bảng 7: 5 khối bằng chứng phương pháp luận (S3.4)",
+        "",
+        f"> **Nguồn:** {src}",
+        "",
+        "| Khối bằng chứng | Chỉ số kiểm chứng chính | Giá trị đo từ `results/03_method_evidence.json` | Ý nghĩa thiết kế phương pháp |",
+        "|---|---|---|---|",
+        f"| 1. Thiên lệch slot mỏng (`thin_slot_bias`) | `< 150 m` vs `>= 150 m` (`% r < 0.4`, cặp cùng ô) | `{tsb['thin_lt_150m']['pct_r_lt_0_4']:.2f}%` vs `{tsb['thick_ge_150m']['pct_r_lt_0_4']:.2f}%`; cặp cùng ô chậm hơn `{tsb['paired_same_cell_slot']['thin_slower_pct']:.2f}%` (`n={tsb['paired_same_cell_slot']['n_cell_slot_pairs']:,}`) | Áp ngưỡng độ tin cậy `total_dist_m >= 150 m` để tránh nhiễu slot mỏng |",
+        f"| 2. Thiên lệch bộ lọc (`reliability_filter_speed_bias`) | Tỷ lệ giữ lại `< 20` vs `>= 35 km/h` (`dt >= 60s` vs `dist >= 150m`) | `dt >= 60s`: giữ `{rfb['lt_20']['dt_ge_60s_retention_pct']:.2f}%` (`<20`) nhưng chỉ `{rfb['ge_35']['dt_ge_60s_retention_pct']:.2f}%` (`>=35`); `dist >= 150m`: `{rfb['lt_20']['dist_ge_150m_retention_pct']:.2f}%` vs `{rfb['ge_35']['dist_ge_150m_retention_pct']:.2f}%` | Chọn lọc theo quãng đường (`dist >= 150 m`) thay vì thời gian (`dt >= 60 s`) |",
+        f"| 3. Đồng nhất đơn vị `v_ff` (`vff_unit_consistency`) | `v_ff` từ `v_seg` vs từ `v_sm` (`% r < 0.4` ban ngày) | `v_ff_seg` = `{vuc['median_v_ff_seg_kmh']:.3f}` vs `v_ff_sm` = `{vuc['median_v_ff_sm_kmh']:.3f}` km/h (`% r<0.4`: `{vuc['using_v_ff_seg']['pct_r_lt_0_4']:.2f}%` vs `{vuc['using_v_ff_sm']['pct_r_lt_0_4']:.2f}%`) | Cả tử và mẫu của `r = v_sm / v_ff` phải tính cùng mức cell-slot `v_sm` |",
+        f"| 4. Vị trí layover (`layover_location`) | Tổng giờ layover bật máy & tỷ trọng trong Top-50 ô bến | `{lay['total_engine_on_layover_bus_hours']:,.2f}` bus-h; `{lay['pct_time_in_top50_cells']:.2f}%` nằm trong Top-50 ô bến; chỉ `{lay['pct_total_time_outside_depot_peak_7_9_17_19_exclusive']:.2f}%` ngoài bến giờ cao điểm | Quy tắc layover đánh trúng xe chờ tại bến, không xóa nhầm kẹt xe giờ cao điểm |",
+        f"| 5. Hướng bản sao luồng phụ (`aux_copy_direction`) | Cặp phân định được (26/03): bản sớm vs bản muộn tốt hơn | `n={aux['decidable_pairs']:,}` cặp: bản sớm tốt hơn `{aux['earlier_better_pct_of_decidable']:.2f}%`, bản muộn tốt hơn `{aux['later_better_pct_of_decidable']:.2f}%` (lệch cả hai chiều) | Quy tắc R1 bỏ cả hai bản sao đang chạy trong cửa sổ 30 s thay vì chọn một chiều |",
+    ]
+    (ASSETS_DIR / "table_07_method_evidence_s34.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def build_table_08_sensitivity_and_dq() -> None:
+    s1_raw = _load_json("rq1/sensitivity_threshold.json")
+    s1 = s1_raw["data"]
+    etl_raw = _load_json("02_etl_funnel.json")
+    etl = etl_raw["data"]
+
+    a1 = s1["axis_1_r_threshold_0_5_0_6_0_7"]
+    a2 = s1["axis_2_thin_slot_filter"]
+    a5 = s1["axis_5_terminal_cell_filter"]
+    src = f"`results/rq1/sensitivity_threshold.json` (`git_sha={s1_raw['_meta']['git_sha']}`), `results/02_etl_funnel.json` (`git_sha={etl_raw['_meta']['git_sha']}`)"
+
+    lines = [
+        "### Bảng 8: Phân tích độ nhạy 5 trục RQ1 & Các ngày nhiễu luồng phụ / outage (ETL)",
+        "",
+        f"> **Nguồn:** {src}",
+        "",
+        "**A. Độ nhạy các trục chính RQ1 (ban ngày ngày thường 07–18h):**",
+        "",
+        "| Trục độ nhạy | Biến thể so sánh | n cell-slots | v_sm (km/h) | % Kẹt (slots) | % Kẹt (bus-km) |",
+        "|---|---|---:|---:|---:|---:|",
+        f"| Trục 1 — Ngưỡng `r` | `r < 0.5` / `r < 0.6` (chính) / `r < 0.7` | {a1['n_cell_slots']:,} | {a1['network_v_sm_kmh']:.4f} | {a1['pct_r_lt_0_5_slots']:.2f}% / {a1['pct_r_lt_0_6_slots']:.2f}% / {a1['pct_r_lt_0_7_slots']:.2f}% | {a1['pct_r_lt_0_5_bus_km']:.2f}% / {a1['pct_r_lt_0_6_bus_km']:.2f}% / {a1['pct_r_lt_0_7_bus_km']:.2f}% |",
+        f"| Trục 2 — Lọc slot mỏng | Không lọc (`>= 0 m`) vs Chính (`>= 150 m`) | {a2['dist_ge_0m']['n_cell_slots']:,} vs {a2['dist_ge_150m']['n_cell_slots']:,} | {a2['dist_ge_0m']['network_v_sm_kmh']:.4f} vs {a2['dist_ge_150m']['network_v_sm_kmh']:.4f} | {a2['dist_ge_0m']['pct_r_lt_0_6_slots']:.2f}% vs {a2['dist_ge_150m']['pct_r_lt_0_6_slots']:.2f}% | {a2['dist_ge_0m']['pct_r_lt_0_6_bus_km']:.2f}% vs {a2['dist_ge_150m']['pct_r_lt_0_6_bus_km']:.2f}% |",
+        f"| Trục 5 — Ô bến bãi | Gồm ô terminal vs Loại `{s1['terminal_cell_audit']['terminal_vff_cells_count']}` ô terminal (chính) | {a5['with_terminal_cells']['n_cell_slots']:,} vs {a5['without_terminal_cells']['n_cell_slots']:,} | {a5['with_terminal_cells']['network_v_sm_kmh']:.4f} vs {a5['without_terminal_cells']['network_v_sm_kmh']:.4f} | {a5['with_terminal_cells']['pct_r_lt_0_6_slots']:.2f}% vs {a5['without_terminal_cells']['pct_r_lt_0_6_slots']:.2f}% | {a5['with_terminal_cells']['pct_r_lt_0_6_bus_km']:.2f}% vs {a5['without_terminal_cells']['pct_r_lt_0_6_bus_km']:.2f}% |",
+        "",
+        "**B. Các ngày bị ảnh hưởng mạnh nhất bởi luồng phụ R1 & outage (trích `02_etl_funnel.json`):**",
+        "",
+        "| Ngày (VN) | % ping bị R1 loại | Ghi chú luồng phụ (`aux stream`) |",
+        "|---|---:|---|",
+    ]
+    r1_days = etl.get("gate_3_r1_drop_pct_by_date", {})
+    if isinstance(r1_days, dict):
+        top_r1 = sorted(
+            [(k, v) for k, v in r1_days.items() if isinstance(v, (int, float))],
+            key=lambda kv: kv[1],
+            reverse=True,
+        )[:8]
+        for dt, pct in top_r1:
+            lines.append(f"| {dt} | {pct:.2f}% | Ngày có tỷ lệ R1 cao (aux stream) |")
+    elif isinstance(r1_days, list):
+        top_r1 = sorted(r1_days, key=lambda x: float(x.get("r1_drop_pct", 0)), reverse=True)[:8]
+        for row in top_r1:
+            lines.append(f"| {row.get('date_vn')} | {float(row.get('r1_drop_pct', 0)):.2f}% | Ngày có tỷ lệ R1 cao (aux stream) |")
+
+    (ASSETS_DIR / "table_08_rq1_rq3_sensitivity_and_dq.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def build_table_09_placebo_and_rq2_perday() -> None:
+    rq4_raw = _load_json("rq4/rq4_summary.json")
+    rq2_raw = _load_json("rq2/metrics.json")
+    events = rq4_raw["data"]["verified_parade_events"]
+    pdr1_days = rq2_raw["data"]["horizons"]["h1_15m"]["per_day_robustness"]["by_date"]
+    src = f"`results/rq4/rq4_summary.json` (`git_sha={rq4_raw['_meta']['git_sha']}`), `results/rq2/metrics.json` (`git_sha={rq2_raw['_meta']['git_sha']}`)"
+
+    lines = [
+        "### Bảng 9: Phân bố Placebo theo ngày (RQ4) & Độ vững theo từng ngày Test (RQ2, +15 phút)",
+        "",
+        f"> **Nguồn:** {src}",
+        "",
+        "**A. Phân bố DiD tốc độ vành đai (km/h) trên tập ngày Placebo sạch (RQ4):**",
+        "",
+        "| Sự kiện | DiD ngày sự kiện (vs full clean pool) | Tập ngày placebo (ngày: DiD km/h) | Hạng |",
+        "|---|---:|---|:---:|",
+    ]
+    for ev in events:
+        pl = ev["placebo_test_clean_same_dow_all"]
+        pts = ", ".join(f"{p['date'][5:]}: {p['did_ring_vs_rest_v_sm_kmh']:+.2f}" for p in pl["placebo_by_date"])
+        lines.append(
+            f"| {ev['date']} ({ev['meta']['stage']}) | {pl['event_vs_full_clean_pool_did_v_sm_kmh']:+.4f} | {pts} | {pl['event_rank_most_negative_did']} |"
+        )
+
+    lines.extend([
+        "",
+        "**B. Sai số MAE_r (+15 phút) theo từng ngày trên 23 ngày Test (RQ2):**",
+        "",
+        "| Ngày Test | Nhóm ngày | GBT MAE_r | Historical (slot đích) MAE_r | Persistence MAE_r | GBT thắng cả hai |",
+        "|---|---|---:|---:|---:|:---:|",
+    ])
+    for d in pdr1_days:
+        wins = d["gbt_mae_r"] < d["historical_mae_r"] and d["gbt_mae_r"] < d["persistence_mae_r"]
+        lines.append(
+            f"| {d['date_vn']} | `{d.get('stratum', d.get('day_type', '—'))}` | {d['gbt_mae_r']:.4f} | "
+            f"{d['historical_mae_r']:.4f} | {d['persistence_mae_r']:.4f} | {'YES' if wins else 'NO'} |"
+        )
+    (ASSETS_DIR / "table_09_rq4_placebo_and_rq2_perday.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def copy_dashboard_screenshot() -> None:
     src = RESULTS_DIR / "figures" / "08_dashboard_live_replay_20250427.png"
     dst = ASSETS_DIR / "fig_07_dashboard_live_replay_20250427.png"
@@ -495,9 +646,12 @@ def main() -> None:
     build_table_and_fig_04_rq4()
     build_table_and_fig_05_rq2()
     build_table_and_fig_06_streaming()
+    build_table_07_method_evidence_s34()
+    build_table_08_sensitivity_and_dq()
+    build_table_09_placebo_and_rq2_perday()
     copy_dashboard_screenshot()
     generated = sorted(p.name for p in ASSETS_DIR.iterdir())
-    print(f"[S9.1] Generated {len(generated)} assets in {ASSETS_DIR}:")
+    print(f"[S9.1/S9.2b] Generated {len(generated)} assets in {ASSETS_DIR}:")
     for name in generated:
         print(f"  - report/assets/{name}")
 

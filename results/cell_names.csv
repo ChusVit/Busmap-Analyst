@@ -49,3 +49,43 @@ rank,cell_id,center_lat,center_lng,n_peak_slots,peak_bus_km,pct_congested_r_lt_0
 48,hcmc_163_133,10.75875,106.68375,474,214.05,78.6811,Hẻm 185 Đường Nguyễn Văn Cừ,Phường Chợ Quán,Thành phố Hồ Chí Minh,"Hẻm 185 Đường Nguyễn Văn Cừ, Khu phố 9, Phường Chợ Quán, Thành phố Hồ Chí Minh, 72722, Việt Nam",way,752685429,ok
 49,hcmc_177_139,10.79375,106.69875,362,107.61,78.4548,Đường Trường Sa,Phường Gia Định,Thành phố Hồ Chí Minh,"Đường Trường Sa, Khu phố 51, Phường Gia Định, Thành phố Hồ Chí Minh, 72330, Việt Nam",way,1111955296,ok
 50,hcmc_151_140,10.72875,106.70125,490,338.0,78.4236,Hầm Chui HC1 Nguyễn Văn Linh-Nguyễn Hữu Thọ,Phường Tân Hưng,Nhà Bè,"Hầm Chui HC1 Nguyễn Văn Linh-Nguyễn Hữu Thọ, Khu phố 30, Phường Tân Hưng, Nhà Bè, Thành phố Hồ Chí Minh, 72912, Việt Nam",way,1189538693,ok
+,hcmc_167_137,10.76875,106.69375,,,,Hẻm 185 Phạm Ngũ Lão,Phường Bến Thành,Thành phố Hồ Chí Minh,"Hẻm 185 Phạm Ngũ Lão, Khu phố 12, Phường Bến Thành, Thành phố Hồ Chí Minh, 71009, Việt Nam",way,1112511717,ok
+,hcmc_198_105,10.84625,106.61375,,,,Trung Mỹ Tây 14A,Phường Trung Mỹ Tây,Thành phố Hồ Chí Minh,"Trung Mỹ Tây 14A, Khu phố 1, Phường Trung Mỹ Tây, Thành phố Hồ Chí Minh, 71507, Việt Nam",way,283064071,ok
+,hcmc_180_114,10.80125,106.63625,,,,Hẻm 985 Âu Cơ,Phường Tân Sơn Nhì,Thành phố Hồ Chí Minh,"Hẻm 985 Âu Cơ, Khu phố 44, Phường Tân Sơn Nhì, Thành phố Hồ Chí Minh, 72008, Việt Nam",way,523650584,ok
+,hcmc_180_144,10.80125,106.71125,,,,Ngã tư Hàng Xanh,Phường Gia Định,Thành phố Hồ Chí Minh,"Ngã tư Hàng Xanh, Khu phố 62, Phường Gia Định, Thành phố Hồ Chí Minh, 72331, Việt Nam",way,971692798,ok
+,hcmc_156_107,10.74125,106.61875,,,,Đường Kinh Dương Vương,Phường An Lạc,Thành phố Hồ Chí Minh,"Đường Kinh Dương Vương, Khu phố 21, Phường An Lạc, Thành phố Hồ Chí Minh, 71906, Việt Nam",way,612501708,ok
+,hcmc_169_135,10.77375,106.68875,,,,Đường Cách Mạng Tháng Tám,Phường Bàn Cờ,Thành phố Hồ Chí Minh,"Đường Cách Mạng Tháng Tám, Khu phố 1, Phường Bàn Cờ, Thành phố Hồ Chí Minh, 72420, Việt Nam",way,230934667,ok
+,hcmc_168_139,10.77125,106.69875,,,,Công trường Quách Thị Trang,Phường Bến Thành,Thành phố Hồ Chí Minh,"Công trường Quách Thị Trang, Khu phố 1, Phường Bến Thành, Thành phố Hồ Chí Minh, 71009, Việt Nam",way,1128344410,ok
+,hcmc_167_133,10.76875,106.68375,,,,Đường Cao Thắng,Phường Bàn Cờ,Thành phố Hồ Chí Minh,"Đường Cao Thắng, Khu phố 14, Phường Bàn Cờ, Thành phố Hồ Chí Minh, 72420, Việt Nam",way,1173917958,ok
+,hcmc_172_138,10.78125,106.69625,,,,Đường Nguyễn Thị Minh Khai,Phường Xuân Hòa,Thành phố Hồ Chí Minh,"Đường Nguyễn Thị Minh Khai, Khu phố 4, Phường Xuân Hòa, Thành phố Hồ Chí Minh, 72421, Việt Nam",way,326849845,ok
+,hcmc_193_166,10.83375,106.76625,,,,Hẻm 26 Đỗ Xuân Hợp,Phường Phước Long,Thành phố Hồ Chí Minh,"Hẻm 26 Đỗ Xuân Hợp, Khu phố 4, Phường Phước Long, Thành phố Hồ Chí Minh, 71321, Việt Nam",way,708789473,ok
+,hcmc_188_112,10.82125,106.63125,,,,Hẻm 8 Nguyễn Phúc Chu,Phường Tân Sơn,Thành phố Hồ Chí Minh,"Hẻm 8 Nguyễn Phúc Chu, Phường Tân Sơn, Thành phố Hồ Chí Minh, 72126, Việt Nam",way,714692950,ok
+,hcmc_168_137,10.77125,106.69375,,,,Đường Phạm Hồng Thái,Phường Bến Thành,Thành phố Hồ Chí Minh,"Đường Phạm Hồng Thái, Khu phố 3, Phường Bến Thành, Thành phố Hồ Chí Minh, 71009, Việt Nam",way,466130926,ok
+,hcmc_194_166,10.83625,106.76625,,,,Dự án đường Vành đai 2,Phường Thủ Đức,Thành phố Hồ Chí Minh,"Dự án đường Vành đai 2, Khu phố 40, Phường Thủ Đức, Thành phố Hồ Chí Minh, 71319, Việt Nam",way,876286736,ok
+,hcmc_184_144,10.81125,106.71125,,,,Nguyễn Xí,Phường Bình Thạnh,Thành phố Hồ Chí Minh,"Nguyễn Xí, Khu phố 39, Phường Bình Thạnh, Thành phố Hồ Chí Minh, 72326, Việt Nam",way,233468796,ok
+,hcmc_168_140,10.77125,106.70125,,,,Đường Hàm Nghi,Phường Sài Gòn,Thành phố Hồ Chí Minh,"Đường Hàm Nghi, Khu phố 7, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam",way,1018203945,ok
+,hcmc_196_158,10.84125,106.74625,,,,Kha Vạn Cân,Phường Thủ Đức,Thành phố Hồ Chí Minh,"Kha Vạn Cân, Khu phố 34, Phường Thủ Đức, Thành phố Hồ Chí Minh, 71319, Việt Nam",way,606521503,ok
+,hcmc_187_111,10.81875,106.62875,,,,Đường Tây Thạnh,Phường Tây Thạnh,Thành phố Hồ Chí Minh,"Đường Tây Thạnh, Khu phố 9, Phường Tây Thạnh, Thành phố Hồ Chí Minh, 72009, Việt Nam",way,267371262,ok
+,hcmc_206_175,10.86625,106.78875,,,,Hẻm 984 Đỗ Mười,Phường Linh Xuân,Thành phố Hồ Chí Minh,"Hẻm 984 Đỗ Mười, Khu phố 10, Phường Linh Xuân, Thành phố Hồ Chí Minh, 71309, Việt Nam",way,306734099,ok
+,hcmc_199_169,10.84875,106.77375,,,,Cầu vượt Ngã tư Thủ Đức,Phường Tăng Nhơn Phú,Thành phố Hồ Chí Minh,"Cầu vượt Ngã tư Thủ Đức, Khu phố 48, Phường Tăng Nhơn Phú, Thành phố Hồ Chí Minh, 71320, Việt Nam",way,218227252,ok
+,hcmc_172_137,10.78125,106.69375,,,,Đường Nam Kỳ Khởi Nghĩa,Phường Xuân Hòa,Thành phố Hồ Chí Minh,"Đường Nam Kỳ Khởi Nghĩa, Khu phố 4, Phường Xuân Hòa, Thành phố Hồ Chí Minh, 72421, Việt Nam",way,608262688,ok
+,hcmc_203_175,10.85875,106.78875,,,,Xa lộ Hà Nội,Phường Linh Xuân,Thành phố Hồ Chí Minh,"Xa lộ Hà Nội, Khu phố 11, Phường Linh Xuân, Thành phố Hồ Chí Minh, 71309, Việt Nam",way,1087001353,ok
+,hcmc_167_134,10.76875,106.68625,,,,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành,Thành phố Hồ Chí Minh,"Hẻm 162 Bùi Thị Xuân, Khu phố 7, Phường Bến Thành, Thành phố Hồ Chí Minh, 71009, Việt Nam",way,35112887,ok
+,hcmc_181_114,10.80375,106.63625,,,,Tân Kỳ Tân Quý,Phường Tân Bình,Thành phố Hồ Chí Minh,"Tân Kỳ Tân Quý, Khu phố 1, Phường Tân Bình, Thành phố Hồ Chí Minh, 72123, Việt Nam",way,1414200617,ok
+,hcmc_177_115,10.79375,106.63875,,,,Đường Âu Cơ,Phường Tân Phú,Thành phố Hồ Chí Minh,"Đường Âu Cơ, Khu phố 1, Phường Tân Phú, Thành phố Hồ Chí Minh, 72017, Việt Nam",way,1267462151,ok
+,hcmc_171_132,10.77875,106.68125,,,,Hẻm 252 Lý Chính Thắng,Phường Nhiêu Lộc,Thành phố Hồ Chí Minh,"Hẻm 252 Lý Chính Thắng, Khu phố 3, Phường Nhiêu Lộc, Thành phố Hồ Chí Minh, 72422, Việt Nam",way,1131180159,ok
+,hcmc_163_139,10.75875,106.69875,,,,Đường Số 48,Phường Vĩnh Hội,Thành phố Hồ Chí Minh,"Đường Số 48, Phường Vĩnh Hội, Thành phố Hồ Chí Minh, 72821, Việt Nam",way,84721821,ok
+,hcmc_174_116,10.78625,106.64125,,,,Đường Âu Cơ,Phường Tân Phú,Thành phố Hồ Chí Minh,"Đường Âu Cơ, Khu phố 5, Phường Tân Phú, Thành phố Hồ Chí Minh, 72017, Việt Nam",way,1225835610,ok
+,hcmc_190_164,10.82625,106.76125,,,,Tây Hòa,Phường Phước Long,Thành phố Hồ Chí Minh,"Tây Hòa, Khu phố 29, Phường Phước Long, Thành phố Hồ Chí Minh, 71321, Việt Nam",way,723890361,ok
+,hcmc_207_170,10.86875,106.77625,,,,,Phường Linh Xuân,Thành phố Hồ Chí Minh,"Khu phố 8, Phường Linh Xuân, Thành phố Hồ Chí Minh, 71309, Việt Nam",way,291964025,ok
+,hcmc_171_137,10.77875,106.69375,,,,Đường Lê Quý Đôn,Phường Xuân Hòa,Thành phố Hồ Chí Minh,"Đường Lê Quý Đôn, Khu phố 3, Phường Xuân Hòa, Thành phố Hồ Chí Minh, 72421, Việt Nam",way,35112971,ok
+,hcmc_196_157,10.84125,106.74375,,,,Phạm Văn Đồng,Phường Hiệp Bình,Thành phố Hồ Chí Minh,"Phạm Văn Đồng, Khu phố 44, Phường Hiệp Bình, Thành phố Hồ Chí Minh, 71318, Việt Nam",way,606521510,ok
+,hcmc_173_139,10.78375,106.69875,,,,Đường Phùng Khắc Khoan,Phường Sài Gòn,Thành phố Hồ Chí Minh,"Đường Phùng Khắc Khoan, Khu phố 10, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam",way,1162411175,ok
+,hcmc_168_123,10.77125,106.65875,,,,Tô Hiến Thành,Phường Diên Hồng,Thành phố Hồ Chí Minh,"Tô Hiến Thành, Khu phố 12, Phường Diên Hồng, Thành phố Hồ Chí Minh, 72521, Việt Nam",way,32587814,ok
+,hcmc_157_108,10.74375,106.62125,,,,Đường Kinh Dương Vương,Phường An Lạc,Thành phố Hồ Chí Minh,"Đường Kinh Dương Vương, Khu phố 19, Phường An Lạc, Thành phố Hồ Chí Minh, 71906, Việt Nam",way,612501703,ok
+,hcmc_189_111,10.82375,106.62875,,,,Trường Chinh,Phường Tây Thạnh,Thành phố Hồ Chí Minh,"Trường Chinh, Khu phố 8, Phường Tây Thạnh, Thành phố Hồ Chí Minh, 72009, Việt Nam",way,1267694048,ok
+,hcmc_169_140,10.77375,106.70125,,,,Đường Pasteur,Phường Sài Gòn,Thành phố Hồ Chí Minh,"Đường Pasteur, Khu phố 5, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam",way,1232849513,ok
+,hcmc_176_159,10.79125,106.74875,,,,Lương Định Của,Phường Bình Trưng,Thành phố Hồ Chí Minh,"Lương Định Của, Khu phố 11, Phường Bình Trưng, Thành phố Hồ Chí Minh, 71322, Việt Nam",way,1165555919,ok
+,hcmc_171_139,10.77875,106.69875,,,,Hẻm 178 Pasteur,Phường Sài Gòn,Thành phố Hồ Chí Minh,"Hẻm 178 Pasteur, Khu phố 3, Phường Sài Gòn, Thành phố Hồ Chí Minh, 71016, Việt Nam",way,801950672,ok
+,hcmc_169_119,10.77375,106.64875,,,,Đường Âu Cơ,Phường Tân Hòa,Thành phố Hồ Chí Minh,"Đường Âu Cơ, Khu phố 22, Phường Tân Hòa, Thành phố Hồ Chí Minh, 72623, Việt Nam",way,705727321,ok
+,hcmc_169_131,10.77375,106.67875,,,,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài,Thành phố Hồ Chí Minh,"Hẻm 462/20/3 Điện Biên Phủ, Khu phố 32, Phường Vườn Lài, Thành phố Hồ Chí Minh, 72522, Việt Nam",way,518720128,ok

@@ -3,9 +3,9 @@
 ## Slide 1: Short-Term Traffic Congestion Estimation & Forecasting in HCMC
 *Using Bus GPS Trajectories · CO5135 Big Data Mini-project (HCMUT)*
 
-- Giảng viên hướng dẫn: PGS.TS. Thoại Nam
+- Giảng viên hướng dẫn: [GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]
 - Nhóm thực hiện: [PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]
-- Kiến trúc Lambda trên dữ liệu thật: Spark Batch + Kafka + Spark Streaming + PostgreSQL + MapLibre
+- Ngôn ngữ: [NGÔN NGỮ] · Kiến trúc Lambda: Spark Batch + Kafka + Spark Streaming + PostgreSQL + MapLibre
 
 > Nguồn: CO5135 Final Project
 
@@ -14,10 +14,10 @@
 ## Slide 2: 1. Problem & Goal
 *Khai thác đội xe buýt làm cảm biến giao thông di động (Bus-as-Probe) cho MCPT*
 
-- Bài toán: Cảm biến giao thông cố định thưa thớt; xe buýt gửi GPS liên tục (~10s/ping) phủ khắp trục chính TP.HCM.
+- Bối cảnh: Đội xe buýt TP.HCM gửi tín hiệu GPS liên tục (~10s/ping), đóng vai trò cảm biến di động cho MCPT.
 - RQ1 (Estimation): Ùn tắc biến thiên thế nào theo giờ, nhóm ngày và không gian lưới ô?
 - RQ3 (Hotspots): Ô lưới nào gây tổn thất bus-hours delay lớn nhất và mức ổn định theo tuần?
-- RQ4 (Events): Tác động phân luồng & cấm đường lễ 30/04 lên vùng lõi và vành đai 1 km?
+- RQ4 (Events): Ước lượng tác động (DiD) kèm placebo của phân luồng & cấm đường lễ 30/04?
 - RQ2 (Forecasting): GBT +15/+30 phút vượt trội baseline ra sao (toàn cục & khởi phát kẹt)?
 
 > Nguồn: PLAN.md — Scope & Research Questions
@@ -41,25 +41,25 @@
 *Tách biệt lớp lô có trạng thái và lớp tốc độ độ trễ thấp*
 
 - Batch Layer (PySpark 3.5.3, JDK 17): staging → pings (R1/R2) → segments (dwell/layover) → cell_slot (275m, 15m) → baselines (v_ff, hist) → RQ1–RQ4 & GBT.
-- Speed Layer (Kafka 4.4.0 KRaft + Spark Structured Streaming): replay pings → cùng common/cleaning.py → cửa sổ trượt 15m (slide 5m, watermark 10m) → join v_ff → PostgreSQL.
+- Speed Layer (Kafka 4.4.0 KRaft + Spark Structured Streaming): replay pings → common/cleaning.py → cửa sổ trượt 15m (slide 5m, watermark 5m) → join v_ff → PostgreSQL.
 - Serving Layer (FastAPI + React/MapLibre): Live đọc PostgreSQL (lọc ô ≤ 15 phút, tốc độ trọng số ping), cấu hình từ /api/meta/{thresholds,grid}, Insights 100% từ results/.
-- Provenance: mọi file results/*.json có _meta (git_sha, config_hash, runtime_s); kiểm định bằng audit_results.py (19/19 PASS).
+- Provenance: mọi file results/*.json có _meta (git_sha, config_hash, runtime_s); audit_results.py (19/19 PASS).
 
 > Nguồn: config/project.yaml & scripts/audit_results.py
 
 ---
 
 ## Slide 5: 4. Data Challenges & ETL Cleaning
-*Xử lý các lỗi dữ liệu thực tế trước khi ước lượng (S2.1)*
+*Xử lý các lỗi dữ liệu thực tế trước khi ước lượng (S2.1 & S3.4)*
 
-- Hoán đổi tọa độ: sửa 0 bản ghi (x=lng, y=lat).
-- Trùng lặp shard & luồng phụ (aux stream): khử trùng toàn cục + quy tắc R1/R2 loại ping lặp vị trí cũ.
+- Trùng lặp chính xác (vehicle, datetime): 4,683,352 bản ghi (1,712,559 cùng shard + 2,970,793 khác shard).
+- Luồng phụ cùng shard (aux stream): bản sao lệch cả hai chiều (26/03: sớm tốt hơn 67.46%, muộn tốt hơn 32.54%) → R1 bỏ cả hai bản sao đang chạy trong 30s.
 - Outage toàn mạng: gắn cờ theo slot 15 phút kèm đệm biên ±1 slot; loại xe-ngày > 50% ngoài bbox.
-- Tách dwell (dừng trạm) & layover (đứng lâu tại bến); lọc độ tin cậy slot ≥ 150 m tránh thiên lệch tốc độ chậm.
+- Tách dwell & layover (92.21% layover nằm trong Top-50 ô bến); lọc độ tin cậy slot ≥ 150 m tránh thiên lệch tốc độ chậm.
 
 ![4. Data Challenges & ETL Cleaning](assets/fig_01_etl_funnel.png)
 
-> Nguồn: results/02_etl_funnel.json (runtime 610.0s)
+> Nguồn: results/01_data_profile.json, 02_etl_funnel.json (runtime 610.0s), 03_method_evidence.json
 
 ---
 
@@ -67,23 +67,23 @@
 *Biến thiên tốc độ v_sm và chỉ số r theo giờ & nhóm ngày (phi-terminal, ≥ 150 m)*
 
 - Ngày thường (07–18h): v_sm = 18.20 km/h · Kẹt r<0.6: 22.46% slots (20.33% bus-km).
-- Cuối tuần: 19.45 km/h (16.59% kẹt) · Ngày lễ: 21.11 km/h (10.34% kẹt).
-- Đã loại 101 ô bến bãi (is_terminal_cell, dwell+layover > 0.5) để tránh sai lệch v_ff.
-- Gợi ý MCPT: tách biểu đồ chạy xe theo nhóm ngày; ưu tiên điều phối cao điểm chiều kéo dài.
+- Cao điểm sáng 07h = 18.01 km/h vs cao điểm chiều 17h = 16.15 km/h; cuối tuần = 19.45 km/h, lễ = 21.11 km/h.
+- Loại ô terminal; lưu ý hạng 1 & 3 Top-20 dùng v_ff fallback (Jaccard vs primary-ff = 0.8182).
+- Gợi ý MCPT: tách biểu đồ chạy xe theo nhóm ngày; ưu tiên hành động trên ô primary-ff và kiểm tra thực địa ô fallback.
 
 ![5. RQ1 — Traffic Congestion Estimation](assets/fig_02_rq1_hourly_r_speed.png)
 
-> Nguồn: results/rq1/time_of_day_profile.json
+> Nguồn: results/rq1/time_of_day_profile.json & sensitivity_threshold.json
 
 ---
 
 ## Slide 7: 6. RQ3 — Bus Delay Hotspots
-*Độ trễ ở đơn vị lượt xe buýt & phân bố không gian Top-20 điểm nóng*
+*Độ trễ ở đơn vị lượt xe buýt, ổn định theo tuần & độ nhạy chế độ phân luồng*
 
-- Phạm vi điển hình (53 ngày, 13,309,209 lượt): delay kẹp theo lượt = 52,664.94 bus-h (31.36% giờ vận hành).
-- So sánh 3 cách: không kẹp 47,218.1 · kẹp lượt 52,664.9 · kẹp segment 57,231.0 (+8.67%).
-- Ổn định theo tuần: Spearman(total_delay) = 0.9526; Jaccard Top-20 = 0.4919.
-- Gợi ý MCPT: ưu tiên xử lý nút giao vừa có n_passes cao vừa có delay/lượt lớn.
+- Phạm vi điển hình (53 ngày, 13,309,209 lượt): delay kẹp theo lượt = 52,664.94 bus-h (31.36% giờ vận hành; kẹp segment thổi phồng +8.67%).
+- Ổn định theo tuần: bằng chứng chính là Spearman(delay/lượt) = 0.9245 (Spearman n_passes = 0.9596 là mốc lưu lượng); Jaccard Top-20 = 0.4364–0.4919.
+- Độ nhạy chế độ phân luồng 18–30/04: 8/20 hotspot ở polygon/vành đai; loại chế độ làm delay -3.34% (tỷ lệ -0.31 pp), Jaccard = 0.7391 / 0.9048.
+- Gợi ý MCPT: ưu tiên nút giao vừa có n_passes cao vừa có delay/lượt lớn và bền vững qua các tuần.
 
 ![6. RQ3 — Bus Delay Hotspots](assets/fig_03_rq3_hotspot_map.png)
 
@@ -92,12 +92,12 @@
 ---
 
 ## Slide 8: 7. RQ4 — 30/04 Parade & Diversion Impact
-*Tự phát hiện chế độ phân luồng 13 ngày & DiD lan tỏa vành đai 1 km*
+*Ước lượng tác động (DiD) kèm placebo · Chế độ phân luồng 13 ngày*
 
 - Chế độ phân luồng: 2025-04-18 → 2025-04-30 (13 ngày); tỷ trọng bus-km polygon tụt từ 4.30% xuống 0.90–1.94%.
-- DiD tổng vành đai 1 km vs rest: 18/04 = -6.55 km/h; 27/04 = -4.65 km/h (a + b = tổng).
-- Placebo cùng thứ sạch: cả 4 sự kiện xếp hạng cực trị nhất (1/6 hoặc 1/5, p_min ≈ 0.1667; 18/04 & 25/04 dùng chung pool).
-- Gợi ý MCPT: nút thắt dồn sang vành đai 1 km → bố trí quay đầu/trung chuyển sớm trước ranh cấm.
+- Điều chắc chắn nhất là TỐC ĐỘ vành đai 1 km giảm (DiD): 18/04 = -6.55, 25/04 = -5.29, 27/04 = -4.65, 30/04 = -6.30 km/h (a+b=tổng).
+- Số lượt tại vành đai đổi dấu giữa các sự kiện (+14.85% / -11.41% / +19.13% / +6.55%); placebo hạng cực trị 1/6 hoặc 1/5 (p_min ≈ 0.1667).
+- Gợi ý MCPT: bố trí quay đầu/trung chuyển sớm trước vành đai 1 km khi phong tỏa trung tâm.
 
 ![7. RQ4 — 30/04 Parade & Diversion Impact](assets/fig_04_rq4_diversion_regime.png)
 
@@ -149,10 +149,10 @@
 ## Slide 12: 11. Limitations & Honest Findings
 *Các giới hạn cần lưu ý khi diễn giải kết quả*
 
-- Không có ground truth độc lập (vòng từ/Google Traffic); chỉ có 528 xe buýt trong 53 ngày lịch (51 ngày đủ).
-- Độ thưa không gian: (i') 15 phút = 74.64%; trên ảnh live ~70% ô mới chỉ có 1 xe (confidence = low).
-- Giả định free-flow (P85 05–06h, ô fallback, loại 101 ô terminal); tên phường OSM hiện tại (sau sáp nhập).
-- RQ4: 1 ngày treatment/giai đoạn, 22/04 bị outage, placebo p_min = 1/6 (18/04 & 25/04 không độc lập).
+- Không có ground truth độc lập; phạm vi 528 xe buýt trong 53 ngày lịch (51 ngày đủ).
+- Độ thưa: (i') 15 phút = 74.64%; trên trạng thái live phần lớn ô hoạt động chỉ có 1 xe (confidence = low).
+- Giả định v_ff (P85 05–06h, ô fallback hạng 1 & 3 RQ1, loại 101 ô terminal); tên phường OSM sau sáp nhập.
+- RQ3 ổn định chính theo delay/lượt (Spearman 0.9245) nhưng Jaccard Top-20 chỉ 0.4364–0.4919. RQ4: 1 ngày treatment/giai đoạn, placebo p_min = 1/6.
 - RQ2: GBT chỉ hơn Historical 7.93% và thua ở onset. Stream báo kẹt quá tay (giả thuyết layover CHƯA KIỂM).
 
 > Nguồn: PLAN.md — Phase 9 Limitations Checklist
@@ -163,9 +163,9 @@
 *Tổng kết đóng góp & hướng phát triển*
 
 - Hoàn chỉnh nền tảng Lambda Big Data tái lập 100% trên dữ liệu GPS xe buýt TP.HCM (22/22 tests, 19/19 audit PASS).
-- Cung cấp bức tranh định lượng minh bạch cho MCPT trên cả 4 RQ (ước lượng, dự báo, điểm nóng trễ, tác động sự kiện).
+- Cung cấp bức tranh định lượng minh bạch cho MCPT trên cả 4 RQ (ước lượng, dự báo, điểm nóng trễ, ước lượng tác động DiD).
 - Hướng phát triển: (1) HMM map-matching theo hướng lưu thông; (2) thêm đặc trưng thời tiết/sự kiện để cải thiện onset RQ2; (3) tích hợp chấm điểm GBT & lọc layover có trạng thái trong Speed Layer.
-- Cảm ơn PGS.TS. Thoại Nam đã hướng dẫn! [Q&A]
+- Cảm ơn giảng viên hướng dẫn và hội đồng! [Q&A]
 
 > Nguồn: CO5135 Final Project — HCMUT
 
