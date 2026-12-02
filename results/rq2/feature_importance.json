@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/09_rq2_forecast.py",
-    "git_sha": "f6a8ff1",
-    "generated_at": "2026-12-02T16:05:10+07:00",
+    "git_sha": "82ab37a",
+    "generated_at": "2026-12-03T00:17:03+07:00",
     "input": "data/lake/features",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "GBTRegressor trained on train+val (LODO hist on train)",
     "rows_in": 3871019,
-    "runtime_s": 37.13,
-    "config_hash": "0cbf5948ed8c"
+    "runtime_s": 677.89,
+    "config_hash": "62a0aebfbde6"
   },
   "data": {
     "omitted_features_note": "is_event omitted from FEATURE_COLS because train+val (2025-03-20..2025-04-17) has 0 parade events.",
