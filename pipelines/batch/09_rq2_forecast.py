@@ -1,28 +1,16 @@
 """
-S6.3 — RQ2 Short-Term Congestion Forecasting (+15m & +30m) (`pipelines/batch/09_rq2_forecast.py`).
+S6.3b — RQ2 Short-Term Congestion Forecasting (+15m & +30m) (`pipelines/batch/09_rq2_forecast.py`).
 
-Models (per PLAN.md S6.3):
-  1. Historical (train-only profile `hist_r_t`)
-  2. Persistence (`r_t`)
-  3. LinearRegression (tuned on val, refit on train+val)
-  4. GBTRegressor (tuned on val, refit on train+val)
-
-Evaluation on chronological TEST (`2025-04-18..2025-05-10`):
-  - MAE / RMSE on `r` and in `km/h` (`|pred - target| * v_ff_kmh`)
-  - Precision / Recall / F1 for `congested = r < 0.6`
-  - Stratified by: `test_normal`, `test_event`, `test_holiday`, `test_event_and_holiday`
-  - Stratified by confidence (`n_buses_t >= 3`, `== 2`, `<= 1`)
-  - Onset analysis (`r_t >= 0.6` -> `target_r < 0.6`)
-  - REVIEW #4 mandatory breakdown: `polygon` / `ring_1km` / `rest` x `in_diversion_regime` vs `out_of_regime`
-
-Sanity gate:
-  - GBT MAE improvement over Persistence at +15 min must be <= 40% (else suspect leakage & FAIL).
-
-Outputs:
-  - `results/rq2/metrics.json`
-  - `results/rq2/feature_importance.json`
-  - `results/rq2/predictions_sample.parquet`
-  - `data/models/rq2_{lr,gbt}_{h1,h2}/`
+Updates per REVIEW #5:
+  - Horizon-specific features (`feature_cols_for_horizon`): includes target-slot `hist_r_h1`/`hist_r_h2`
+    (LODO on train) and drops zero-signal `is_event`.
+  - Baseline `historical` uses target-slot `hist_r_h{1,2}` (with `historical_slot_t_ref` retained for reference).
+  - Tunes classification threshold `tau` on VAL to maximize F1 for EVERY model; reports BOTH `tau=0.6`
+    and `tau_val_opt`, plus congested `base_rate_pct`.
+  - Onset true-only slice reports ONLY `n`, `mae_r`, `mae_kmh`, `recall` (no trivial precision).
+  - Expanded GBT tuning grid: `(4, 30), (6, 40), (6, 80), (8, 60)`.
+  - Zone x Diversion Regime splits `in_regime_parade` vs `in_regime_non_parade` vs `out_of_regime_05_10_may`
+    (excluding holiday 01-04/05 from out-of-regime baseline).
 """
 from __future__ import annotations
 
@@ -41,55 +29,109 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from pipelines.common.config import load_config
-from pipelines.common.forecast_schema import FEATURE_COLS
+from pipelines.common.forecast_schema import feature_cols_for_horizon
 from pipelines.common.results import _git_sha, write_result
 
+TAU_GRID = [0.50, 0.55, 0.58, 0.60, 0.62, 0.64, 0.66, 0.68, 0.70, 0.72, 0.75]
 
-def _eval_slice(df: DataFrame, target_col: str, pred_col: str, cong_th: float) -> Dict[str, Any]:
+
+def _tune_tau_on_val(df: DataFrame, target_col: str, pred_col: str, cong_th: float) -> float:
+    """Finds tau in TAU_GRID maximizing F1 on val in a single Spark agg pass."""
+    y_true = F.col(target_col) < F.lit(cong_th)
+    exprs = []
+    for idx, tau in enumerate(TAU_GRID):
+        yp = F.col(pred_col) < F.lit(tau)
+        exprs.append(F.sum(F.when(y_true & yp, 1).otherwise(0)).alias(f"tp_{idx}"))
+        exprs.append(F.sum(F.when((~y_true) & yp, 1).otherwise(0)).alias(f"fp_{idx}"))
+        exprs.append(F.sum(F.when(y_true & (~yp), 1).otherwise(0)).alias(f"fn_{idx}"))
+    row = df.agg(*exprs).collect()[0]
+    best_tau, best_f1 = cong_th, -1.0
+    for idx, tau in enumerate(TAU_GRID):
+        tp, fp, fn = int(row[f"tp_{idx}"]), int(row[f"fp_{idx}"]), int(row[f"fn_{idx}"])
+        p = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        r = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        f1 = (2.0 * p * r / (p + r)) if (p + r) > 0 else 0.0
+        if f1 > best_f1:
+            best_f1, best_tau = f1, tau
+    return best_tau
+
+
+def _eval_slice(
+    df: DataFrame,
+    target_col: str,
+    pred_col: str,
+    cong_th: float,
+    tau_opt: float,
+    onset_true_only: bool = False,
+) -> Dict[str, Any]:
     err = F.col(pred_col) - F.col(target_col)
     err_kmh = err * F.col("v_ff_kmh")
     y_true = F.col(target_col) < F.lit(cong_th)
-    y_pred = F.col(pred_col) < F.lit(cong_th)
+    yp_06 = F.col(pred_col) < F.lit(cong_th)
+    yp_opt = F.col(pred_col) < F.lit(tau_opt)
 
     row = df.agg(
         F.count("*").alias("n"),
+        F.sum(F.when(y_true, 1).otherwise(0)).alias("n_pos"),
         F.avg(F.abs(err)).alias("mae_r"),
         F.sqrt(F.avg(err * err)).alias("rmse_r"),
         F.avg(F.abs(err_kmh)).alias("mae_kmh"),
         F.sqrt(F.avg(err_kmh * err_kmh)).alias("rmse_kmh"),
-        F.sum(F.when(y_true & y_pred, 1).otherwise(0)).alias("tp"),
-        F.sum(F.when((~y_true) & y_pred, 1).otherwise(0)).alias("fp"),
-        F.sum(F.when(y_true & (~y_pred), 1).otherwise(0)).alias("fn"),
+        F.sum(F.when(y_true & yp_06, 1).otherwise(0)).alias("tp_06"),
+        F.sum(F.when((~y_true) & yp_06, 1).otherwise(0)).alias("fp_06"),
+        F.sum(F.when(y_true & (~yp_06), 1).otherwise(0)).alias("fn_06"),
+        F.sum(F.when(y_true & yp_opt, 1).otherwise(0)).alias("tp_opt"),
+        F.sum(F.when((~y_true) & yp_opt, 1).otherwise(0)).alias("fp_opt"),
+        F.sum(F.when(y_true & (~yp_opt), 1).otherwise(0)).alias("fn_opt"),
     ).collect()[0]
 
     n = int(row["n"])
     if n == 0:
-        return {"n": 0, "mae_r": None, "rmse_r": None, "mae_kmh": None, "rmse_kmh": None, "precision": None, "recall": None, "f1": None}
-    tp, fp, fn = int(row["tp"]), int(row["fp"]), int(row["fn"])
-    prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-    rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-    f1 = (2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0 else 0.0
-    return {
+        return {"n": 0, "mae_r": None, "rmse_r": None, "mae_kmh": None, "rmse_kmh": None}
+
+    n_pos = int(row["n_pos"])
+    out: Dict[str, Any] = {
         "n": n,
+        "base_rate_congested_pct": round(100.0 * n_pos / n, 2),
         "mae_r": round(float(row["mae_r"]), 4),
         "rmse_r": round(float(row["rmse_r"]), 4),
         "mae_kmh": round(float(row["mae_kmh"]), 4),
         "rmse_kmh": round(float(row["rmse_kmh"]), 4),
-        "precision": round(prec, 4),
-        "recall": round(rec, 4),
-        "f1": round(f1, 4),
-        "tp": tp,
-        "fp": fp,
-        "fn": fn,
     }
 
+    def _cls(tp: int, fp: int, fn: int) -> Dict[str, Any]:
+        p = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+        r = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+        f1 = (2.0 * p * r / (p + r)) if (p + r) > 0 else 0.0
+        return {"precision": round(p, 4), "recall": round(r, 4), "f1": round(f1, 4)}
 
-def _eval_all_models_on_slice(df: DataFrame, target_col: str, cong_th: float) -> Dict[str, Any]:
+    tp06, fp06, fn06 = int(row["tp_06"]), int(row["fp_06"]), int(row["fn_06"])
+    tpo, fpo, fno = int(row["tp_opt"]), int(row["fp_opt"]), int(row["fn_opt"])
+    if onset_true_only:
+        # On true-onset-only slice, precision is trivially 1.0 -> report recall and MAE only
+        out["recall_tau_0_6"] = round(tp06 / n, 4)
+        out["tau_opt"] = tau_opt
+        out["recall_tau_opt"] = round(tpo / n, 4)
+    else:
+        out["cls_tau_0_6"] = _cls(tp06, fp06, fn06)
+        out["tau_opt"] = tau_opt
+        out["cls_tau_opt"] = _cls(tpo, fpo, fno)
+    return out
+
+
+def _eval_all_models(
+    df: DataFrame,
+    target_col: str,
+    cong_th: float,
+    taus: Dict[str, float],
+    onset_true_only: bool = False,
+) -> Dict[str, Any]:
     return {
-        "historical": _eval_slice(df, target_col, "pred_hist", cong_th),
-        "persistence": _eval_slice(df, target_col, "pred_pers", cong_th),
-        "linear_regression": _eval_slice(df, target_col, "pred_lr", cong_th),
-        "gbt": _eval_slice(df, target_col, "pred_gbt", cong_th),
+        "historical": _eval_slice(df, target_col, "pred_hist", cong_th, taus["historical"], onset_true_only),
+        "historical_slot_t_ref": _eval_slice(df, target_col, "pred_hist_t", cong_th, taus["historical_slot_t_ref"], onset_true_only),
+        "persistence": _eval_slice(df, target_col, "pred_pers", cong_th, taus["persistence"], onset_true_only),
+        "linear_regression": _eval_slice(df, target_col, "pred_lr", cong_th, taus["linear_regression"], onset_true_only),
+        "gbt": _eval_slice(df, target_col, "pred_gbt", cong_th, taus["gbt"], onset_true_only),
     }
 
 
@@ -111,7 +153,7 @@ def main() -> None:
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
     spark = (
-        SparkSession.builder.appName("CO5135-S6.3-RQ2-Forecast")
+        SparkSession.builder.appName("CO5135-S6.3b-RQ2-Forecast")
         .master(cfg["spark"]["master"])
         .config("spark.driver.memory", cfg["spark"]["driver_memory"])
         .config("spark.sql.shuffle.partitions", "32")
@@ -121,166 +163,183 @@ def main() -> None:
     )
     spark.sparkContext.setLogLevel("ERROR")
 
-    print(f"[S6.3] Loading feature table from {feat_dir}...")
-    df_all = spark.read.parquet(str(feat_dir))
+    print(f"[S6.3b] Loading feature table from {feat_dir}...")
+    df_all = spark.read.parquet(str(feat_dir)).cache()
     rows_in = int(df_all.count())
 
-    assembler = VectorAssembler(inputCols=FEATURE_COLS, outputCol="features", handleInvalid="skip")
-    df_vec = assembler.transform(df_all).cache()
-
     horizons_cfg = [
-        ("h1_15m", "target_r_h1", "target_valid_h1"),
-        ("h2_30m", "target_r_h2", "target_valid_h2"),
+        ("h1_15m", "target_r_h1", "target_valid_h1", "hist_r_h1"),
+        ("h2_30m", "target_r_h2", "target_valid_h2", "hist_r_h2"),
     ]
 
     metrics_out: Dict[str, Any] = {}
     fi_out: Dict[str, Any] = {}
     sample_written = False
 
-    for h_tag, t_col, v_col in horizons_cfg:
-        print(f"\n[S6.3] === Horizon {h_tag} ({t_col}) ===")
-        h_df = df_vec.filter(F.col(v_col))
+    for h_tag, t_col, v_col, hist_target_col in horizons_cfg:
+        f_cols = feature_cols_for_horizon(h_tag)
+        print(f"\n[S6.3b] === Horizon {h_tag} ({t_col}, features={len(f_cols)}) ===")
+        assembler = VectorAssembler(inputCols=f_cols, outputCol="features", handleInvalid="skip")
+        h_df = assembler.transform(df_all.filter(F.col(v_col)))
+
         tr_df = h_df.filter(F.col("split") == F.lit("train")).cache()
         val_df = h_df.filter(F.col("split") == F.lit("val")).cache()
         tr_val_df = h_df.filter(F.col("split").isin(["train", "val"])).cache()
         te_df = h_df.filter(F.col("split") == F.lit("test")).cache()
-
         print(f"  Rows: train={tr_df.count():,} | val={val_df.count():,} | test={te_df.count():,}")
 
-        # 1. Tune LinearRegression on val
-        best_lr_reg, best_lr_mae = 0.01, float("inf")
+        # 1. Tune LR on val
+        best_lr_reg, best_lr_mae, best_lr_val_m = 0.01, float("inf"), None
         lr_val_grid = {}
         for reg in [0.001, 0.01, 0.1]:
-            lr_m = LinearRegression(featuresCol="features", labelCol=t_col, regParam=reg, maxIter=50).fit(tr_df)
-            v_pred = lr_m.transform(val_df).withColumnRenamed("prediction", "pred_lr")
-            v_mae = _eval_slice(v_pred, t_col, "pred_lr", cong_th)["mae_r"]
+            m = LinearRegression(featuresCol="features", labelCol=t_col, regParam=reg, maxIter=50).fit(tr_df)
+            vp = m.transform(val_df).withColumnRenamed("prediction", "pred_lr")
+            v_mae = _eval_slice(vp, t_col, "pred_lr", cong_th, cong_th)["mae_r"]
             lr_val_grid[str(reg)] = v_mae
             if v_mae < best_lr_mae:
-                best_lr_mae, best_lr_reg = v_mae, reg
+                best_lr_mae, best_lr_reg, best_lr_val_m = v_mae, reg, m
         print(f"  LR tuning (val MAE_r): {lr_val_grid} -> best regParam={best_lr_reg}")
 
-        # 2. Tune GBTRegressor on val
-        best_gbt_cfg, best_gbt_mae = (5, 40), float("inf")
+        # 2. Expanded GBT tuning grid on val: (4,30), (6,40), (6,80), (8,60)
+        best_gbt_cfg, best_gbt_mae, best_gbt_val_m = (6, 40), float("inf"), None
         gbt_val_grid = {}
-        for depth, iters in [(4, 30), (6, 40)]:
-            gbt_m = GBTRegressor(
+        for depth, iters in [(4, 30), (6, 40), (6, 80), (8, 60)]:
+            m = GBTRegressor(
                 featuresCol="features", labelCol=t_col, maxDepth=depth, maxIter=iters, stepSize=0.1, seed=42
             ).fit(tr_df)
-            v_pred = gbt_m.transform(val_df).withColumnRenamed("prediction", "pred_gbt")
-            v_mae = _eval_slice(v_pred, t_col, "pred_gbt", cong_th)["mae_r"]
+            vp = m.transform(val_df).withColumnRenamed("prediction", "pred_gbt")
+            v_mae = _eval_slice(vp, t_col, "pred_gbt", cong_th, cong_th)["mae_r"]
             gbt_val_grid[f"d{depth}_i{iters}"] = v_mae
             if v_mae < best_gbt_mae:
-                best_gbt_mae, best_gbt_cfg = v_mae, (depth, iters)
+                best_gbt_mae, best_gbt_cfg, best_gbt_val_m = v_mae, (depth, iters), m
         print(f"  GBT tuning (val MAE_r): {gbt_val_grid} -> best={best_gbt_cfg}")
 
-        # 3. Refit final LR & GBT on train + val, save models
+        # 3. Tune decision threshold tau on VAL for EVERY model (to maximize F1)
+        val_scored = (
+            best_gbt_val_m.transform(
+                best_lr_val_m.transform(val_df).withColumnRenamed("prediction", "pred_lr")
+            )
+            .withColumnRenamed("prediction", "pred_gbt")
+            .withColumn("pred_hist", F.col(hist_target_col))
+            .withColumn("pred_hist_t", F.col("hist_r_t"))
+            .withColumn("pred_pers", F.col("r_t"))
+            .cache()
+        )
+        taus = {
+            "historical": _tune_tau_on_val(val_scored, t_col, "pred_hist", cong_th),
+            "historical_slot_t_ref": _tune_tau_on_val(val_scored, t_col, "pred_hist_t", cong_th),
+            "persistence": _tune_tau_on_val(val_scored, t_col, "pred_pers", cong_th),
+            "linear_regression": _tune_tau_on_val(val_scored, t_col, "pred_lr", cong_th),
+            "gbt": _tune_tau_on_val(val_scored, t_col, "pred_gbt", cong_th),
+        }
+        val_scored.unpersist()
+        print(f"  Tuned val decision thresholds (max F1): {taus}")
+
+        # 4. Refit final LR & GBT on train + val, save models
         final_lr = LinearRegression(featuresCol="features", labelCol=t_col, regParam=best_lr_reg, maxIter=50).fit(tr_val_df)
         final_gbt = GBTRegressor(
             featuresCol="features", labelCol=t_col, maxDepth=best_gbt_cfg[0], maxIter=best_gbt_cfg[1], stepSize=0.1, seed=42
         ).fit(tr_val_df)
-
         final_lr.write().overwrite().save(str(models_dir / f"rq2_lr_{h_tag}"))
         final_gbt.write().overwrite().save(str(models_dir / f"rq2_gbt_{h_tag}"))
 
-        # Feature importance from GBT
         imps = [float(x) for x in final_gbt.featureImportances.toArray()]
-        fi_ranked = sorted(
-            [{"feature": f, "importance": round(v, 6)} for f, v in zip(FEATURE_COLS, imps)],
+        fi_out[h_tag] = sorted(
+            [{"feature": f, "importance": round(v, 6)} for f, v in zip(f_cols, imps)],
             key=lambda x: -x["importance"],
         )
-        fi_out[h_tag] = fi_ranked
 
-        # 4. Predict on TEST with all 4 models
+        # 5. Evaluate on TEST
         te_pred = (
             final_gbt.transform(
                 final_lr.transform(te_df).withColumnRenamed("prediction", "pred_lr")
             )
             .withColumnRenamed("prediction", "pred_gbt")
-            .withColumn("pred_hist", F.col("hist_r_t"))
+            .withColumn("pred_hist", F.col(hist_target_col))
+            .withColumn("pred_hist_t", F.col("hist_r_t"))
             .withColumn("pred_pers", F.col("r_t"))
             .cache()
         )
 
-        # Save sample predictions for h1_15m
         if not sample_written and h_tag == "h1_15m":
-            sample_df = (
+            (
                 te_pred.select(
                     "cell_id", "date_vn", "slot_15m", "hour_vn", "zone", "is_diversion_regime",
-                    "test_stratum", "v_ff_kmh", "r_t", "n_buses_t", "hist_r_t",
+                    "test_stratum", "v_ff_kmh", "r_t", "n_buses_t", "hist_r_t", hist_target_col,
                     F.col(t_col).alias("target_r"), "pred_hist", "pred_pers", "pred_lr", "pred_gbt",
                 )
                 .orderBy("date_vn", "slot_15m", "cell_id")
                 .limit(20000)
+                .write.mode("overwrite")
+                .parquet(str(rq2_dir / "predictions_sample.parquet"))
             )
-            sample_df.write.mode("overwrite").parquet(str(rq2_dir / "predictions_sample.parquet"))
             sample_written = True
 
-        overall = _eval_all_models_on_slice(te_pred, t_col, cong_th)
+        overall = _eval_all_models(te_pred, t_col, cong_th, taus)
 
-        # By test_stratum
-        by_stratum = {}
-        for st in ["test_normal", "test_event", "test_holiday", "test_event_and_holiday"]:
-            by_stratum[st] = _eval_all_models_on_slice(te_pred.filter(F.col("test_stratum") == F.lit(st)), t_col, cong_th)
-
-        # By confidence (n_buses_t)
-        by_conf = {
-            "high_n_buses_ge_3": _eval_all_models_on_slice(te_pred.filter(F.col("n_buses_t") >= 3), t_col, cong_th),
-            "medium_n_buses_eq_2": _eval_all_models_on_slice(te_pred.filter(F.col("n_buses_t") == 2), t_col, cong_th),
-            "low_or_missing_n_buses_le_1": _eval_all_models_on_slice(te_pred.filter(F.col("n_buses_t") <= 1), t_col, cong_th),
+        by_stratum = {
+            st: _eval_all_models(te_pred.filter(F.col("test_stratum") == F.lit(st)), t_col, cong_th, taus)
+            for st in ["test_normal", "test_event", "test_holiday", "test_event_and_holiday"]
         }
 
-        # Onset analysis:
-        # (i) candidate non-congested slots (r_t >= 0.6 and r_t_missing == 0) -> onset classification (target < 0.6)
-        # (ii) true onset slots only (r_t >= 0.6, r_t_missing == 0, target < 0.6) -> MAE_r & MAE_kmh
+        by_conf = {
+            "high_n_buses_ge_3": _eval_all_models(te_pred.filter(F.col("n_buses_t") >= 3), t_col, cong_th, taus),
+            "medium_n_buses_eq_2": _eval_all_models(te_pred.filter(F.col("n_buses_t") == 2), t_col, cong_th, taus),
+            "low_or_missing_n_buses_le_1": _eval_all_models(te_pred.filter(F.col("n_buses_t") <= 1), t_col, cong_th, taus),
+        }
+
         onset_candidates = te_pred.filter((F.col("r_t_missing") == 0) & (F.col("r_t") >= F.lit(cong_th)))
         onset_true_only = onset_candidates.filter(F.col(t_col) < F.lit(cong_th))
         onset_block = {
-            "from_non_congested_r_t_ge_0_6_classification": _eval_all_models_on_slice(onset_candidates, t_col, cong_th),
-            "true_onset_slots_only_r_t_ge_0_6_target_lt_0_6": _eval_all_models_on_slice(onset_true_only, t_col, cong_th),
+            "from_non_congested_r_t_ge_0_6_classification": _eval_all_models(onset_candidates, t_col, cong_th, taus, onset_true_only=False),
+            "true_onset_slots_only_recall_and_mae": _eval_all_models(onset_true_only, t_col, cong_th, taus, onset_true_only=True),
         }
 
-        # REVIEW #4 mandatory breakdown: zone (polygon / ring_1km / rest) x diversion_regime (in vs out)
+        # REVIEW #5 Zone x Diversion Regime:
+        #   - in_regime_parade (18, 22, 25, 27, 30/04)
+        #   - in_regime_non_parade (19-21, 23-24, 26, 28-29/04)
+        #   - out_of_regime_05_10_may (05-10/05 only; excludes holiday 01-04/05!)
         by_zone_regime = {}
         for z in ["polygon", "ring_1km", "rest"]:
-            in_reg = _eval_all_models_on_slice(
-                te_pred.filter((F.col("zone") == F.lit(z)) & (F.col("is_diversion_regime") == 1)), t_col, cong_th
-            )
-            out_reg = _eval_all_models_on_slice(
-                te_pred.filter((F.col("zone") == F.lit(z)) & (F.col("is_diversion_regime") == 0)), t_col, cong_th
-            )
+            z_df = te_pred.filter(F.col("zone") == F.lit(z))
+            in_par = _eval_all_models(z_df.filter((F.col("is_diversion_regime") == 1) & (F.col("is_event") == 1)), t_col, cong_th, taus)
+            in_non = _eval_all_models(z_df.filter((F.col("is_diversion_regime") == 1) & (F.col("is_event") == 0)), t_col, cong_th, taus)
+            out_may = _eval_all_models(z_df.filter(F.col("date_vn") >= F.lit("2025-05-05")), t_col, cong_th, taus)
             by_zone_regime[z] = {
-                "in_regime_18_30_apr": in_reg,
-                "out_of_regime_01_10_may": out_reg,
-                "delta_gbt_mae_r_in_minus_out": round(in_reg["gbt"]["mae_r"] - out_reg["gbt"]["mae_r"], 4)
-                if (in_reg["gbt"]["mae_r"] is not None and out_reg["gbt"]["mae_r"] is not None)
-                else None,
-                "delta_gbt_mae_kmh_in_minus_out": round(in_reg["gbt"]["mae_kmh"] - out_reg["gbt"]["mae_kmh"], 4)
-                if (in_reg["gbt"]["mae_kmh"] is not None and out_reg["gbt"]["mae_kmh"] is not None)
-                else None,
+                "in_regime_parade": in_par,
+                "in_regime_non_parade": in_non,
+                "out_of_regime_05_10_may": out_may,
+                "delta_gbt_mae_r_parade_minus_out": round(in_par["gbt"]["mae_r"] - out_may["gbt"]["mae_r"], 4),
+                "delta_gbt_mae_kmh_parade_minus_out": round(in_par["gbt"]["mae_kmh"] - out_may["gbt"]["mae_kmh"], 4),
+                "delta_gbt_mae_r_non_parade_minus_out": round(in_non["gbt"]["mae_r"] - out_may["gbt"]["mae_r"], 4),
+                "delta_gbt_mae_kmh_non_parade_minus_out": round(in_non["gbt"]["mae_kmh"] - out_may["gbt"]["mae_kmh"], 4),
             }
 
-        # Key deltas: GBT vs Persistence and GBT vs Historical
         gbt_mae = overall["gbt"]["mae_r"]
         pers_mae = overall["persistence"]["mae_r"]
         hist_mae = overall["historical"]["mae_r"]
-        improv_vs_pers_pct = round(100.0 * (pers_mae - gbt_mae) / pers_mae, 2) if pers_mae > 0 else None
-        improv_vs_hist_pct = round(100.0 * (hist_mae - gbt_mae) / hist_mae, 2) if hist_mae > 0 else None
+        hist_t_mae = overall["historical_slot_t_ref"]["mae_r"]
+        improv_pers = round(100.0 * (pers_mae - gbt_mae) / pers_mae, 2)
+        improv_hist = round(100.0 * (hist_mae - gbt_mae) / hist_mae, 2)
 
         print(
-            f"  TEST {h_tag}: Hist MAE={hist_mae} | Pers MAE={pers_mae} | LR MAE={overall['linear_regression']['mae_r']} | "
-            f"GBT MAE={gbt_mae} (vs Pers: {improv_vs_pers_pct:+.2f}%, F1={overall['gbt']['f1']} | "
-            f"onset recall: Pers={onset_block['from_non_congested_r_t_ge_0_6_classification']['persistence']['recall']}, "
-            f"GBT={onset_block['from_non_congested_r_t_ge_0_6_classification']['gbt']['recall']})"
+            f"  TEST {h_tag}: Hist(target)={hist_mae} (slot_t={hist_t_mae}) | Pers={pers_mae} | "
+            f"LR={overall['linear_regression']['mae_r']} | GBT={gbt_mae} "
+            f"(vs Pers: +{improv_pers}%, vs Hist(target): +{improv_hist}%) | "
+            f"F1@0.6: Pers={overall['persistence']['cls_tau_0_6']['f1']}, GBT={overall['gbt']['cls_tau_0_6']['f1']} | "
+            f"F1@opt: Hist={overall['historical']['cls_tau_opt']['f1']}, GBT={overall['gbt']['cls_tau_opt']['f1']}"
         )
 
         metrics_out[h_tag] = {
+            "feature_cols": f_cols,
             "tuning_val_mae_r": {"lr": lr_val_grid, "best_lr_reg": best_lr_reg, "gbt": gbt_val_grid, "best_gbt": list(best_gbt_cfg)},
+            "tuned_val_thresholds_max_f1": taus,
             "overall_test": overall,
             "deltas_gbt_vs_baselines_overall": {
                 "delta_mae_r_gbt_minus_persistence": round(gbt_mae - pers_mae, 4),
-                "pct_mae_improvement_over_persistence": improv_vs_pers_pct,
-                "delta_mae_r_gbt_minus_historical": round(gbt_mae - hist_mae, 4),
-                "pct_mae_improvement_over_historical": improv_vs_hist_pct,
+                "pct_mae_improvement_over_persistence": improv_pers,
+                "delta_mae_r_gbt_minus_historical_target_slot": round(gbt_mae - hist_mae, 4),
+                "pct_mae_improvement_over_historical_target_slot": improv_hist,
             },
             "by_test_stratum": by_stratum,
             "by_confidence": by_conf,
@@ -288,13 +347,10 @@ def main() -> None:
             "by_zone_and_diversion_regime": by_zone_regime,
         }
 
-        te_pred.unpersist()
-        tr_df.unpersist()
-        val_df.unpersist()
-        tr_val_df.unpersist()
-        te_df.unpersist()
+        for df_c in [te_pred, tr_df, val_df, tr_val_df, te_df]:
+            df_c.unpersist()
 
-    df_vec.unpersist()
+    df_all.unpersist()
     spark.stop()
     total_runtime_s = round(time.time() - t0, 2)
 
@@ -303,11 +359,14 @@ def main() -> None:
 
     write_result(
         "feature_importance.json",
-        {"feature_cols": FEATURE_COLS, "gbt_feature_importance": fi_out},
+        {
+            "omitted_features_note": "is_event omitted from FEATURE_COLS because train+val (2025-03-20..2025-04-17) has 0 parade events.",
+            "gbt_feature_importance": fi_out,
+        },
         script="pipelines/batch/09_rq2_forecast.py",
         input_ref=cfg["paths"]["lake_features"],
         date_range=[splits["train_start"], splits["test_end"]],
-        filters="GBTRegressor trained on train+val",
+        filters="GBTRegressor trained on train+val (LODO hist on train)",
         rows_in=rows_in,
         runtime_s=total_runtime_s,
         subdir="rq2",
@@ -327,13 +386,13 @@ def main() -> None:
         script="pipelines/batch/09_rq2_forecast.py",
         input_ref=cfg["paths"]["lake_features"],
         date_range=[splits["train_start"], splits["test_end"]],
-        filters="chronological split train/val/test; models refit on train+val, evaluated on test",
+        filters="chronological split train/val/test; LODO hist on train; target-slot Historical baseline; tau tuned on val",
         rows_in=rows_in,
         runtime_s=total_runtime_s,
         subdir="rq2",
         git_sha=run_git_sha,
     )
-    print(f"\n[S6.3] DONE in {total_runtime_s}s | sanity_gate_pass={sanity_gate_pass} (h1_improv={h1_improv}%)")
+    print(f"\n[S6.3b] DONE in {total_runtime_s}s | sanity_gate_pass={sanity_gate_pass} (h1_improv={h1_improv}%)")
 
 
 if __name__ == "__main__":
