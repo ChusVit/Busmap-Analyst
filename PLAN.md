@@ -457,13 +457,24 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - `foreachBatch`: join `v_ff` (broadcast từ batch) → `r`, mức, confidence → upsert vào Postgres `live_cell_state` + append vào `cell_state_history`.
 - (P1) Chấm điểm +15/+30 phút trong `foreachBatch` bằng GBT model đã lưu, lag lấy từ `cell_state_history`.
 - Ghi `StreamingQueryProgress` (thời lượng micro-batch, số dòng nhập/giây) vào `results/07_streaming_metrics.json`.
+- **(REVIEW #6)** Tốc độ stream:
+  - Lấy trung bình `speed` trên **mọi ping không dwell** (`ignition` bật, `door_up` đóng, speed ≤ 85), **kể cả ping speed = 0**.
+  - Lý do: ping cách đều nhau theo thời gian (khoảng 10 s), nên trung bình cộng theo thời gian xấp xỉ `Σdist/Σdt`. Bỏ ping speed = 0 tức là bỏ lúc xe dừng đèn, làm tốc độ bị đẩy lên.
+  - REVIEW #6 giả lập ngày 01/04 07–10h: MAE_r giảm từ 0.109 xuống 0.082; kappa nhị phân tăng từ 0.50 lên 0.71; bias đổi từ +1.06 thành −0.77 km/h. Giữ bản `speed > 0` làm độ nhạy.
+- **(REVIEW #6)** Thời gian giữa các hệ thống:
+  - Truyền `window_start`/`window_end` dưới dạng **epoch số nguyên** (`unix_timestamp`), hoặc chuyển sang UTC tường minh. Không dùng `.replace(tzinfo=UTC)` lên datetime mà PySpark trả về, vì đó là datetime naive theo giờ máy.
+  - Assert giờ ICT nhỏ nhất và lớn nhất của các cửa sổ khớp với khung giờ replay.
+- **(REVIEW #6)** Đo lường:
+  - Tổng `numInputRows` phải lấy từ `query.recentProgress` hoặc một `StreamingQueryListener`, và phải **bằng** số message producer đã gửi.
+  - Latency lấy mốc **sau** khi `commit` vào Postgres, và đặt tên đúng: ingest → serving.
 
 **S7.3 Kiểm chứng tính nhất quán Lambda**
 - So sánh output streaming của ngày replay với output batch cùng ngày (cùng ô, cùng cửa sổ): MAE của `r`, % trùng mức. Chênh lệch nhỏ (do khác cách tính tốc độ, dữ liệu trễ) phải được giải thích.
   - **(REVIEW #5b)** Chỉ so các cửa sổ stream **trùng ranh giới slot 15 phút** của batch (bắt đầu ở :00, :15, :30, :45). Dùng cùng tập ô (non-terminal, có `v_ff`) và cùng ngưỡng ≥ 150 m (hoặc báo cả khi không lọc).
   - Stream tính trung bình speed báo cáo, còn batch tính `Σdist/Σdt`. S2.2 đã đo độ lệch +0.85 km/h và r = 0.93 cho ping có speed > 0. Phải dẫn số này (từ JSON) khi giải thích chênh lệch, và báo cả chênh lệch có dấu (bias), không chỉ MAE.
 - Đo end-to-end latency: thời điểm ghi vào Postgres − thời điểm kết thúc window theo đồng hồ replay.
-- Gate: job chạy ≥ 30 phút replay không crash; `07_streaming_metrics.json` có số thật; báo cáo nhất quán batch–stream.
+- Gate: job chạy **≥ 30 phút đồng hồ thật (wall-clock)** không crash (ví dụ replay 05–22h ở khoảng 34x); `07_streaming_metrics.json` có số thật; báo cáo nhất quán batch–stream.
+- **(REVIEW #6)** Mức trùng nhị phân phải báo kèm **tỷ lệ nền** của cả batch lẫn stream, **Cohen's kappa**, và mức trùng của dự đoán tầm thường ("không bao giờ kẹt").
 
 **🔍 REVIEW #6** — gửi: code + metrics + kết quả so sánh batch/stream.
 
@@ -639,3 +650,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S5.2 | Số đếm phải loại ngày outage hoặc chuẩn hóa theo `rest`; (a) đo theo khung của từng sự kiện; ghi giới hạn của placebo | REVIEW #4b: (a) gộp 21/04 và 24/04 (outage) làm `rest` −10.8% và vành đai −8.5%; bỏ hai ngày này thì `rest` +4.6% và vành đai +7.9%; (a) 05–20h không cộng được với (b) theo khung sự kiện |
 | 02/12/2026 | S6.1, S6.3 | Thêm `hist_r_target` (hist tại slot đích); hist leave-one-day-out cho dòng train; ngưỡng phân loại chọn trên val; bỏ precision ở tập onset-only; mở rộng lưới tuning khi tối ưu nằm ở biên; vùng × chế độ tách ngày cấm và ngày lễ | REVIEW #5: Historical dùng hist ở slot t nên bị yếu đi (GBT hơn Historical 7.05% → chỉ 2.9% ở +30 phút khi đặt đúng slot); hist in-sample (train 0.1051 so với val 0.1159); Persistence có F1 0.494, cao hơn GBT 0.473 |
 | 02/12/2026 | S7.1, S7.3 | Ngày replay: 01/04 (thường) và 27/04 (cấm đường, không phải ngày aux), phát từ `pings` đã làm sạch; so batch và stream chỉ trên cửa sổ trùng ranh giới slot, cùng tập ô, báo cả bias | REVIEW #5b: Phase 6 đóng; 18/04 và 25/04 là ngày aux stream mà streaming không lọc được R1/R2 |
+| 02/12/2026 | S7.2, S7.3 | Tốc độ stream lấy trên mọi ping không dwell (kể cả speed = 0); truyền thời gian bằng epoch và assert khung giờ; input đếm bằng `recentProgress` và phải bằng số gửi; latency đo sau commit; gate 30 phút tính theo wall-clock; trùng nhị phân báo kèm kappa và baseline tầm thường | REVIEW #6: `window_start` trong PG lệch +7 h (13:50–16:55 thay vì 06:50–09:55), nên S7.3 so stream 07–10h với batch 14–17h (MAE_r 0.182; sửa giờ thì 0.109); trùng 74.6% thấp hơn baseline tầm thường 76.1% |
