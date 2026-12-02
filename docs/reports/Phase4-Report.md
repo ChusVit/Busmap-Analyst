@@ -1,7 +1,7 @@
 # Phase 4 Report — RQ1 Congestion Estimation, Indirect Validation & Cell Naming
 
 **Phạm vi:** S4.1b/S4.1c (`pipelines/batch/05_rq1_estimation.py`), S4.2 (kiểm chứng gián tiếp), S4.3 (`pipelines/enrichment/geocode_top_cells.py`).  
-**Nguồn số liệu duy nhất:** `results/rq1/time_of_day_profile.json`, `results/rq1/sensitivity_threshold.json`, `results/rq1/dwell_filter_effect.json`, `results/rq1/validation_s42.json`, `results/rq1/congestion_by_cell.csv`, `results/rq1/top20_congested_cells.csv`, `results/rq1/top20_congested_cells_primary_ff.csv`, `results/cell_names.csv`, `results/02_speed_validation.json` (tất cả JSON sinh từ commit `ab7dd0c`, `config_hash = 68466524b9c1`, bao gồm mọi hiệu số `delta_*`).
+**Nguồn số liệu duy nhất:** `results/rq1/time_of_day_profile.json`, `results/rq1/sensitivity_threshold.json`, `results/rq1/dwell_filter_effect.json`, `results/rq1/validation_s42.json`, `results/rq1/congestion_by_cell.csv`, `results/rq1/top20_congested_cells.csv`, `results/rq1/top20_congested_cells_primary_ff.csv`, `results/cell_names.csv`, `results/02_speed_validation.json` (tất cả JSON sinh từ commit `ab7dd0c`, `config_hash = 7634969d4674`, bao gồm mọi hiệu số `delta_*`).
 
 ---
 
