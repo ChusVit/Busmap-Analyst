@@ -28,6 +28,7 @@ import json
 import math
 import os
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -313,6 +314,7 @@ def _compare(
 
 
 def main() -> None:
+    t0 = time.time()
     parser = argparse.ArgumentParser(description="Verify Lambda batch vs stream consistency (S7.3b)")
     parser.add_argument(
         "--run",
@@ -329,7 +331,8 @@ def main() -> None:
 
     cfg = load_config()
     s22_path = REPO_ROOT / "results" / "02_speed_validation.json"
-    s22 = json.loads(s22_path.read_text(encoding="utf-8"))
+    s22_raw = json.loads(s22_path.read_text(encoding="utf-8"))
+    s22 = s22_raw.get("data", s22_raw)
     s22_moving = s22.get("moving_speed_gt_0", s22)
 
     runs_out: Dict[str, Any] = {}
@@ -440,6 +443,7 @@ def main() -> None:
             date_range=[days_sorted[0], days_sorted[-1]] if days_sorted else None,
             filters="aligned 15-min slots (:00,:15,:30,:45 ICT), non-terminal v_ff cells, primary >=150m & unfiltered",
             rows_in=sum(r["input_row_accounting"]["spark_total_input_rows"] for r in runs_out.values()),
+            runtime_s=round(time.time() - t0, 2),
         )
     print(f"[S7.3b] Wrote {out_path} (overall_pass={payload['gates']['overall_pass']})")
 
