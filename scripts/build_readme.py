@@ -205,9 +205,10 @@ hcmc-traffic-platform/
 # 1. Copy environment template (never commit .env)
 cp .env.example .env
 
-# 2. Create Python 3.11 virtual environment & install dependencies
-python3.11 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+# 2. Create Python 3.11 virtual environment & install dependencies (recommended via uv)
+uv venv --python 3.11 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+# (Alternative if python3.11 is on PATH: python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt)
 
 # 3. Install frontend dependencies
 npm --prefix frontend install

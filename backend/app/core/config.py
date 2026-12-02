@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     database_url: str = _default_pg_url()
 
     model_config = SettingsConfigDict(
-        env_file=str(REPO_ROOT / "backend" / ".env"),
+        env_file=(str(REPO_ROOT / ".env"), str(REPO_ROOT / "backend" / ".env")),
         extra="ignore",
     )
 

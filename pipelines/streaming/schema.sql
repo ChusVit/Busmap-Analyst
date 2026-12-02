@@ -1,8 +1,5 @@
--- S7.2b PostgreSQL Serving Layer Schema (hcmc_traffic)
-DROP TABLE IF EXISTS live_cell_state;
-DROP TABLE IF EXISTS cell_state_history;
-
-CREATE TABLE live_cell_state (
+-- S7.2b PostgreSQL Serving Layer Schema (hcmc_traffic) — idempotent setup
+CREATE TABLE IF NOT EXISTS live_cell_state (
     cell_id VARCHAR(32) PRIMARY KEY,
     date_vn VARCHAR(10) NOT NULL,
     window_start TIMESTAMPTZ NOT NULL,
@@ -20,7 +17,7 @@ CREATE TABLE live_cell_state (
     ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE cell_state_history (
+CREATE TABLE IF NOT EXISTS cell_state_history (
     id BIGSERIAL PRIMARY KEY,
     run_id VARCHAR(64) NOT NULL,
     replay_day VARCHAR(10) NOT NULL,
@@ -41,5 +38,5 @@ CREATE TABLE cell_state_history (
     ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_csh_run_day_cell_win
+CREATE INDEX IF NOT EXISTS idx_csh_run_day_cell_win
     ON cell_state_history (run_id, replay_day, cell_id, window_start);

@@ -31,6 +31,8 @@ down:
 # Replay a verified day from data/lake/pings -> Kafka -> Spark Structured Streaming -> PostgreSQL live_cell_state
 replay:
 	@/opt/homebrew/opt/postgresql@16/bin/psql -h localhost -d hcmc_traffic -v ON_ERROR_STOP=1 -c "TRUNCATE TABLE live_cell_state;" >/dev/null
+	@/opt/homebrew/opt/kafka/bin/kafka-topics --bootstrap-server localhost:9092 --delete --topic $(REPLAY_TOPIC) --if-exists >/dev/null 2>&1 || true
+	@sleep 2
 	@/opt/homebrew/opt/kafka/bin/kafka-topics --bootstrap-server localhost:9092 --create --topic $(REPLAY_TOPIC) --partitions 4 --replication-factor 1 --if-not-exists >/dev/null 2>&1 || true
 	@rm -rf /tmp/hcmc_spark_ckpt_live_demo_$(DAY)
 	@echo "[make replay] Starting Spark Speed Layer + Kafka Producer for DAY=$(DAY) ($(START_HOUR):00-$(END_HOUR):00 ICT @ $(SPEED)x)..."
