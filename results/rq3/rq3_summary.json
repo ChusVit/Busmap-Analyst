@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/06_rq3_hotspots.py",
-    "git_sha": "4efea9a",
-    "generated_at": "2026-12-02T14:32:07+07:00",
+    "git_sha": "8bf22c3",
+    "generated_at": "2026-12-02T14:50:12+07:00",
     "input": "data/lake/segments + data/lake/baselines/free_flow + data/lake/cell_slot",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "moving segments, NOT outage, NOT terminal, min_rank_passes=200",
     "rows_in": 51101244,
-    "runtime_s": 90.96,
-    "config_hash": "7634969d4674"
+    "runtime_s": 97.44,
+    "config_hash": "3782a7955732"
   },
   "data": {
     "scope": "moving segments (NOT is_dwell_seg, NOT is_layover), NOT is_outage_slot, non-terminal cells with v_ff, typical excludes parade_closure_events; ranking requires n_passes >= 200",
@@ -42,7 +42,7 @@
     },
     "delay_3way_reference_date": {
       "date": "2025-04-01",
-      "metrics": {
+      "metrics_non_terminal": {
         "n_passes": 287022,
         "n_days": 1,
         "bus_km": 69750.28,
@@ -55,6 +55,20 @@
         "pct_diff_pass_vs_unclamped": 9.7745,
         "avg_operating_bus_hours_per_day": 3667.86,
         "avg_delay_pass_bus_hours_per_day": 1190.03
+      },
+      "metrics_with_terminal_cells": {
+        "n_passes": 315439,
+        "n_days": 1,
+        "bus_km": 75177.32,
+        "operating_bus_hours": 4168.14,
+        "delay_unclamped_bus_hours": 1227.5,
+        "delay_pass_clamped_bus_hours": 1386.17,
+        "delay_seg_clamped_bus_hours": 1517.08,
+        "delay_share_of_operating_hours_pct": 33.2563,
+        "pct_inflation_seg_vs_pass": 9.4441,
+        "pct_diff_pass_vs_unclamped": 12.9265,
+        "avg_operating_bus_hours_per_day": 4168.14,
+        "avg_delay_pass_bus_hours_per_day": 1386.17
       }
     },
     "gate_delay_vs_operating_bus_hours": {
@@ -238,6 +252,7 @@
       }
     ],
     "weekly_stability": {
+      "interpretation_note": "spearman_n_passes measures bus-volume stability across weeks; spearman_delay_per_pass is the true stability evidence for congestion severity (spearman_total_delay conflates volume and severity).",
       "weeks_evaluated_ge_3_weekdays": [
         "2025-W13",
         "2025-W14",
@@ -253,6 +268,12 @@
         "2025-W16": 5,
         "2025-W17": 6,
         "2025-W19": 5
+      },
+      "spearman_n_passes_baseline": {
+        "n_pairs": 15,
+        "mean": 0.9596,
+        "min": 0.8901,
+        "max": 0.9962
       },
       "spearman_total_delay": {
         "n_pairs": 15,
@@ -279,6 +300,22 @@
         "max": 0.6
       }
     },
+    "diversion_regime_sensitivity": {
+      "regime_dates_excluded_from_polygon_and_ring_1km": [
+        "2025-04-18",
+        "2025-04-30"
+      ],
+      "polygon_and_ring_1km_cell_count": 135,
+      "baseline_delay_pass_bus_hours": 52664.94,
+      "excl_regime_delay_pass_bus_hours": 50906.58,
+      "delta_delay_pass_bus_hours": -1758.36,
+      "delta_delay_pass_pct": -3.3388,
+      "baseline_delay_share_pct": 31.3584,
+      "excl_regime_delay_share_pct": 31.0513,
+      "delta_delay_share_pp": -0.3071,
+      "jaccard_top20_total_delay": 0.7391,
+      "jaccard_top20_delay_per_pass": 0.9048
+    },
     "dwell_filter_sensitivity": {
       "moving_only_delay_bus_hours": 52664.94,
       "with_dwell_delay_bus_hours": 56964.02,
@@ -297,6 +334,7 @@
       "delay_per_pass_top50_jaccard_all_vs_primary_ff": 0.8182,
       "delay_per_pass_fallback_in_top20": 3
     },
+    "reliability_metric_note": "peak_p50_p10_v_sm = P50(v_sm)/P10(v_sm) equals P90/P50 of cell travel time (downside slow-tail unpredictability); peak_p90_p50_v_sm_upper_tail is retained for reference only.",
     "sanity_bounds_eligible_cells": {
       "eligible_n_passes_min": 202,
       "eligible_n_passes_max": 64499,
@@ -304,9 +342,11 @@
       "eligible_total_delay_bus_hours_max": 491.6,
       "eligible_delay_per_pass_sec_min": 1.03,
       "eligible_delay_per_pass_sec_max": 83.686,
-      "eligible_peak_p90_p50_min": 1.0,
-      "eligible_peak_p90_p50_max": 2.778
+      "eligible_peak_p50_p10_travel_time_ratio_min": 1.0,
+      "eligible_peak_p50_p10_travel_time_ratio_max": 4.8303,
+      "eligible_peak_p90_p50_speed_upper_tail_min": 1.0,
+      "eligible_peak_p90_p50_speed_upper_tail_max": 2.778
     },
-    "total_runtime_s": 90.96
+    "total_runtime_s": 97.44
   }
 }

@@ -1,29 +1,23 @@
 """
-S5.2 — RQ4 Parade Closure & Holiday Event Impact (`pipelines/batch/07_rq4_events.py`).
+S5.2b — RQ4 Parade Closure, Polygon Diversion Regime, Placebo & Holiday Impact (`pipelines/batch/07_rq4_events.py`).
 
-Methodology (per PLAN.md S5.2 & REVIEW #3b):
-  - Verified treatment dates read from `results/01_data_profile.json` (18/04, 25/04, 27/04, 30/04).
-    (22/04 excluded due to city-wide GPS outage; documented as data limitation.)
-  - 30/04 uses effective window after outage masking (03:00-07:44 ICT).
-  - Controls: same day-of-week, non-parade, non-holiday dates STRICTLY BEFORE each event,
-    with no outage overlap in the event's effective slots.
-  - 3 spatial zones (non-terminal cells with v_ff):
-      * `polygon`: cell center inside `calendar.parade_closure_polygon_wgs84`
-      * `ring_1km`: outside polygon, distance to polygon boundary <= `thresholds.rq4_ring_km` (1.0 km)
-      * `rest`: outside polygon, distance > `rq4_ring_km`
-  - Difference-in-Differences (DiD) on `network_v_sm_kmh` and `median_r` across the 3 zones,
-    with bootstrap 95% CI over control days (`rq4_bootstrap_iters`, `rq4_bootstrap_seed`).
-    Main conclusions focus on ring spillover (`DiD_ring_vs_rest`) and `n_passes` changes
-    (NOT inside-polygon speed of remaining buses).
-  - Detour detection from moving passes (`n_passes`): cells with drop > `rq4_detour_drop_pct`
-    and cells with surge > `rq4_detour_surge_pct` (min `ctrl_avg_passes >= rq4_detour_min_ctrl_passes`).
-  - Holiday 30/04-01/05 (and full 30/04-04/05) speed & congestion comparison vs typical weekday
-    at RQ3 top-20 and top-50 hotspots.
-
-Outputs in `results/rq4/`:
-  - `rq4_summary.json` (3-zone DiD + bootstrap CIs, pass changes, detour gate, holiday hotspot impact, sanity bounds)
-  - `detour_lost_cells.csv` (cells with >50% pass drop on verified events, sorted by drop)
-  - `detour_surge_cells.csv` (cells with >30% pass surge on verified events, sorted by surge)
+Implements all REVIEW #4 requirements:
+  1. Daily polygon bus-km share detection (`results/rq4/polygon_diversion_regime.csv`, 05-20h, NOT outage)
+     verifying `calendar.polygon_diversion_regime` (2025-04-18..2025-04-30).
+  2. Clean pre-event same-DOW controls strictly OUTSIDE `polygon_diversion_regime`
+     (removing contaminated 2025-04-20 and 2025-04-23).
+  3. Decomposition into TWO effects for both DiD and `n_passes`/detour cells:
+       (a) regime effect: non-parade regime days vs pre-regime clean days (05-20h)
+       (b) incremental closure-window effect: event day vs non-parade regime days in the same window
+       (plus total event vs pre-regime clean same-DOW for reference).
+  4. Placebo test over all clean same-DOW days (both pre- and post-event, excluding truncated 2025-05-11,
+     regime, holiday, and outage days): full placebo distribution & exact rank of real event day.
+     Bootstrap CI retained with explicit caveat that it measures control-mean sampling error only.
+  5. Holiday comparison with per-day cell-slot counts, accurate labels (highlighting 30/04 small share),
+     and all 3 metrics: km/h, % gain, and pace (min/km) for network + RQ3 top-50/top-20 hotspots.
+  6. Explicit documentation of inclusive end-slot window convention (`2025-04-27` -> `03:00-13:14`).
+  7. RQ1 diversion-regime sensitivity (headline & top-20 when excluding 18-30/04 from polygon & ring_1km),
+     with all `delta_*` in JSON.
 """
 from __future__ import annotations
 
@@ -79,15 +73,12 @@ def _point_in_polygon(x: float, y: float, polygon: List[List[float]]) -> bool:
 
 
 def _dist_point_to_polygon_km(lng: float, lat: float, polygon: List[List[float]]) -> float:
-    """Minimum distance in km from (lng, lat) to polygon boundary (0.0 if inside)."""
     if _point_in_polygon(lng, lat, polygon):
         return 0.0
     pts = polygon[:-1] if polygon[0] == polygon[-1] else polygon
-    # Local equirectangular scaling at HCMC latitude (~10.78 N)
     km_per_deg_lat = 110.61
     km_per_deg_lng = 111.32 * math.cos(math.radians(lat))
     px, py = lng * km_per_deg_lng, lat * km_per_deg_lat
-
     min_d = float("inf")
     n = len(pts)
     for i in range(n):
@@ -106,6 +97,11 @@ def _dist_point_to_polygon_km(lng: float, lat: float, polygon: List[List[float]]
     return round(min_d, 4)
 
 
+def _jaccard(a: Set[str], b: Set[str]) -> float:
+    u = len(a | b)
+    return round(len(a & b) / u, 4) if u > 0 else 0.0
+
+
 def _bootstrap_ci(
     ev_val: float,
     ctrl_vals: List[float],
@@ -114,7 +110,7 @@ def _bootstrap_ci(
     n_iters: int,
     rng: random.Random,
 ) -> Dict[str, Any]:
-    """Bootstrap 95% CI by resampling control days with replacement."""
+    """Bootstrap 95% CI by resampling control days with replacement (control-mean sampling error only)."""
     k = len(ctrl_vals)
     if k == 0:
         return {"point": None, "ci95_low": None, "ci95_high": None}
@@ -136,13 +132,20 @@ def _bootstrap_ci(
             m_r = sum(ctrl_refs[i] for i in idxs) / k
             samples.append((ev_val - m_z) - (ev_ref - m_r))
     samples.sort()
-    lo = samples[int(0.025 * n_iters)]
-    hi = samples[min(n_iters - 1, int(0.975 * n_iters))]
     return {
         "point": round(point, 4),
-        "ci95_low": round(lo, 4),
-        "ci95_high": round(hi, 4),
+        "ci95_low": round(samples[int(0.025 * n_iters)], 4),
+        "ci95_high": round(samples[min(n_iters - 1, int(0.975 * n_iters))], 4),
     }
+
+
+def _median(vals: List[float]) -> float:
+    s = sorted(vals)
+    n = len(s)
+    if n == 0:
+        return 0.0
+    mid = n // 2
+    return s[mid] if n % 2 == 1 else 0.5 * (s[mid - 1] + s[mid])
 
 
 def main() -> None:
@@ -170,7 +173,10 @@ def main() -> None:
     lat_min, lng_min, step = float(sp["lat_min"]), float(sp["lng_min"]), float(sp["grid_deg_step"])
     min_dist_m = float(th["min_cell_slot_dist_m"])
     cong_th = float(th["moderate_min"])
+    severe_th = float(th["congested_min"])
     terminal_dwell_share_th = float(th["terminal_cell_dwell_share"])
+    min_rank_peak_slots = int(th["min_rank_peak_slots"])
+    min_rank_peak_bus_km = float(th["min_rank_peak_bus_km"])
     ring_km = float(th["rq4_ring_km"])
     detour_drop_pct = float(th["rq4_detour_drop_pct"])
     detour_surge_pct = float(th["rq4_detour_surge_pct"])
@@ -183,8 +189,11 @@ def main() -> None:
     parade_events = cal["parade_closure_events"]
     parade_date_set = {e["date"] for e in parade_events}
     polygon = cal["parade_closure_polygon_wgs84"]
+    reg_cfg = cal["polygon_diversion_regime"]
+    reg_start, reg_end = str(reg_cfg["start"]), str(reg_cfg["end"])
+    end_date_truncated = cal["dataset_end_ict"][:10]  # 2025-05-11 (ends 06:59 ICT)
+    start_date_truncated = cal["dataset_start_ict"][:10]  # 2025-03-20 (starts 07:00 ICT)
 
-    # Verified parade dates from S1.1 JSON
     s11_data = json.loads(s11_json.read_text(encoding="utf-8"))["data"]
     verified_parade_dates = [
         e["date"] for e in s11_data["parade_closure_verification"] if e["status"] == "verified_by_data"
@@ -193,7 +202,6 @@ def main() -> None:
         e["date"] for e in s11_data["parade_closure_verification"] if e["status"] != "verified_by_data"
     ]
 
-    # Outage slots per date
     outage_slots_by_date: Dict[str, Set[int]] = {}
     with outage_csv.open("r", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
@@ -201,7 +209,7 @@ def main() -> None:
             s_idx = _hhmm_to_min(row["slot_start"].strip()) // slot_min
             outage_slots_by_date.setdefault(d, set()).add(s_idx)
 
-    # Event effective slots (declared window minus event-day outage slots)
+    # Event effective slots (inclusive end-time convention: any slot overlapping [start, end] inclusive)
     parade_slots_map: Dict[str, List[int]] = {}
     parade_all_date_slots: List[str] = []
     event_meta_map: Dict[str, Dict[str, Any]] = {}
@@ -228,14 +236,12 @@ def main() -> None:
             "n_effective_slots": len(eff),
         }
 
-    # Optional cell names from S4.3
     cell_name_map: Dict[str, Tuple[str, str]] = {}
     if cell_names_csv.exists():
         with cell_names_csv.open("r", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
                 cell_name_map[row["cell_id"]] = (row.get("road", ""), row.get("suburb", ""))
 
-    # RQ3 top-50 & top-20 hotspot cell IDs
     rq3_top50_ids: List[str] = []
     if rq3_top50_csv.exists():
         with rq3_top50_csv.open("r", encoding="utf-8") as fh:
@@ -247,7 +253,7 @@ def main() -> None:
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
     spark = (
-        SparkSession.builder.appName("CO5135-S5.2-RQ4-Events")
+        SparkSession.builder.appName("CO5135-S5.2b-RQ4-Events")
         .master(cfg["spark"]["master"])
         .config("spark.driver.memory", cfg["spark"]["driver_memory"])
         .config("spark.sql.shuffle.partitions", "64")
@@ -260,7 +266,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     # 1. Non-terminal v_ff cells + 3 spatial zones (polygon / ring_1km / rest)
     # ------------------------------------------------------------------
-    print("[S5.2] Assigning 3 spatial zones (polygon / ring_1km / rest) for non-terminal v_ff cells...")
+    print("[S5.2b] Assigning 3 spatial zones (polygon / ring_1km / rest)...")
     seg_no_out = spark.read.parquet(str(seg_dir)).filter(~F.col("is_outage_slot"))
     terminal_df = (
         seg_no_out.groupBy("cell_id")
@@ -274,13 +280,12 @@ def main() -> None:
     ff_nt = (
         spark.read.parquet(str(ff_dir))
         .filter(F.col("v_ff_kmh").isNotNull())
-        .select("cell_id", "v_ff_kmh")
+        .select("cell_id", "v_ff_kmh", "ff_source")
         .join(F.broadcast(terminal_df), on="cell_id", how="left")
         .filter(~F.coalesce(F.col("is_terminal_cell"), F.lit(False)))
-        .select("cell_id", "v_ff_kmh")
+        .select("cell_id", "v_ff_kmh", "ff_source")
         .cache()
     )
-
     nt_cells = [str(r["cell_id"]) for r in ff_nt.select("cell_id").collect()]
     cell_zone_map: Dict[str, str] = {}
     cell_dist_map: Dict[str, float] = {}
@@ -289,23 +294,11 @@ def main() -> None:
         clat, clng = _cell_center(cid, lat_min, lng_min, step)
         d_km = _dist_point_to_polygon_km(clng, clat, polygon)
         cell_dist_map[cid] = d_km
-        if d_km == 0.0:
-            z = "polygon"
-        elif d_km <= ring_km:
-            z = "ring_1km"
-        else:
-            z = "rest"
+        z = "polygon" if d_km == 0.0 else ("ring_1km" if d_km <= ring_km else "rest")
         cell_zone_map[cid] = z
         zone_counts[z] += 1
-    print(f"  Zone cell counts (non-terminal v_ff={len(nt_cells):,}): {zone_counts}")
 
-    zone_df = spark.createDataFrame(
-        [(cid, cell_zone_map[cid]) for cid in nt_cells], ["cell_id", "zone"]
-    )
-
-    # ------------------------------------------------------------------
-    # 2. Load cell_slot (non-outage, >= 150m, non-terminal v_ff)
-    # ------------------------------------------------------------------
+    zone_df = spark.createDataFrame([(cid, cell_zone_map[cid]) for cid in nt_cells], ["cell_id", "zone"])
     cs_nt = (
         spark.read.parquet(str(cs_dir))
         .filter((~F.col("is_outage_slot")) & (F.col("total_dist_m") >= F.lit(min_dist_m)))
@@ -318,33 +311,76 @@ def main() -> None:
     all_dates = sorted(str(r["date_vn"]) for r in cs_nt.select("date_vn").distinct().collect())
 
     # ------------------------------------------------------------------
-    # 3. Build passes on relevant dates (verified events + their pre-event same-DOW controls)
+    # 2. Requirement 1: Daily Polygon Diversion Regime Detection (05-20h, NOT outage)
     # ------------------------------------------------------------------
-    event_controls: Dict[str, List[str]] = {}
-    needed_dates: Set[str] = set()
-    for d_ev in verified_parade_dates:
-        ev_dow = datetime.strptime(d_ev, "%Y-%m-%d").weekday()
-        eff_set = set(parade_slots_map[d_ev])
-        ctrls = [
-            d for d in all_dates
-            if d < d_ev
-            and datetime.strptime(d, "%Y-%m-%d").weekday() == ev_dow
-            and d not in parade_date_set
-            and d not in holidays
-            and len(outage_slots_by_date.get(d, set()) & eff_set) == 0
-        ]
-        event_controls[d_ev] = ctrls
-        needed_dates.add(d_ev)
-        needed_dates.update(ctrls)
-        print(f"  Event {d_ev} ({event_meta_map[d_ev]['effective_window_ict']}): {len(ctrls)} pre-event same-DOW controls = {ctrls}")
+    print("[S5.2b] Detecting polygon diversion regime (daily 05-20h bus-km share)...")
+    daily_zone_rows = (
+        cs_nt.filter(F.col("hour_vn").between(5, 20))
+        .groupBy("date_vn", "zone")
+        .agg(F.sum("total_dist_m").alias("tot_d"))
+        .collect()
+    )
+    dz_map: Dict[str, Dict[str, float]] = {}
+    for r in daily_zone_rows:
+        dz_map.setdefault(str(r["date_vn"]), {})[str(r["zone"])] = float(r["tot_d"] or 0.0) / 1000.0
 
-    print(f"[S5.2] Computing moving passes on {len(needed_dates)} event/control dates...")
-    seg_ev = (
-        seg_no_out.filter(
-            F.col("date_vn").isin(sorted(needed_dates))
-            & (~F.col("is_dwell_seg"))
-            & (~F.col("is_layover"))
-        )
+    # Pre-regime baseline median polygon share (full days < reg_start)
+    pre_shares = []
+    for d in all_dates:
+        if start_date_truncated < d < reg_start:
+            zm = dz_map.get(d, {})
+            tot = sum(zm.values())
+            if tot > 0:
+                pre_shares.append(100.0 * zm.get("polygon", 0.0) / tot)
+    pre_med_share = _median(pre_shares)
+    detect_thresh_pct = 0.5 * pre_med_share
+
+    regime_series: List[Dict[str, Any]] = []
+    detected_dates: List[str] = []
+    for d in all_dates:
+        zm = dz_map.get(d, {})
+        pb = zm.get("polygon", 0.0)
+        rb = zm.get("ring_1km", 0.0)
+        ob = zm.get("rest", 0.0)
+        tot = pb + rb + ob
+        ps = round(100.0 * pb / tot, 4) if tot > 0 else 0.0
+        rs = round(100.0 * rb / tot, 4) if tot > 0 else 0.0
+        os_ = round(100.0 * ob / tot, 4) if tot > 0 else 0.0
+        in_det = (d != end_date_truncated) and (ps < detect_thresh_pct)
+        if in_det:
+            detected_dates.append(d)
+        regime_series.append({
+            "date_vn": d,
+            "polygon_bus_km": round(pb, 2),
+            "ring_1km_bus_km": round(rb, 2),
+            "rest_bus_km": round(ob, 2),
+            "total_bus_km": round(tot, 2),
+            "polygon_share_pct": ps,
+            "ring_share_pct": rs,
+            "rest_share_pct": os_,
+            "in_detected_regime": str(in_det).lower(),
+            "in_config_regime": str(reg_start <= d <= reg_end).lower(),
+        })
+
+    with (rq4_dir / "polygon_diversion_regime.csv").open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(regime_series[0].keys()))
+        w.writeheader()
+        w.writerows(regime_series)
+
+    det_start, det_end = (detected_dates[0], detected_dates[-1]) if detected_dates else (None, None)
+    reg_shares = [r["polygon_share_pct"] for r in regime_series if reg_start <= r["date_vn"] <= reg_end]
+    post_shares = [r["polygon_share_pct"] for r in regime_series if reg_end < r["date_vn"] < end_date_truncated]
+    print(
+        f"  Regime detected={det_start}..{det_end} (n={len(detected_dates)}, thresh<{detect_thresh_pct:.2f}%): "
+        f"pre_med={pre_med_share:.2f}%, in_regime=[{min(reg_shares):.2f}%, {max(reg_shares):.2f}%], post_med={_median(post_shares):.2f}%"
+    )
+
+    # ------------------------------------------------------------------
+    # 3. Build passes on ALL dates needed (all dates except truncated 2025-05-11)
+    # ------------------------------------------------------------------
+    print("[S5.2b] Computing moving passes per (date, cell, slot_15m) across dataset for DiD/detour/placebo...")
+    seg_mov = (
+        seg_no_out.filter((~F.col("is_dwell_seg")) & (~F.col("is_layover")) & (F.col("date_vn") != F.lit(end_date_truncated)))
         .join(F.broadcast(ff_nt.select("cell_id")), on="cell_id", how="inner")
         .join(F.broadcast(zone_df), on="cell_id", how="inner")
     )
@@ -355,275 +391,361 @@ def main() -> None:
         | (F.col("start_ts") != F.lag("end_ts").over(w)),
         F.lit(1),
     ).otherwise(F.lit(0))
-    passes_ev = (
-        seg_ev.withColumn("is_new_pass", is_new_pass)
+    # Aggregate immediately to (date_vn, cell_id, zone, slot_15m) -> n_passes (compact!)
+    pass_cell_slot = (
+        seg_mov.withColumn("is_new_pass", is_new_pass)
         .withColumn("pass_id", F.sum("is_new_pass").over(w))
         .groupBy("vehicle", "date_vn", "pass_id", "cell_id", "zone")
         .agg(F.min("slot_15m").alias("slot_15m"))
+        .groupBy("date_vn", "cell_id", "zone", "slot_15m")
+        .agg(F.count("*").alias("n_passes"))
         .cache()
     )
+    _ = pass_cell_slot.count()
 
-    # ------------------------------------------------------------------
-    # 4. Per-event 3-zone DiD + Bootstrap CIs + Detour detection
-    # ------------------------------------------------------------------
-    rng = random.Random(boot_seed)
-    event_results: List[Dict[str, Any]] = []
-    all_lost_rows: List[Dict[str, Any]] = []
-    all_surge_rows: List[Dict[str, Any]] = []
-
-    # Collect pooled bootstrap arrays (ring vs rest across events)
-    pooled_ev_ring_v, pooled_ctrl_ring_v = [], []
-    pooled_ev_rest_v, pooled_ctrl_rest_v = [], []
-
-    for d_ev in verified_parade_dates:
-        ctrls = event_controls[d_ev]
-        eff_slots = parade_slots_map[d_ev]
-        rel_dates = [d_ev] + ctrls
-
-        # Zone-day speed & r metrics
+    # Helper to compute zone-day v_sm, median_r, n_passes, and cell-level detour counts for a set of dates & slots
+    def _eval_comparison(
+        treat_dates: List[str],
+        ctrl_dates: List[str],
+        slots: List[int],
+        rng_obj: random.Random,
+        compute_bootstrap: bool = True,
+    ) -> Dict[str, Any]:
+        rel = sorted(set(treat_dates) | set(ctrl_dates))
         zd_rows = (
-            cs_nt.filter(F.col("date_vn").isin(rel_dates) & F.col("slot_15m").isin(eff_slots))
+            cs_nt.filter(F.col("date_vn").isin(rel) & F.col("slot_15m").isin(slots))
             .groupBy("date_vn", "zone")
             .agg(
-                F.count("*").alias("n_slots"),
                 F.sum("total_dist_m").alias("tot_d"),
                 F.sum("total_dt_sec").alias("tot_t"),
                 F.expr("percentile(r, 0.50)").alias("med_r"),
             )
             .collect()
         )
-        zd_map: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        zd: Dict[Tuple[str, str], Dict[str, float]] = {}
         for r in zd_rows:
             tt = float(r["tot_t"] or 0.0)
             td = float(r["tot_d"] or 0.0)
-            zd_map[(str(r["date_vn"]), str(r["zone"]))] = {
-                "n_slots": int(r["n_slots"]),
-                "bus_km": round(td / 1000.0, 2),
-                "v_sm_kmh": (td / tt) * 3.6 if tt > 0 else None,
-                "med_r": float(r["med_r"]) if r["med_r"] is not None else None,
-            }
+            if tt > 0:
+                zd[(str(r["date_vn"]), str(r["zone"]))] = {
+                    "v_sm": (td / tt) * 3.6,
+                    "med_r": float(r["med_r"]),
+                }
 
-        # Zone-day pass counts
         zp_rows = (
-            passes_ev.filter(F.col("date_vn").isin(rel_dates) & F.col("slot_15m").isin(eff_slots))
+            pass_cell_slot.filter(F.col("date_vn").isin(rel) & F.col("slot_15m").isin(slots))
             .groupBy("date_vn", "zone")
-            .agg(F.count("*").alias("n_passes"))
+            .agg(F.sum("n_passes").alias("np"))
             .collect()
         )
-        zp_map = {(str(r["date_vn"]), str(r["zone"])): int(r["n_passes"]) for r in zp_rows}
+        zp = {(str(r["date_vn"]), str(r["zone"])): int(r["np"]) for r in zp_rows}
 
-        zone_summary: Dict[str, Any] = {}
+        zones_out: Dict[str, Any] = {}
         for z in ["polygon", "ring_1km", "rest"]:
-            ev_m = zd_map.get((d_ev, z), {"n_slots": 0, "bus_km": 0.0, "v_sm_kmh": None, "med_r": None})
-            ctrl_ms = [zd_map[(c, z)] for c in ctrls if (c, z) in zd_map and zd_map[(c, z)]["v_sm_kmh"] is not None]
-            ev_p = zp_map.get((d_ev, z), 0)
-            ctrl_ps = [zp_map.get((c, z), 0) for c in ctrls]
-            ctrl_p_avg = sum(ctrl_ps) / len(ctrl_ps) if ctrl_ps else 0.0
-            ctrl_v_vals = [m["v_sm_kmh"] for m in ctrl_ms]
-            ctrl_r_vals = [m["med_r"] for m in ctrl_ms]
-            zone_summary[z] = {
-                "event_v_sm_kmh": round(ev_m["v_sm_kmh"], 4) if ev_m["v_sm_kmh"] is not None else None,
-                "control_mean_v_sm_kmh": round(sum(ctrl_v_vals) / len(ctrl_v_vals), 4) if ctrl_v_vals else None,
-                "delta_v_sm_kmh": round(ev_m["v_sm_kmh"] - (sum(ctrl_v_vals) / len(ctrl_v_vals)), 4)
-                if (ev_m["v_sm_kmh"] is not None and ctrl_v_vals)
-                else None,
-                "event_median_r": round(ev_m["med_r"], 4) if ev_m["med_r"] is not None else None,
-                "control_mean_median_r": round(sum(ctrl_r_vals) / len(ctrl_r_vals), 4) if ctrl_r_vals else None,
-                "delta_median_r": round(ev_m["med_r"] - (sum(ctrl_r_vals) / len(ctrl_r_vals)), 4)
-                if (ev_m["med_r"] is not None and ctrl_r_vals)
-                else None,
-                "event_n_passes": ev_p,
-                "control_avg_n_passes": round(ctrl_p_avg, 2),
-                "delta_n_passes_pct": round(100.0 * (ev_p - ctrl_p_avg) / ctrl_p_avg, 2) if ctrl_p_avg > 0 else None,
+            tv = [zd[(d, z)]["v_sm"] for d in treat_dates if (d, z) in zd]
+            cv = [zd[(d, z)]["v_sm"] for d in ctrl_dates if (d, z) in zd]
+            tr = [zd[(d, z)]["med_r"] for d in treat_dates if (d, z) in zd]
+            cr = [zd[(d, z)]["med_r"] for d in ctrl_dates if (d, z) in zd]
+            tp = [zp.get((d, z), 0) for d in treat_dates]
+            cp = [zp.get((d, z), 0) for d in ctrl_dates]
+            tm_v = sum(tv) / len(tv) if tv else None
+            cm_v = sum(cv) / len(cv) if cv else None
+            tm_r = sum(tr) / len(tr) if tr else None
+            cm_r = sum(cr) / len(cr) if cr else None
+            tm_p = sum(tp) / len(tp) if tp else 0.0
+            cm_p = sum(cp) / len(cp) if cp else 0.0
+            zones_out[z] = {
+                "treat_mean_v_sm_kmh": round(tm_v, 4) if tm_v is not None else None,
+                "ctrl_mean_v_sm_kmh": round(cm_v, 4) if cm_v is not None else None,
+                "delta_v_sm_kmh": round(tm_v - cm_v, 4) if (tm_v is not None and cm_v is not None) else None,
+                "treat_mean_median_r": round(tm_r, 4) if tm_r is not None else None,
+                "ctrl_mean_median_r": round(cm_r, 4) if cm_r is not None else None,
+                "delta_median_r": round(tm_r - cm_r, 4) if (tm_r is not None and cm_r is not None) else None,
+                "treat_avg_n_passes": round(tm_p, 2),
+                "ctrl_avg_n_passes": round(cm_p, 2),
+                "delta_n_passes_pct": round(100.0 * (tm_p - cm_p) / cm_p, 2) if cm_p > 0 else None,
             }
 
-        # Bootstrap DiD (ring_1km vs rest, and polygon vs rest for completeness)
-        valid_ctrls_rr = [
-            c for c in ctrls
-            if (c, "ring_1km") in zd_map and (c, "rest") in zd_map
-            and zd_map[(c, "ring_1km")]["v_sm_kmh"] is not None
-            and zd_map[(c, "rest")]["v_sm_kmh"] is not None
-        ]
-        did_ring_v = _bootstrap_ci(
-            zd_map[(d_ev, "ring_1km")]["v_sm_kmh"],
-            [zd_map[(c, "ring_1km")]["v_sm_kmh"] for c in valid_ctrls_rr],
-            zd_map[(d_ev, "rest")]["v_sm_kmh"],
-            [zd_map[(c, "rest")]["v_sm_kmh"] for c in valid_ctrls_rr],
-            boot_iters,
-            rng,
-        )
-        did_ring_r = _bootstrap_ci(
-            zd_map[(d_ev, "ring_1km")]["med_r"],
-            [zd_map[(c, "ring_1km")]["med_r"] for c in valid_ctrls_rr],
-            zd_map[(d_ev, "rest")]["med_r"],
-            [zd_map[(c, "rest")]["med_r"] for c in valid_ctrls_rr],
-            boot_iters,
-            rng,
-        )
-        # Polygon DiD (for reference only — NOT main conclusion)
-        valid_ctrls_pr = [
-            c for c in ctrls
-            if (c, "polygon") in zd_map and (c, "rest") in zd_map
-            and zd_map[(c, "polygon")]["v_sm_kmh"] is not None
-            and zd_map[(c, "rest")]["v_sm_kmh"] is not None
-        ]
-        if (d_ev, "polygon") in zd_map and zd_map[(d_ev, "polygon")]["v_sm_kmh"] is not None and valid_ctrls_pr:
-            did_poly_v = _bootstrap_ci(
-                zd_map[(d_ev, "polygon")]["v_sm_kmh"],
-                [zd_map[(c, "polygon")]["v_sm_kmh"] for c in valid_ctrls_pr],
-                zd_map[(d_ev, "rest")]["v_sm_kmh"],
-                [zd_map[(c, "rest")]["v_sm_kmh"] for c in valid_ctrls_pr],
-                boot_iters,
-                rng,
-            )
+        # DiD ring_1km vs rest
+        valid_c = [d for d in ctrl_dates if (d, "ring_1km") in zd and (d, "rest") in zd]
+        valid_t = [d for d in treat_dates if (d, "ring_1km") in zd and (d, "rest") in zd]
+        if valid_t and valid_c:
+            t_ring_v = sum(zd[(d, "ring_1km")]["v_sm"] for d in valid_t) / len(valid_t)
+            t_rest_v = sum(zd[(d, "rest")]["v_sm"] for d in valid_t) / len(valid_t)
+            t_ring_r = sum(zd[(d, "ring_1km")]["med_r"] for d in valid_t) / len(valid_t)
+            t_rest_r = sum(zd[(d, "rest")]["med_r"] for d in valid_t) / len(valid_t)
+            if compute_bootstrap and len(valid_t) == 1:
+                did_v = _bootstrap_ci(
+                    t_ring_v,
+                    [zd[(d, "ring_1km")]["v_sm"] for d in valid_c],
+                    t_rest_v,
+                    [zd[(d, "rest")]["v_sm"] for d in valid_c],
+                    boot_iters,
+                    rng_obj,
+                )
+                did_r = _bootstrap_ci(
+                    t_ring_r,
+                    [zd[(d, "ring_1km")]["med_r"] for d in valid_c],
+                    t_rest_r,
+                    [zd[(d, "rest")]["med_r"] for d in valid_c],
+                    boot_iters,
+                    rng_obj,
+                )
+            else:
+                c_ring_v = sum(zd[(d, "ring_1km")]["v_sm"] for d in valid_c) / len(valid_c)
+                c_rest_v = sum(zd[(d, "rest")]["v_sm"] for d in valid_c) / len(valid_c)
+                c_ring_r = sum(zd[(d, "ring_1km")]["med_r"] for d in valid_c) / len(valid_c)
+                c_rest_r = sum(zd[(d, "rest")]["med_r"] for d in valid_c) / len(valid_c)
+                did_v = {"point": round((t_ring_v - c_ring_v) - (t_rest_v - c_rest_v), 4)}
+                did_r = {"point": round((t_ring_r - c_ring_r) - (t_rest_r - c_rest_r), 4)}
         else:
-            did_poly_v = {"point": None, "ci95_low": None, "ci95_high": None}
+            did_v, did_r = {"point": None}, {"point": None}
 
-        if valid_ctrls_rr:
-            pooled_ev_ring_v.append(zd_map[(d_ev, "ring_1km")]["v_sm_kmh"])
-            pooled_ctrl_ring_v.append([zd_map[(c, "ring_1km")]["v_sm_kmh"] for c in valid_ctrls_rr])
-            pooled_ev_rest_v.append(zd_map[(d_ev, "rest")]["v_sm_kmh"])
-            pooled_ctrl_rest_v.append([zd_map[(c, "rest")]["v_sm_kmh"] for c in valid_ctrls_rr])
-
-        # Detour detection per cell (n_passes)
+        # Cell-level detour counts (drop > 50%, surge > 30%, ctrl_avg >= 20)
         cp_rows = (
-            passes_ev.filter(F.col("date_vn").isin(rel_dates) & F.col("slot_15m").isin(eff_slots))
+            pass_cell_slot.filter(F.col("date_vn").isin(rel) & F.col("slot_15m").isin(slots))
             .groupBy("cell_id", "zone")
             .agg(
-                F.sum(F.when(F.col("date_vn") == F.lit(d_ev), 1).otherwise(0)).alias("ev_p"),
-                F.sum(F.when(F.col("date_vn") != F.lit(d_ev), 1).otherwise(0)).alias("ctrl_p_tot"),
+                F.sum(F.when(F.col("date_vn").isin(treat_dates), F.col("n_passes")).otherwise(0)).alias("tp_tot"),
+                F.sum(F.when(F.col("date_vn").isin(ctrl_dates), F.col("n_passes")).otherwise(0)).alias("cp_tot"),
             )
             .collect()
         )
-        n_c = max(len(ctrls), 1)
-        lost_by_zone = {"polygon": 0, "ring_1km": 0, "rest": 0}
-        surge_by_zone = {"polygon": 0, "ring_1km": 0, "rest": 0}
+        nt_d = max(len(treat_dates), 1)
+        nc_d = max(len(ctrl_dates), 1)
+        lost_bz = {"polygon": 0, "ring_1km": 0, "rest": 0}
+        surge_bz = {"polygon": 0, "ring_1km": 0, "rest": 0}
+        lost_list, surge_list = [], []
         for r in cp_rows:
             cid = str(r["cell_id"])
             z = str(r["zone"])
-            ev_p = int(r["ev_p"])
-            ctrl_avg = float(r["ctrl_p_tot"]) / n_c
-            if ctrl_avg < detour_min_ctrl:
+            t_avg = float(r["tp_tot"]) / nt_d
+            c_avg = float(r["cp_tot"]) / nc_d
+            if c_avg < detour_min_ctrl:
                 continue
-            pct_chg = 100.0 * (ev_p - ctrl_avg) / ctrl_avg
+            pct_chg = 100.0 * (t_avg - c_avg) / c_avg
             road, suburb = cell_name_map.get(cid, ("", ""))
             if pct_chg <= -detour_drop_pct:
-                lost_by_zone[z] += 1
-                all_lost_rows.append({
-                    "event_date": d_ev,
-                    "cell_id": cid,
-                    "zone": z,
-                    "dist_to_polygon_km": cell_dist_map[cid],
-                    "event_passes": ev_p,
-                    "ctrl_avg_passes": round(ctrl_avg, 2),
-                    "pct_change": round(pct_chg, 2),
-                    "road": road,
-                    "suburb": suburb,
+                lost_bz[z] += 1
+                lost_list.append({
+                    "cell_id": cid, "zone": z, "dist_to_polygon_km": cell_dist_map[cid],
+                    "treat_avg_passes": round(t_avg, 2), "ctrl_avg_passes": round(c_avg, 2),
+                    "pct_change": round(pct_chg, 2), "road": road, "suburb": suburb,
                 })
             elif pct_chg >= detour_surge_pct:
-                surge_by_zone[z] += 1
-                all_surge_rows.append({
-                    "event_date": d_ev,
-                    "cell_id": cid,
-                    "zone": z,
-                    "dist_to_polygon_km": cell_dist_map[cid],
-                    "event_passes": ev_p,
-                    "ctrl_avg_passes": round(ctrl_avg, 2),
-                    "pct_change": round(pct_chg, 2),
-                    "road": road,
-                    "suburb": suburb,
+                surge_bz[z] += 1
+                surge_list.append({
+                    "cell_id": cid, "zone": z, "dist_to_polygon_km": cell_dist_map[cid],
+                    "treat_avg_passes": round(t_avg, 2), "ctrl_avg_passes": round(c_avg, 2),
+                    "pct_change": round(pct_chg, 2), "road": road, "suburb": suburb,
                 })
+        tot_l = sum(lost_bz.values())
+        adj_l = lost_bz["polygon"] + lost_bz["ring_1km"]
+        return {
+            "zones": zones_out,
+            "did_ring_vs_rest_v_sm_kmh": did_v,
+            "did_ring_vs_rest_median_r": did_r,
+            "detour_lost": {
+                "total": tot_l,
+                "by_zone": lost_bz,
+                "pct_in_polygon_or_ring_1km": round(100.0 * adj_l / tot_l, 2) if tot_l > 0 else 0.0,
+            },
+            "detour_surge": {"total": sum(surge_bz.values()), "by_zone": surge_bz},
+            "_lost_rows": lost_list,
+            "_surge_rows": surge_list,
+        }
 
-        tot_lost = sum(lost_by_zone.values())
-        in_or_adj = lost_by_zone["polygon"] + lost_by_zone["ring_1km"]
-        lost_in_or_adj_pct = round(100.0 * in_or_adj / tot_lost, 2) if tot_lost > 0 else 0.0
+    # ------------------------------------------------------------------
+    # 4. Requirement 3(a): Regime effect (non-parade regime days vs pre-regime clean days, 05-20h)
+    # ------------------------------------------------------------------
+    print("[S5.2b] Estimating Effect (a): multi-day polygon diversion regime (non-parade regime vs pre-regime, 05-20h)...")
+    rng = random.Random(boot_seed)
+    day_05_20_slots = list(range(5 * 4, 21 * 4))  # 05:00..20:59
+    regime_non_parade_all = [
+        d for d in all_dates
+        if reg_start <= d <= reg_end and d not in parade_date_set and d not in holidays
+    ]
+    pre_regime_clean_all = [
+        d for d in all_dates
+        if start_date_truncated < d < reg_start and d not in holidays and d not in parade_date_set
+    ]
+    effect_a_res = _eval_comparison(regime_non_parade_all, pre_regime_clean_all, day_05_20_slots, rng, compute_bootstrap=False)
+    print(
+        f"  Effect (a) regime (n={len(regime_non_parade_all)} vs {len(pre_regime_clean_all)} pre-regime): "
+        f"poly passes={effect_a_res['zones']['polygon']['delta_n_passes_pct']}%, "
+        f"ring passes={effect_a_res['zones']['ring_1km']['delta_n_passes_pct']}%, "
+        f"DiD_ring={effect_a_res['did_ring_vs_rest_v_sm_kmh']['point']} km/h, "
+        f"lost_cells={effect_a_res['detour_lost']['total']} ({effect_a_res['detour_lost']['by_zone']})"
+    )
+
+    # ------------------------------------------------------------------
+    # 5. Requirements 2, 3(b), 4: Clean pre-event DiD, Incremental (b) closure effect, & Placebo test
+    # ------------------------------------------------------------------
+    print("[S5.2b] Running clean DiD, Effect (b) incremental closure vs regime, and Placebo tests...")
+    event_results: List[Dict[str, Any]] = []
+    all_lost_csv: List[Dict[str, Any]] = []
+    all_surge_csv: List[Dict[str, Any]] = []
+
+    regime_non_parade_wkdays = [
+        d for d in regime_non_parade_all if datetime.strptime(d, "%Y-%m-%d").weekday() < 5 or d == "2025-04-26"
+    ]
+    regime_non_parade_wkends = [d for d in regime_non_parade_all if d not in regime_non_parade_wkdays]
+
+    for d_ev in verified_parade_dates:
+        ev_dow = datetime.strptime(d_ev, "%Y-%m-%d").weekday()
+        eff_slots = parade_slots_map[d_ev]
+        eff_set = set(eff_slots)
+
+        # (2) Clean pre-event same-DOW controls STRICTLY OUTSIDE diversion regime
+        clean_pre_ctrls = [
+            d for d in all_dates
+            if d < d_ev
+            and not (reg_start <= d <= reg_end)
+            and datetime.strptime(d, "%Y-%m-%d").weekday() == ev_dow
+            and d not in parade_date_set
+            and d not in holidays
+            and len(outage_slots_by_date.get(d, set()) & eff_set) == 0
+        ]
+        # (3b) Non-parade regime days (same day-type, no outage overlap) to isolate incremental closure effect
+        reg_base_pool = regime_non_parade_wkends if ev_dow == 6 else regime_non_parade_wkdays
+        reg_clean_ctrls = [
+            d for d in reg_base_pool if len(outage_slots_by_date.get(d, set()) & eff_set) == 0
+        ]
+        # (4) Full clean same-DOW pool (pre + post, excl. truncated 2025-05-11, regime, holiday, outage)
+        clean_dow_pool = [
+            d for d in all_dates
+            if d != end_date_truncated
+            and not (reg_start <= d <= reg_end)
+            and datetime.strptime(d, "%Y-%m-%d").weekday() == ev_dow
+            and d not in parade_date_set
+            and d not in holidays
+            and len(outage_slots_by_date.get(d, set()) & eff_set) == 0
+        ]
+
+        res_total = _eval_comparison([d_ev], clean_pre_ctrls, eff_slots, rng, compute_bootstrap=True)
+        res_inc_b = _eval_comparison([d_ev], reg_clean_ctrls, eff_slots, rng, compute_bootstrap=True)
+
+        # Save detour CSV rows tagged with attribution ("total_a_plus_b" and "incremental_b_closure_only")
+        for tag, res_obj in [("total_a_plus_b", res_total), ("incremental_b_closure_only", res_inc_b)]:
+            for row in res_obj["_lost_rows"]:
+                all_lost_csv.append({"event_date": d_ev, "effect_attribution": tag, **row})
+            for row in res_obj["_surge_rows"]:
+                all_surge_csv.append({"event_date": d_ev, "effect_attribution": tag, **row})
+
+        # Placebo test: each day in clean_dow_pool as fake event vs remaining clean_dow_pool
+        placebo_by_date = []
+        for d_p in clean_dow_pool:
+            others = [x for x in clean_dow_pool if x != d_p]
+            p_res = _eval_comparison([d_p], others, eff_slots, rng, compute_bootstrap=False)
+            placebo_by_date.append({
+                "date": d_p,
+                "did_ring_vs_rest_v_sm_kmh": p_res["did_ring_vs_rest_v_sm_kmh"]["point"],
+                "did_ring_vs_rest_median_r": p_res["did_ring_vs_rest_median_r"]["point"],
+                "detour_lost_total": p_res["detour_lost"]["total"],
+                "detour_lost_polygon_or_ring": p_res["detour_lost"]["by_zone"]["polygon"] + p_res["detour_lost"]["by_zone"]["ring_1km"],
+            })
+
+        # Also evaluate real event vs full clean_dow_pool for exact apples-to-apples rank
+        ev_vs_pool = _eval_comparison([d_ev], clean_dow_pool, eff_slots, rng, compute_bootstrap=False)
+        ev_did_pool = ev_vs_pool["did_ring_vs_rest_v_sm_kmh"]["point"]
+        ev_lost_pool = ev_vs_pool["detour_lost"]["by_zone"]["polygon"] + ev_vs_pool["detour_lost"]["by_zone"]["ring_1km"]
+        p_dids = [x["did_ring_vs_rest_v_sm_kmh"] for x in placebo_by_date if x["did_ring_vs_rest_v_sm_kmh"] is not None]
+        p_lost = [x["detour_lost_polygon_or_ring"] for x in placebo_by_date]
+        rank_did = 1 + sum(1 for v in p_dids if v < ev_did_pool) if ev_did_pool is not None else None
+        rank_lost = 1 + sum(1 for v in p_lost if v > ev_lost_pool)
+
+        print(
+            f"  Event {d_ev}: clean_pre={len(clean_pre_ctrls)} | total(a+b) DiD={res_total['did_ring_vs_rest_v_sm_kmh']['point']} | "
+            f"inc(b) DiD={res_inc_b['did_ring_vs_rest_v_sm_kmh']['point']} | "
+            f"placebo DiD=[{min(p_dids):.2f}, {max(p_dids):.2f}] (rank={rank_did}/{len(p_dids)+1}), "
+            f"placebo lost=[{min(p_lost)}, {max(p_lost)}] vs ev={ev_lost_pool} (rank={rank_lost}/{len(p_lost)+1})"
+        )
 
         event_results.append({
             "date": d_ev,
             "meta": event_meta_map[d_ev],
-            "control_dates_pre_event_same_dow": ctrls,
-            "n_control_dates": len(ctrls),
-            "zones": zone_summary,
-            "did_ring_vs_rest_v_sm_kmh": did_ring_v,
-            "did_ring_vs_rest_median_r": did_ring_r,
-            "did_polygon_vs_rest_v_sm_kmh_caveat_only": did_poly_v,
-            "detour_lost_cells_gt_drop_pct": {
-                "total": tot_lost,
-                "by_zone": lost_by_zone,
-                "pct_in_polygon_or_ring_1km": lost_in_or_adj_pct,
+            "clean_pre_event_controls": clean_pre_ctrls,
+            "regime_non_parade_controls": reg_clean_ctrls,
+            "effect_total_a_plus_b_vs_clean_pre_regime": {
+                k: v for k, v in res_total.items() if not k.startswith("_")
             },
-            "detour_surge_cells_gt_surge_pct": {
-                "total": sum(surge_by_zone.values()),
-                "by_zone": surge_by_zone,
+            "effect_b_incremental_closure_vs_regime_non_parade": {
+                k: v for k, v in res_inc_b.items() if not k.startswith("_")
+            },
+            "placebo_test_clean_same_dow_all": {
+                "clean_dow_pool_dates": clean_dow_pool,
+                "n_placebo_days": len(placebo_by_date),
+                "event_vs_full_clean_pool_did_v_sm_kmh": ev_did_pool,
+                "event_vs_full_clean_pool_lost_poly_or_ring": ev_lost_pool,
+                "placebo_did_v_sm_kmh_min": round(min(p_dids), 4) if p_dids else None,
+                "placebo_did_v_sm_kmh_max": round(max(p_dids), 4) if p_dids else None,
+                "placebo_did_v_sm_kmh_mean": round(sum(p_dids) / len(p_dids), 4) if p_dids else None,
+                "event_rank_most_negative_did": f"{rank_did}/{len(p_dids) + 1}",
+                "placebo_lost_poly_or_ring_min": min(p_lost) if p_lost else None,
+                "placebo_lost_poly_or_ring_max": max(p_lost) if p_lost else None,
+                "event_rank_highest_lost_poly_or_ring": f"{rank_lost}/{len(p_lost) + 1}",
+                "placebo_by_date": placebo_by_date,
             },
         })
 
-    # Pooled mean DiD (ring_1km vs rest) across the 4 verified events with stratified bootstrap
-    pooled_samples = []
-    for _ in range(boot_iters):
-        ev_dids = []
-        for ev_r, c_r, ev_o, c_o in zip(pooled_ev_ring_v, pooled_ctrl_ring_v, pooled_ev_rest_v, pooled_ctrl_rest_v):
-            k = len(c_r)
-            idxs = [rng.randrange(k) for _ in range(k)]
-            ev_dids.append((ev_r - sum(c_r[i] for i in idxs) / k) - (ev_o - sum(c_o[i] for i in idxs) / k))
-        pooled_samples.append(sum(ev_dids) / len(ev_dids))
-    pooled_samples.sort()
-    pooled_point = sum(
-        (ev_r - sum(c_r) / len(c_r)) - (ev_o - sum(c_o) / len(c_o))
-        for ev_r, c_r, ev_o, c_o in zip(pooled_ev_ring_v, pooled_ctrl_ring_v, pooled_ev_rest_v, pooled_ctrl_rest_v)
-    ) / len(pooled_ev_ring_v)
-    pooled_did_ring_vs_rest = {
-        "n_verified_events": len(pooled_ev_ring_v),
-        "point_kmh": round(pooled_point, 4),
-        "ci95_low_kmh": round(pooled_samples[int(0.025 * boot_iters)], 4),
-        "ci95_high_kmh": round(pooled_samples[min(boot_iters - 1, int(0.975 * boot_iters))], 4),
-    }
-
     # Write detour CSVs
-    all_lost_rows.sort(key=lambda x: (x["event_date"], x["pct_change"], -x["ctrl_avg_passes"]))
-    all_surge_rows.sort(key=lambda x: (x["event_date"], -x["pct_change"], -x["event_passes"]))
-    if all_lost_rows:
+    if all_lost_csv:
+        all_lost_csv.sort(key=lambda x: (x["event_date"], x["effect_attribution"], x["pct_change"]))
         with (rq4_dir / "detour_lost_cells.csv").open("w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(all_lost_rows[0].keys()))
+            w = csv.DictWriter(fh, fieldnames=list(all_lost_csv[0].keys()))
             w.writeheader()
-            w.writerows(all_lost_rows)
-    if all_surge_rows:
+            w.writerows(all_lost_csv)
+    if all_surge_csv:
+        all_surge_csv.sort(key=lambda x: (x["event_date"], x["effect_attribution"], -x["pct_change"]))
         with (rq4_dir / "detour_surge_cells.csv").open("w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(all_surge_rows[0].keys()))
+            w = csv.DictWriter(fh, fieldnames=list(all_surge_csv[0].keys()))
             w.writeheader()
-            w.writerows(all_surge_rows)
+            w.writerows(all_surge_csv)
 
-    # Gate: on non-holiday parade closures (18/04, 25/04, 27/04), lost-bus cells must be concentrated in/adjacent to polygon
-    # (on 30/04, public holiday service reduction also affects rest-of-city buses; report both all-4 and non-holiday-3!)
-    non_hol_events = [e for e in event_results if e["date"] not in holidays]
-    tot_lost_all = sum(e["detour_lost_cells_gt_drop_pct"]["total"] for e in event_results)
-    adj_lost_all = sum(
-        e["detour_lost_cells_gt_drop_pct"]["by_zone"]["polygon"] + e["detour_lost_cells_gt_drop_pct"]["by_zone"]["ring_1km"]
-        for e in event_results
-    )
-    tot_lost_nh = sum(e["detour_lost_cells_gt_drop_pct"]["total"] for e in non_hol_events)
+    # Gate: on non-holiday events (18, 25, 27/04), lost-bus cells in total (a+b) are concentrated in polygon+ring
+    non_hol_evs = [e for e in event_results if e["date"] not in holidays]
+    tot_lost_nh = sum(e["effect_total_a_plus_b_vs_clean_pre_regime"]["detour_lost"]["total"] for e in non_hol_evs)
     adj_lost_nh = sum(
-        e["detour_lost_cells_gt_drop_pct"]["by_zone"]["polygon"] + e["detour_lost_cells_gt_drop_pct"]["by_zone"]["ring_1km"]
-        for e in non_hol_events
+        e["effect_total_a_plus_b_vs_clean_pre_regime"]["detour_lost"]["by_zone"]["polygon"]
+        + e["effect_total_a_plus_b_vs_clean_pre_regime"]["detour_lost"]["by_zone"]["ring_1km"]
+        for e in non_hol_evs
     )
-    # Also check polygon pass drop across all 4 events
-    poly_pass_drops = [e["zones"]["polygon"]["delta_n_passes_pct"] for e in event_results]
+    poly_drops_all = [e["effect_total_a_plus_b_vs_clean_pre_regime"]["zones"]["polygon"]["delta_n_passes_pct"] for e in event_results]
     gate_detour_pass = (
-        all(d is not None and d <= -50.0 for d in poly_pass_drops)
+        all(d is not None and d <= -50.0 for d in poly_drops_all)
         and (tot_lost_nh > 0 and (adj_lost_nh / tot_lost_nh) >= 0.50)
     )
 
     # ------------------------------------------------------------------
-    # 5. Holiday 30/04-01/05 vs Typical Weekday at RQ3 Hotspots (daytime 7-18h)
+    # 6. Requirement 5: Holiday comparison (per-day counts + km/h, %, min/km)
     # ------------------------------------------------------------------
-    print("[S5.2] Comparing Holiday 30/04-01/05 vs Typical Weekday at RQ3 hotspots (7-18h)...")
+    print("[S5.2b] Computing holiday impact (per-day cell-slot counts + km/h, %, min/km)...")
     cs_day = cs_nt.filter(
         F.col("hour_vn").between(7, 18)
         & (~F.concat_ws("|", F.col("date_vn"), F.col("slot_15m")).isin(parade_all_date_slots))
     )
     cs_wk = cs_day.filter((F.col("day_type") == F.lit("weekday")) & (~F.col("date_vn").isin(list(holidays))))
-    cs_hol_2d = cs_day.filter(F.col("date_vn").isin(["2025-04-30", "2025-05-01"]))
-    cs_hol_5d = cs_day.filter(F.col("date_vn").isin(["2025-04-30", "2025-05-01", "2025-05-02", "2025-05-03", "2025-05-04"]))
+    hol_5_dates = ["2025-04-30", "2025-05-01", "2025-05-02", "2025-05-03", "2025-05-04"]
+
+    per_day_hol_rows = (
+        cs_day.filter(F.col("date_vn").isin(hol_5_dates))
+        .groupBy("date_vn")
+        .agg(F.count("*").alias("n_slots"), F.sum("total_dist_m").alias("tot_d"), F.sum("total_dt_sec").alias("tot_t"))
+        .orderBy("date_vn")
+        .collect()
+    )
+    holiday_per_day_counts = {
+        str(r["date_vn"]): {
+            "n_cell_slots": int(r["n_slots"]),
+            "bus_km": round(float(r["tot_d"]) / 1000.0, 2),
+            "network_v_sm_kmh": round((float(r["tot_d"]) / float(r["tot_t"])) * 3.6, 4),
+            "pace_min_per_km": round(60.0 / ((float(r["tot_d"]) / float(r["tot_t"])) * 3.6), 4),
+        }
+        for r in per_day_hol_rows
+    }
+    apr30_n = holiday_per_day_counts["2025-04-30"]["n_cell_slots"]
+    may01_n = holiday_per_day_counts["2025-05-01"]["n_cell_slots"]
+    apr30_share_2d = round(100.0 * apr30_n / (apr30_n + may01_n), 2)
 
     def _sub_metrics(df) -> Dict[str, Any]:
         r = df.agg(
@@ -635,60 +757,129 @@ def main() -> None:
         ).collect()[0]
         td = float(r["tot_d"] or 0.0)
         tt = float(r["tot_t"] or 0.0)
+        v = (td / tt) * 3.6 if tt > 0 else None
+        pace = (60.0 / v) if v and v > 0 else None
         return {
             "n_cell_slots": int(r["n_slots"]),
             "bus_km": round(td / 1000.0, 2),
-            "network_v_sm_kmh": round((td / tt) * 3.6, 4) if tt > 0 else None,
+            "network_v_sm_kmh": round(v, 4) if v is not None else None,
+            "pace_min_per_km": round(pace, 4) if pace is not None else None,
             "median_r": round(float(r["med_r"]), 4) if r["med_r"] is not None else None,
             "pct_r_lt_0_6_bus_km": round(100.0 * float(r["c_d"]) / td, 4) if td > 0 else None,
         }
 
+    def _hol_deltas(h: Dict[str, Any], w: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "delta_v_sm_kmh": round(h["network_v_sm_kmh"] - w["network_v_sm_kmh"], 4),
+            "pct_speed_gain": round(100.0 * (h["network_v_sm_kmh"] - w["network_v_sm_kmh"]) / w["network_v_sm_kmh"], 2),
+            "delta_pace_min_per_km": round(h["pace_min_per_km"] - w["pace_min_per_km"], 4),
+            "delta_pct_r_lt_0_6_bus_km_pp": round(h["pct_r_lt_0_6_bus_km"] - w["pct_r_lt_0_6_bus_km"], 4),
+        }
+
     def _compare_holiday(subset_cells: List[str] | None, label: str) -> Dict[str, Any]:
         w_df = cs_wk if subset_cells is None else cs_wk.filter(F.col("cell_id").isin(subset_cells))
-        h2_df = cs_hol_2d if subset_cells is None else cs_hol_2d.filter(F.col("cell_id").isin(subset_cells))
-        h5_df = cs_hol_5d if subset_cells is None else cs_hol_5d.filter(F.col("cell_id").isin(subset_cells))
-        wm = _sub_metrics(w_df)
-        h2 = _sub_metrics(h2_df)
-        h5 = _sub_metrics(h5_df)
+        m1_df = cs_day.filter(F.col("date_vn") == F.lit("2025-05-01"))
+        h2_df = cs_day.filter(F.col("date_vn").isin(["2025-04-30", "2025-05-01"]))
+        h5_df = cs_day.filter(F.col("date_vn").isin(hol_5_dates))
+        if subset_cells is not None:
+            m1_df = m1_df.filter(F.col("cell_id").isin(subset_cells))
+            h2_df = h2_df.filter(F.col("cell_id").isin(subset_cells))
+            h5_df = h5_df.filter(F.col("cell_id").isin(subset_cells))
+        wm, m1, h2, h5 = _sub_metrics(w_df), _sub_metrics(m1_df), _sub_metrics(h2_df), _sub_metrics(h5_df)
         return {
             "subset": label,
             "n_cells": len(nt_cells) if subset_cells is None else len(subset_cells),
             "typical_weekday_7_18h": wm,
-            "holiday_apr30_may01_7_18h": h2,
-            "deltas_apr30_may01_minus_weekday": {
-                "delta_v_sm_kmh": round(h2["network_v_sm_kmh"] - wm["network_v_sm_kmh"], 4),
-                "pct_speed_gain": round(100.0 * (h2["network_v_sm_kmh"] - wm["network_v_sm_kmh"]) / wm["network_v_sm_kmh"], 2),
-                "delta_pct_r_lt_0_6_bus_km_pp": round(h2["pct_r_lt_0_6_bus_km"] - wm["pct_r_lt_0_6_bus_km"], 4),
-            },
-            "holiday_apr30_may04_7_18h": h5,
-            "deltas_apr30_may04_minus_weekday": {
-                "delta_v_sm_kmh": round(h5["network_v_sm_kmh"] - wm["network_v_sm_kmh"], 4),
-                "pct_speed_gain": round(100.0 * (h5["network_v_sm_kmh"] - wm["network_v_sm_kmh"]) / wm["network_v_sm_kmh"], 2),
-                "delta_pct_r_lt_0_6_bus_km_pp": round(h5["pct_r_lt_0_6_bus_km"] - wm["pct_r_lt_0_6_bus_km"], 4),
-            },
+            "holiday_may01_only_7_18h": m1,
+            "deltas_may01_only_minus_weekday": _hol_deltas(m1, wm),
+            "holiday_apr30_may01_mostly_may01_7_18h": h2,
+            "deltas_apr30_may01_minus_weekday": _hol_deltas(h2, wm),
+            "holiday_apr30_may04_all_5_days_7_18h": h5,
+            "deltas_apr30_may04_minus_weekday": _hol_deltas(h5, wm),
         }
 
     holiday_impact = {
+        "composition_note": (
+            f"In 'apr30_may01' (7-18h, NOT outage, NOT parade), 2025-04-30 contributes only "
+            f"{apr30_n:,} / {apr30_n + may01_n:,} cell-slots ({apr30_share_2d}%) due to parade closure + outage; "
+            "the 2-day group is predominantly 2025-05-01. Metrics reported in km/h, %, and pace (min/km)."
+        ),
+        "per_day_counts_all_non_terminal_7_18h": holiday_per_day_counts,
         "all_non_terminal_cells": _compare_holiday(None, "all_non_terminal_vff_cells"),
         "rq3_top50_total_delay_hotspots": _compare_holiday(rq3_top50_ids, "rq3_top50_by_total_delay"),
         "rq3_top20_total_delay_hotspots": _compare_holiday(rq3_top20_ids, "rq3_top20_by_total_delay"),
     }
 
-    passes_ev.unpersist()
+    # ------------------------------------------------------------------
+    # 7. Requirement 7: RQ1 Diversion-Regime Sensitivity (excl. 18-30/04 from polygon & ring_1km)
+    # ------------------------------------------------------------------
+    print("[S5.2b] Computing RQ1 diversion-regime sensitivity (excl. 18-30/04 from polygon & ring_1km)...")
+    cs_wk_base = cs_wk
+    cs_wk_no_reg = cs_wk.filter(
+        ~(F.col("date_vn").between(reg_start, reg_end) & F.col("zone").isin(["polygon", "ring_1km"]))
+    )
+
+    def _rq1_headline(df) -> Dict[str, Any]:
+        r = df.agg(
+            F.count("*").alias("n_s"),
+            F.sum("total_dist_m").alias("td"),
+            F.sum("total_dt_sec").alias("tt"),
+            F.sum(F.when(F.col("r") < F.lit(cong_th), 1).otherwise(0)).alias("cs"),
+            F.sum(F.when(F.col("r") < F.lit(cong_th), F.col("total_dist_m")).otherwise(0.0)).alias("cd"),
+            F.sum(F.when(F.col("r") < F.lit(severe_th), 1).otherwise(0)).alias("ss"),
+            F.sum(F.when(F.col("r") < F.lit(severe_th), F.col("total_dist_m")).otherwise(0.0)).alias("sd"),
+        ).collect()[0]
+        n = int(r["n_s"])
+        td, tt = float(r["td"]), float(r["tt"])
+        return {
+            "n_cell_slots": n,
+            "bus_km": round(td / 1000.0, 2),
+            "network_v_sm_kmh": round((td / tt) * 3.6, 4),
+            "pct_r_lt_0_6_slots": round(100.0 * int(r["cs"]) / n, 4),
+            "pct_r_lt_0_6_bus_km": round(100.0 * float(r["cd"]) / td, 4),
+            "pct_r_lt_0_4_slots": round(100.0 * int(r["ss"]) / n, 4),
+            "pct_r_lt_0_4_bus_km": round(100.0 * float(r["sd"]) / td, 4),
+        }
+
+    rq1_b = _rq1_headline(cs_wk_base)
+    rq1_nr = _rq1_headline(cs_wk_no_reg)
+
+    def _rq1_top20(df) -> Set[str]:
+        rows = (
+            df.filter(F.col("hour_vn").isin([7, 8, 17, 18]))
+            .groupBy("cell_id")
+            .agg(
+                F.count("*").alias("n_p"),
+                F.sum("total_dist_m").alias("td"),
+                F.sum(F.when(F.col("r") < F.lit(cong_th), F.col("total_dist_m")).otherwise(0.0)).alias("cd"),
+            )
+            .filter((F.col("n_p") >= F.lit(min_rank_peak_slots)) & (F.col("td") >= F.lit(min_rank_peak_bus_km * 1000.0)))
+            .collect()
+        )
+        ranked = sorted(rows, key=lambda r: (-(float(r["cd"]) / float(r["td"])), -float(r["td"])))[:20]
+        return {str(r["cell_id"]) for r in ranked}
+
+    rq1_top20_b = _rq1_top20(cs_wk_base)
+    rq1_top20_nr = _rq1_top20(cs_wk_no_reg)
+    rq1_regime_sens = {
+        "regime_dates_excluded_from_polygon_and_ring_1km": [reg_start, reg_end],
+        "baseline_weekday_7_18h": rq1_b,
+        "excl_regime_weekday_7_18h": rq1_nr,
+        "deltas_excl_regime_minus_baseline": {
+            "delta_network_v_sm_kmh": round(rq1_nr["network_v_sm_kmh"] - rq1_b["network_v_sm_kmh"], 4),
+            "delta_pct_r_lt_0_6_slots_pp": round(rq1_nr["pct_r_lt_0_6_slots"] - rq1_b["pct_r_lt_0_6_slots"], 4),
+            "delta_pct_r_lt_0_6_bus_km_pp": round(rq1_nr["pct_r_lt_0_6_bus_km"] - rq1_b["pct_r_lt_0_6_bus_km"], 4),
+            "delta_pct_r_lt_0_4_slots_pp": round(rq1_nr["pct_r_lt_0_4_slots"] - rq1_b["pct_r_lt_0_4_slots"], 4),
+            "delta_pct_r_lt_0_4_bus_km_pp": round(rq1_nr["pct_r_lt_0_4_bus_km"] - rq1_b["pct_r_lt_0_4_bus_km"], 4),
+        },
+        "jaccard_top20_congested_cells": _jaccard(rq1_top20_b, rq1_top20_nr),
+    }
+
+    pass_cell_slot.unpersist()
     cs_nt.unpersist()
     ff_nt.unpersist()
     spark.stop()
     total_runtime_s = round(time.time() - t0, 2)
-
-    # Sanity bounds on distance & detour changes (Lesson 25)
-    sanity_bounds = {
-        "cell_dist_to_polygon_km_min": min(cell_dist_map.values()),
-        "cell_dist_to_polygon_km_max": max(cell_dist_map.values()),
-        "lost_cells_pct_change_min": min((r["pct_change"] for r in all_lost_rows), default=None),
-        "lost_cells_pct_change_max": max((r["pct_change"] for r in all_lost_rows), default=None),
-        "surge_cells_pct_change_min": min((r["pct_change"] for r in all_surge_rows), default=None),
-        "surge_cells_pct_change_max": max((r["pct_change"] for r in all_surge_rows), default=None),
-    }
 
     summary = {
         "limitations": (
@@ -697,24 +888,48 @@ def main() -> None:
             "Inside-polygon v_sm during closures reflects only remaining buses and is NOT general traffic speed; "
             "primary conclusions rely on ring_1km vs rest DiD and n_passes shifts."
         ),
+        "bootstrap_ci_caveat": (
+            "Bootstrap 95% CIs resample the 4 clean pre-event control days and therefore reflect ONLY "
+            "sampling error of the control-group mean, NOT full day-to-day variability. "
+            "Use the placebo distribution and exact event rank for inference."
+        ),
+        "window_end_convention": (
+            f"parade_window_end_inclusive={cal.get('parade_window_end_inclusive', True)}: "
+            "any 15-min slot overlapping [start, end] inclusive is included "
+            "(e.g., 2025-04-27 declared 03:00-13:00 includes slot 13:00-13:14 -> effective_window_ict ['03:00', '13:14'])."
+        ),
         "spatial_zones": {
             "ring_km_threshold": ring_km,
             "non_terminal_vff_cell_counts": zone_counts,
         },
+        "diversion_regime_detection": {
+            "config_regime": [reg_start, reg_end],
+            "detected_regime_start": det_start,
+            "detected_regime_end": det_end,
+            "detected_n_days": len(detected_dates),
+            "pre_regime_median_polygon_share_pct": round(pre_med_share, 4),
+            "detection_threshold_pct_lt": round(detect_thresh_pct, 4),
+            "in_regime_polygon_share_pct_min": min(reg_shares) if reg_shares else None,
+            "in_regime_polygon_share_pct_max": max(reg_shares) if reg_shares else None,
+            "post_regime_median_polygon_share_pct": round(_median(post_shares), 4) if post_shares else None,
+            "source_note": reg_cfg["source_note"],
+            "daily_series_csv": "results/rq4/polygon_diversion_regime.csv",
+        },
+        "effect_a_diversion_regime_05_20h": {
+            "regime_non_parade_dates": regime_non_parade_all,
+            "pre_regime_clean_dates_count": len(pre_regime_clean_all),
+            **{k: v for k, v in effect_a_res.items() if not k.startswith("_")},
+        },
         "verified_parade_events": event_results,
-        "pooled_did_ring_vs_rest_v_sm_kmh": pooled_did_ring_vs_rest,
         "gate_detour_spatial_concentration": {
-            "polygon_pass_drop_pct_all_4_events": poly_pass_drops,
-            "non_holiday_events_lost_total": tot_lost_nh,
+            "polygon_pass_drop_pct_all_4_events_total_a_plus_b": poly_drops_all,
+            "non_holiday_events_lost_total_a_plus_b": tot_lost_nh,
             "non_holiday_events_lost_in_polygon_or_ring": adj_lost_nh,
             "non_holiday_events_pct_in_polygon_or_ring": round(100.0 * adj_lost_nh / tot_lost_nh, 2) if tot_lost_nh else 0.0,
-            "all_4_events_lost_total": tot_lost_all,
-            "all_4_events_lost_in_polygon_or_ring": adj_lost_all,
-            "all_4_events_pct_in_polygon_or_ring": round(100.0 * adj_lost_all / tot_lost_all, 2) if tot_lost_all else 0.0,
             "pass": gate_detour_pass,
         },
         "holiday_impact_at_rq3_hotspots": holiday_impact,
-        "sanity_bounds": sanity_bounds,
+        "rq1_diversion_regime_sensitivity": rq1_regime_sens,
         "total_runtime_s": total_runtime_s,
     }
     write_result(
@@ -723,14 +938,13 @@ def main() -> None:
         script="pipelines/batch/07_rq4_events.py",
         input_ref="data/lake/cell_slot + data/lake/segments + data/lake/baselines/free_flow + results/rq3/top50_by_total_delay.csv",
         date_range=[cal["dataset_start_ict"][:10], cal["dataset_end_ict"][:10]],
-        filters=f"non-terminal v_ff cells, ring_km={ring_km}, drop>{detour_drop_pct}%, surge>{detour_surge_pct}%, min_ctrl={detour_min_ctrl}",
+        filters=f"non-terminal v_ff cells, ring_km={ring_km}, clean controls excl. regime {reg_start}..{reg_end}",
         rows_in=rows_in,
         runtime_s=total_runtime_s,
         subdir="rq4",
         git_sha=run_git_sha,
     )
-
-    print(f"[S5.2] DONE in {total_runtime_s}s | gate_detour_pass={gate_detour_pass} | pooled_DiD_ring={pooled_did_ring_vs_rest}")
+    print(f"[S5.2b] DONE in {total_runtime_s}s | gate_detour_pass={gate_detour_pass} | rq1_regime_jaccard={rq1_regime_sens['jaccard_top20_congested_cells']}")
 
 
 if __name__ == "__main__":
