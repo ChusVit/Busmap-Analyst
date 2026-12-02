@@ -52,7 +52,8 @@ def test_baselines_strictly_train_only():
     b_json = REPO_ROOT / cfg["paths"]["results_dir"] / "04_baselines_summary.json"
     assert b_json.exists(), "Missing results/04_baselines_summary.json"
     data = json.loads(b_json.read_text(encoding="utf-8"))["data"]
-    max_used = str(data["anti_leakage_check"]["max_date_used"])
+    max_used = str(data["train_leakage_check"]["max_date_used"])
+    assert data["train_leakage_check"]["assert_max_date_le_train_end"] is True
     assert max_used <= train_end, f"Baseline leakage: max_date_used={max_used} > train_end={train_end}"
 
 
