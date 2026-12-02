@@ -1,0 +1,164 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/03_coverage.py",
+    "git_sha": "9367463",
+    "generated_at": "2026-12-02T12:54:26+07:00",
+    "input": "data/lake/segments + data/lake/baselines/free_flow + results/01_outage_slots.csv",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "moving segments (~dwell & ~layover & ~outage); noise requires both adjacent windows total_dist_m >= 150m",
+    "rows_in": 51101244,
+    "runtime_s": 69.48,
+    "config_hash": "a319f051131a"
+  },
+  "data": {
+    "parameters": {
+      "window_sizes_min": [
+        5,
+        15,
+        30
+      ],
+      "min_cell_slot_dist_m": 150,
+      "service_hours_ict": [
+        5,
+        22
+      ],
+      "cells_with_v_ff": 1934,
+      "full_days_count": 51,
+      "boundary_partial_days_excluded_from_grid": [
+        "2025-03-20",
+        "2025-05-11"
+      ]
+    },
+    "by_window_size": [
+      {
+        "window_minutes": 5,
+        "runtime_s": 21.91,
+        "denom_i_observed_cell_windows": {
+          "definition": "all non-outage cell-windows with >= 1 moving segment",
+          "total_observed_windows": 10000096,
+          "windows_ge_2_buses": 3837434,
+          "pct_ge_2_buses": 38.374,
+          "windows_ge_3_buses": 1258149,
+          "pct_ge_3_buses": 12.5814
+        },
+        "denom_ii_vff_service_grid": {
+          "definition": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
+          "full_days_count": 51,
+          "non_outage_service_date_windows": 9858,
+          "total_grid_cell_windows": 19065372,
+          "observed_ge_1_seg_windows": 9229224,
+          "pct_ge_1_seg": 48.4083,
+          "windows_ge_2_buses": 3657925,
+          "pct_ge_2_buses": 19.1862,
+          "windows_ge_3_buses": 1203805,
+          "pct_ge_3_buses": 6.3141
+        },
+        "noise_adjacent_windows": {
+          "filter": "both t and t+1 have total_dist_m >= 150m, same cell & date_vn",
+          "n_adjacent_pairs": 4416070,
+          "median_abs_diff_kmh": 4.6982,
+          "p25_abs_diff_kmh": 2.1166,
+          "p75_abs_diff_kmh": 8.7644,
+          "mean_abs_diff_kmh": 6.3434,
+          "std_diff_kmh": 8.6447
+        },
+        "weighted_coverage_bus_km": {
+          "total_moving_non_outage_bus_km": 3644486.23,
+          "bus_km_in_ge_2_buses": 2236810.93,
+          "pct_bus_km_ge_2_buses": 61.3752,
+          "bus_km_in_ge_2_buses_and_ge_150m": 2223607.18,
+          "pct_bus_km_ge_2_buses_and_ge_150m": 61.0129
+        }
+      },
+      {
+        "window_minutes": 15,
+        "runtime_s": 18.9,
+        "denom_i_observed_cell_windows": {
+          "definition": "all non-outage cell-windows with >= 1 moving segment",
+          "total_observed_windows": 5189562,
+          "windows_ge_2_buses": 3689558,
+          "pct_ge_2_buses": 71.0957,
+          "windows_ge_3_buses": 2321633,
+          "pct_ge_3_buses": 44.7366
+        },
+        "denom_ii_vff_service_grid": {
+          "definition": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
+          "full_days_count": 51,
+          "non_outage_service_date_windows": 3286,
+          "total_grid_cell_windows": 6355124,
+          "observed_ge_1_seg_windows": 4666934,
+          "pct_ge_1_seg": 73.4358,
+          "windows_ge_2_buses": 3483425,
+          "pct_ge_2_buses": 54.8129,
+          "windows_ge_3_buses": 2217870,
+          "pct_ge_3_buses": 34.8989
+        },
+        "noise_adjacent_windows": {
+          "filter": "both t and t+1 have total_dist_m >= 150m, same cell & date_vn",
+          "n_adjacent_pairs": 3951111,
+          "median_abs_diff_kmh": 3.4265,
+          "p25_abs_diff_kmh": 1.5392,
+          "p75_abs_diff_kmh": 6.4619,
+          "mean_abs_diff_kmh": 4.746,
+          "std_diff_kmh": 6.6149
+        },
+        "weighted_coverage_bus_km": {
+          "total_moving_non_outage_bus_km": 3644486.23,
+          "bus_km_in_ge_2_buses": 3289187.51,
+          "pct_bus_km_ge_2_buses": 90.2511,
+          "bus_km_in_ge_2_buses_and_ge_150m": 3281890.32,
+          "pct_bus_km_ge_2_buses_and_ge_150m": 90.0508
+        }
+      },
+      {
+        "window_minutes": 30,
+        "runtime_s": 16.3,
+        "denom_i_observed_cell_windows": {
+          "definition": "all non-outage cell-windows with >= 1 moving segment",
+          "total_observed_windows": 2956270,
+          "windows_ge_2_buses": 2434075,
+          "pct_ge_2_buses": 82.336,
+          "windows_ge_3_buses": 2034998,
+          "pct_ge_3_buses": 68.8367
+        },
+        "denom_ii_vff_service_grid": {
+          "definition": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
+          "full_days_count": 51,
+          "non_outage_service_date_windows": 1639,
+          "total_grid_cell_windows": 3169826,
+          "observed_ge_1_seg_windows": 2569342,
+          "pct_ge_1_seg": 81.0562,
+          "windows_ge_2_buses": 2244816,
+          "pct_ge_2_buses": 70.8183,
+          "windows_ge_3_buses": 1916251,
+          "pct_ge_3_buses": 60.4529
+        },
+        "noise_adjacent_windows": {
+          "filter": "both t and t+1 have total_dist_m >= 150m, same cell & date_vn",
+          "n_adjacent_pairs": 2436848,
+          "median_abs_diff_kmh": 2.8279,
+          "p25_abs_diff_kmh": 1.2658,
+          "p75_abs_diff_kmh": 5.4015,
+          "mean_abs_diff_kmh": 4.0338,
+          "std_diff_kmh": 5.7535
+        },
+        "weighted_coverage_bus_km": {
+          "total_moving_non_outage_bus_km": 3644486.23,
+          "bus_km_in_ge_2_buses": 3520319.98,
+          "pct_bus_km_ge_2_buses": 96.593,
+          "bus_km_in_ge_2_buses_and_ge_150m": 3516875.48,
+          "pct_bus_km_ge_2_buses_and_ge_150m": 96.4985
+        }
+      }
+    ],
+    "milestone_1_comparison": {
+      "milestone_reported_5min_pct_ge_2_buses": 24.0,
+      "milestone_reported_15min_pct_ge_2_buses": 64.0,
+      "milestone_denominator_note": "khong ro (Milestone 1 chi ghi 24% cho 5 phut va 64% cho 15 phut, khong neu ro mau so la cell-window quan sat hay toan luoi dich vu)"
+    },
+    "total_runtime_s": 69.48
+  }
+}
