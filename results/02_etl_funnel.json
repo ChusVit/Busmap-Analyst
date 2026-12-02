@@ -1,0 +1,1531 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/02_etl.py",
+    "git_sha": "894f0b6",
+    "generated_at": "2026-12-02T10:04:21+07:00",
+    "input": "data/lake/staging + results/01_outage_slots.csv",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "exact_dedup -> drop_absurd -> drop_veh_day_gt50pct_out -> bbox -> drop_near_dup -> speed_0_85; attach is_outage_slot",
+    "rows_in": 103022631,
+    "runtime_s": 397.07,
+    "config_hash": "d4fef9f439f8"
+  },
+  "data": {
+    "funnel": [
+      {
+        "step": 1,
+        "name": "exact_dedup",
+        "rule": "global deterministic dedup on (vehicle, datetime); round x/y=6, max non-null, min shard_id",
+        "rows_in": 103022631,
+        "rows_dropped": 4683352,
+        "rows_out": 98339279,
+        "dropped_pct_of_in": 4.5459
+      },
+      {
+        "step": 2,
+        "name": "drop_absurd_coords",
+        "rule": "drop null x/y or |x| > 180 or |y| > 90; normalize coords (std x=lng, y=lat)",
+        "rows_in": 98339279,
+        "rows_dropped": 9,
+        "rows_out": 98339270,
+        "dropped_pct_of_in": 9e-06
+      },
+      {
+        "step": 3,
+        "name": "drop_vehicle_days_outside_bbox",
+        "rule": "drop (vehicle, date_vn) with > 50.0% pings outside HCMC bbox (pre-bbox filter)",
+        "rows_in": 98339270,
+        "rows_dropped": 208050,
+        "rows_out": 98131220,
+        "dropped_pct_of_in": 0.2019
+      },
+      {
+        "step": 4,
+        "name": "filter_bbox",
+        "rule": "keep lat in [10.35, 11.16] and lng in [106.35, 107.02]",
+        "rows_in": 98131220,
+        "rows_dropped": 2831,
+        "rows_out": 98128389,
+        "dropped_pct_of_in": 0.0027
+      },
+      {
+        "step": 5,
+        "name": "drop_near_duplicates",
+        "rule": "ordered by (vehicle, datetime): drop if 0 < dt <= 9s AND (round(5) equal OR dist < 5.0m)",
+        "rows_in": 98128389,
+        "rows_dropped": 3043618,
+        "rows_out": 95084771,
+        "dropped_pct_of_in": 2.9543
+      },
+      {
+        "step": 6,
+        "name": "filter_speed",
+        "rule": "protobuf3 coalesce (speed->0, ignition/door->False); keep speed_kmh in [0.0, 85.0]",
+        "rows_in": 95084771,
+        "rows_dropped": 72,
+        "rows_out": 95084699,
+        "dropped_pct_of_in": 7e-05
+      }
+    ],
+    "summary": {
+      "rows_in": 103022631,
+      "total_dropped": 7937932,
+      "total_dropped_pct": 7.705,
+      "rows_out": 95084699,
+      "rows_out_verified_on_disk": 95084699,
+      "retained_pct": 92.295,
+      "swapped_coords_fixed": 0,
+      "output_parquet_dir": "data/lake/pings",
+      "output_parquet_size_gb": 1.2956,
+      "output_parquet_files": 53,
+      "output_partitions_count": 53,
+      "stage_timings_s": {
+        "stage1_exact_dedup_s": 158.4,
+        "stage2_4_spatial_filters_s": 10.65,
+        "stage5_6_window_materialize_s": 128.61,
+        "stage_gate2_metrics_s": 5.98,
+        "stage_write_lake_s": 86.79,
+        "stage_verify_disk_s": 5.49
+      },
+      "total_runtime_s": 397.07
+    },
+    "gate_1_funnel_accounting": {
+      "rows_in": 103022631,
+      "rows_after_exact_dedup": 98339279,
+      "total_dropped": 7937932,
+      "rows_out": 95084699,
+      "rows_out_verified_on_disk": 95084699,
+      "in_minus_dropped_equals_out": true
+    },
+    "gate_2_near_dup_effect_mar22_vs_mar26": {
+      "before_near_dup": {
+        "2025-03-26": {
+          "total_consecutive_pairs": 2102602,
+          "pairs_dt_1_9s": 305036,
+          "pct_dt_1_9s": 14.5075,
+          "pairs_dt_1_60s": 2040958,
+          "pairs_dt_1_60s_speed_gt_85": 16020,
+          "pct_dt_1_60s_speed_gt_85": 0.7849,
+          "pairs_dt_1_9s_speed_gt_85": 14205,
+          "pct_dt_1_9s_speed_gt_85": 4.6568
+        },
+        "2025-03-22": {
+          "total_consecutive_pairs": 1940406,
+          "pairs_dt_1_9s": 59645,
+          "pct_dt_1_9s": 3.0738,
+          "pairs_dt_1_60s": 1878545,
+          "pairs_dt_1_60s_speed_gt_85": 1403,
+          "pct_dt_1_60s_speed_gt_85": 0.0747,
+          "pairs_dt_1_9s_speed_gt_85": 803,
+          "pct_dt_1_9s_speed_gt_85": 1.3463
+        }
+      },
+      "after_near_dup": {
+        "2025-03-26": {
+          "total_consecutive_pairs": 1869710,
+          "pairs_dt_1_9s": 68733,
+          "pct_dt_1_9s": 3.6761,
+          "pairs_dt_1_60s": 1807597,
+          "pairs_dt_1_60s_speed_gt_85": 15084,
+          "pct_dt_1_60s_speed_gt_85": 0.8345,
+          "pairs_dt_1_9s_speed_gt_85": 13607,
+          "pct_dt_1_9s_speed_gt_85": 19.7969
+        },
+        "2025-03-22": {
+          "total_consecutive_pairs": 1914872,
+          "pairs_dt_1_9s": 32827,
+          "pct_dt_1_9s": 1.7143,
+          "pairs_dt_1_60s": 1851581,
+          "pairs_dt_1_60s_speed_gt_85": 1316,
+          "pct_dt_1_60s_speed_gt_85": 0.0711,
+          "pairs_dt_1_9s_speed_gt_85": 722,
+          "pct_dt_1_9s_speed_gt_85": 2.1994
+        }
+      }
+    },
+    "gate_3_mar25_30_daily_pings_vs_normal_median": {
+      "normal_reference_medians_by_day_type": {
+        "weekday": {
+          "median_pings": 1919822.5,
+          "reference_days_count": 20,
+          "reference_dates": [
+            "2025-03-21",
+            "2025-04-01",
+            "2025-04-02",
+            "2025-04-03",
+            "2025-04-04",
+            "2025-04-08",
+            "2025-04-09",
+            "2025-04-10",
+            "2025-04-11",
+            "2025-04-14",
+            "2025-04-15",
+            "2025-04-16",
+            "2025-04-17",
+            "2025-04-26",
+            "2025-04-28",
+            "2025-04-29",
+            "2025-05-06",
+            "2025-05-07",
+            "2025-05-08",
+            "2025-05-09"
+          ]
+        },
+        "sat": {
+          "median_pings": 1904023,
+          "reference_days_count": 5,
+          "reference_dates": [
+            "2025-03-22",
+            "2025-04-05",
+            "2025-04-12",
+            "2025-04-19",
+            "2025-05-10"
+          ]
+        },
+        "sun_holiday": {
+          "median_pings": 1899622,
+          "reference_days_count": 3,
+          "reference_dates": [
+            "2025-03-23",
+            "2025-04-06",
+            "2025-04-20"
+          ]
+        }
+      },
+      "mar25_to_mar30": [
+        {
+          "date_vn": "2025-03-25",
+          "day_type": "weekday",
+          "has_outage_slots": false,
+          "pings_before_near_dup": 2196907,
+          "pings_after_etl": 1966071,
+          "normal_same_day_type_median": 1919822.5,
+          "diff_pct_vs_normal_median": 2.409,
+          "within_3pct": true
+        },
+        {
+          "date_vn": "2025-03-26",
+          "day_type": "weekday",
+          "has_outage_slots": true,
+          "pings_before_near_dup": 2102608,
+          "pings_after_etl": 1869717,
+          "normal_same_day_type_median": 1919822.5,
+          "diff_pct_vs_normal_median": -2.6099,
+          "within_3pct": true
+        },
+        {
+          "date_vn": "2025-03-27",
+          "day_type": "weekday",
+          "has_outage_slots": false,
+          "pings_before_near_dup": 2157129,
+          "pings_after_etl": 1924719,
+          "normal_same_day_type_median": 1919822.5,
+          "diff_pct_vs_normal_median": 0.255,
+          "within_3pct": true
+        },
+        {
+          "date_vn": "2025-03-28",
+          "day_type": "weekday",
+          "has_outage_slots": false,
+          "pings_before_near_dup": 2205405,
+          "pings_after_etl": 1965224,
+          "normal_same_day_type_median": 1919822.5,
+          "diff_pct_vs_normal_median": 2.3649,
+          "within_3pct": true
+        },
+        {
+          "date_vn": "2025-03-29",
+          "day_type": "sat",
+          "has_outage_slots": false,
+          "pings_before_near_dup": 2211327,
+          "pings_after_etl": 1973106,
+          "normal_same_day_type_median": 1904023,
+          "diff_pct_vs_normal_median": 3.6283,
+          "within_3pct": false
+        },
+        {
+          "date_vn": "2025-03-30",
+          "day_type": "sun_holiday",
+          "has_outage_slots": false,
+          "pings_before_near_dup": 2185963,
+          "pings_after_etl": 1950281,
+          "normal_same_day_type_median": 1899622,
+          "diff_pct_vs_normal_median": 2.6668,
+          "within_3pct": true
+        }
+      ]
+    },
+    "gate_4_outage_slot_pings_by_date": {
+      "total_outage_slot_pings": 879180,
+      "total_outage_slot_pct_of_out": 0.9246,
+      "days_with_outage_pings": 9,
+      "by_date_vn": [
+        {
+          "date_vn": "2025-03-20",
+          "outage_slot_pings": 57731,
+          "total_pings_out": 1517449,
+          "outage_slot_pct": 3.8045
+        },
+        {
+          "date_vn": "2025-03-26",
+          "outage_slot_pings": 114896,
+          "total_pings_out": 1869717,
+          "outage_slot_pct": 6.1451
+        },
+        {
+          "date_vn": "2025-04-13",
+          "outage_slot_pings": 53701,
+          "total_pings_out": 1837990,
+          "outage_slot_pct": 2.9217
+        },
+        {
+          "date_vn": "2025-04-21",
+          "outage_slot_pings": 284144,
+          "total_pings_out": 1070694,
+          "outage_slot_pct": 26.5383
+        },
+        {
+          "date_vn": "2025-04-22",
+          "outage_slot_pings": 207626,
+          "total_pings_out": 980785,
+          "outage_slot_pct": 21.1694
+        },
+        {
+          "date_vn": "2025-04-23",
+          "outage_slot_pings": 10913,
+          "total_pings_out": 1860563,
+          "outage_slot_pct": 0.5865
+        },
+        {
+          "date_vn": "2025-04-24",
+          "outage_slot_pings": 36230,
+          "total_pings_out": 966142,
+          "outage_slot_pct": 3.75
+        },
+        {
+          "date_vn": "2025-04-30",
+          "outage_slot_pings": 57408,
+          "total_pings_out": 948059,
+          "outage_slot_pct": 6.0553
+        },
+        {
+          "date_vn": "2025-05-05",
+          "outage_slot_pings": 56531,
+          "total_pings_out": 1771594,
+          "outage_slot_pct": 3.191
+        }
+      ]
+    },
+    "dropped_vehicle_days_outside_bbox": {
+      "threshold_pct": 50.0,
+      "count_vehicle_days": 65,
+      "total_pings_dropped": 208050,
+      "vehicle_days": [
+        {
+          "vehicle": "2ab23af5c66fa46d03fd8bc1b8a28288026a5cd5ad6eae23ffaee745c4afe23c",
+          "date_vn": "2025-03-25",
+          "total_pings": 308,
+          "outside_pings": 308,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2ab23af5c66fa46d03fd8bc1b8a28288026a5cd5ad6eae23ffaee745c4afe23c",
+          "date_vn": "2025-03-26",
+          "total_pings": 962,
+          "outside_pings": 962,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2ab23af5c66fa46d03fd8bc1b8a28288026a5cd5ad6eae23ffaee745c4afe23c",
+          "date_vn": "2025-03-31",
+          "total_pings": 273,
+          "outside_pings": 273,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2ab23af5c66fa46d03fd8bc1b8a28288026a5cd5ad6eae23ffaee745c4afe23c",
+          "date_vn": "2025-04-14",
+          "total_pings": 530,
+          "outside_pings": 530,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2ab23af5c66fa46d03fd8bc1b8a28288026a5cd5ad6eae23ffaee745c4afe23c",
+          "date_vn": "2025-04-18",
+          "total_pings": 1185,
+          "outside_pings": 1185,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2ab23af5c66fa46d03fd8bc1b8a28288026a5cd5ad6eae23ffaee745c4afe23c",
+          "date_vn": "2025-04-21",
+          "total_pings": 255,
+          "outside_pings": 255,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2ab23af5c66fa46d03fd8bc1b8a28288026a5cd5ad6eae23ffaee745c4afe23c",
+          "date_vn": "2025-04-25",
+          "total_pings": 1533,
+          "outside_pings": 1533,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-02",
+          "total_pings": 2763,
+          "outside_pings": 2177,
+          "outside_pct": 78.7912
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-03",
+          "total_pings": 4333,
+          "outside_pings": 4333,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-04",
+          "total_pings": 2996,
+          "outside_pings": 2996,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-05",
+          "total_pings": 4067,
+          "outside_pings": 4067,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-06",
+          "total_pings": 4324,
+          "outside_pings": 4324,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-07",
+          "total_pings": 4318,
+          "outside_pings": 4318,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-08",
+          "total_pings": 4320,
+          "outside_pings": 4320,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-09",
+          "total_pings": 4327,
+          "outside_pings": 4327,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-10",
+          "total_pings": 4355,
+          "outside_pings": 4355,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "2b2137ac6227eb3621ed1afd214690a8a05ee80ada581083b7de00c88d73f63a",
+          "date_vn": "2025-05-11",
+          "total_pings": 1271,
+          "outside_pings": 1271,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-20",
+          "total_pings": 3486,
+          "outside_pings": 3486,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-21",
+          "total_pings": 3594,
+          "outside_pings": 3594,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-22",
+          "total_pings": 4294,
+          "outside_pings": 4294,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-23",
+          "total_pings": 3179,
+          "outside_pings": 3179,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-24",
+          "total_pings": 3208,
+          "outside_pings": 3208,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-25",
+          "total_pings": 3391,
+          "outside_pings": 3391,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-26",
+          "total_pings": 4216,
+          "outside_pings": 4216,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-27",
+          "total_pings": 3476,
+          "outside_pings": 3476,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-28",
+          "total_pings": 4648,
+          "outside_pings": 4648,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-29",
+          "total_pings": 2894,
+          "outside_pings": 2894,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-30",
+          "total_pings": 2965,
+          "outside_pings": 2965,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-03-31",
+          "total_pings": 3037,
+          "outside_pings": 3037,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-04-01",
+          "total_pings": 2950,
+          "outside_pings": 2950,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-04-02",
+          "total_pings": 3055,
+          "outside_pings": 3055,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-04-03",
+          "total_pings": 2457,
+          "outside_pings": 2457,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-04-04",
+          "total_pings": 8367,
+          "outside_pings": 8367,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "514fee152291e3a6a4aad23ea08f45cf46e362b6b39d211c262d33bf2f4daa55",
+          "date_vn": "2025-04-05",
+          "total_pings": 7616,
+          "outside_pings": 7544,
+          "outside_pct": 99.0546
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-20",
+          "total_pings": 3879,
+          "outside_pings": 3879,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-21",
+          "total_pings": 4072,
+          "outside_pings": 4072,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-22",
+          "total_pings": 2926,
+          "outside_pings": 2926,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-23",
+          "total_pings": 4289,
+          "outside_pings": 4289,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-24",
+          "total_pings": 3965,
+          "outside_pings": 3965,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-25",
+          "total_pings": 3990,
+          "outside_pings": 3990,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-26",
+          "total_pings": 3847,
+          "outside_pings": 3847,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-27",
+          "total_pings": 4208,
+          "outside_pings": 4208,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-28",
+          "total_pings": 3921,
+          "outside_pings": 3921,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-29",
+          "total_pings": 4146,
+          "outside_pings": 4146,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-30",
+          "total_pings": 4101,
+          "outside_pings": 4101,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-03-31",
+          "total_pings": 4165,
+          "outside_pings": 4165,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-04-01",
+          "total_pings": 3766,
+          "outside_pings": 3766,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-04-02",
+          "total_pings": 4342,
+          "outside_pings": 4342,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-04-03",
+          "total_pings": 1350,
+          "outside_pings": 1350,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-04-04",
+          "total_pings": 7604,
+          "outside_pings": 7604,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "5fb36955cf5acb79a07605de744865b565df3f30ca6bb94927446a8ba94456b7",
+          "date_vn": "2025-04-05",
+          "total_pings": 7804,
+          "outside_pings": 7606,
+          "outside_pct": 97.4628
+        },
+        {
+          "vehicle": "f0f4c95182eb8c143f6a93cc6adf7e9f3791572fdd484fb785ff7f47e45f3c90",
+          "date_vn": "2025-03-25",
+          "total_pings": 1537,
+          "outside_pings": 1537,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "f0f4c95182eb8c143f6a93cc6adf7e9f3791572fdd484fb785ff7f47e45f3c90",
+          "date_vn": "2025-03-26",
+          "total_pings": 1215,
+          "outside_pings": 1215,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "f0f4c95182eb8c143f6a93cc6adf7e9f3791572fdd484fb785ff7f47e45f3c90",
+          "date_vn": "2025-03-31",
+          "total_pings": 603,
+          "outside_pings": 603,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "f0f4c95182eb8c143f6a93cc6adf7e9f3791572fdd484fb785ff7f47e45f3c90",
+          "date_vn": "2025-04-14",
+          "total_pings": 3192,
+          "outside_pings": 3192,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "f0f4c95182eb8c143f6a93cc6adf7e9f3791572fdd484fb785ff7f47e45f3c90",
+          "date_vn": "2025-04-18",
+          "total_pings": 3113,
+          "outside_pings": 3113,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "f0f4c95182eb8c143f6a93cc6adf7e9f3791572fdd484fb785ff7f47e45f3c90",
+          "date_vn": "2025-04-21",
+          "total_pings": 926,
+          "outside_pings": 926,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "f0f4c95182eb8c143f6a93cc6adf7e9f3791572fdd484fb785ff7f47e45f3c90",
+          "date_vn": "2025-04-25",
+          "total_pings": 2679,
+          "outside_pings": 2679,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "fef9a4aab60534214ae1ddbfbf3b4bccf86c3c07a21ef8e2e13d4c2b520243a5",
+          "date_vn": "2025-03-25",
+          "total_pings": 1535,
+          "outside_pings": 1535,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "fef9a4aab60534214ae1ddbfbf3b4bccf86c3c07a21ef8e2e13d4c2b520243a5",
+          "date_vn": "2025-03-26",
+          "total_pings": 1191,
+          "outside_pings": 1191,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "fef9a4aab60534214ae1ddbfbf3b4bccf86c3c07a21ef8e2e13d4c2b520243a5",
+          "date_vn": "2025-03-31",
+          "total_pings": 601,
+          "outside_pings": 601,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "fef9a4aab60534214ae1ddbfbf3b4bccf86c3c07a21ef8e2e13d4c2b520243a5",
+          "date_vn": "2025-04-14",
+          "total_pings": 3233,
+          "outside_pings": 3233,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "fef9a4aab60534214ae1ddbfbf3b4bccf86c3c07a21ef8e2e13d4c2b520243a5",
+          "date_vn": "2025-04-18",
+          "total_pings": 3044,
+          "outside_pings": 3044,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "fef9a4aab60534214ae1ddbfbf3b4bccf86c3c07a21ef8e2e13d4c2b520243a5",
+          "date_vn": "2025-04-21",
+          "total_pings": 1061,
+          "outside_pings": 1061,
+          "outside_pct": 100.0
+        },
+        {
+          "vehicle": "fef9a4aab60534214ae1ddbfbf3b4bccf86c3c07a21ef8e2e13d4c2b520243a5",
+          "date_vn": "2025-04-25",
+          "total_pings": 2792,
+          "outside_pings": 2792,
+          "outside_pct": 100.0
+        }
+      ]
+    },
+    "near_dup_dropped_by_date_vn": [
+      {
+        "date_vn": "2025-03-20",
+        "pre_near_dup_rows": 1540029,
+        "near_dup_dropped": 22579,
+        "near_dup_dropped_pct": 1.4661
+      },
+      {
+        "date_vn": "2025-03-21",
+        "pre_near_dup_rows": 1947553,
+        "near_dup_dropped": 25120,
+        "near_dup_dropped_pct": 1.2898
+      },
+      {
+        "date_vn": "2025-03-22",
+        "pre_near_dup_rows": 1940409,
+        "near_dup_dropped": 25534,
+        "near_dup_dropped_pct": 1.3159
+      },
+      {
+        "date_vn": "2025-03-23",
+        "pre_near_dup_rows": 1923580,
+        "near_dup_dropped": 23955,
+        "near_dup_dropped_pct": 1.2453
+      },
+      {
+        "date_vn": "2025-03-24",
+        "pre_near_dup_rows": 2002219,
+        "near_dup_dropped": 92031,
+        "near_dup_dropped_pct": 4.5965
+      },
+      {
+        "date_vn": "2025-03-25",
+        "pre_near_dup_rows": 2196907,
+        "near_dup_dropped": 230836,
+        "near_dup_dropped_pct": 10.5073
+      },
+      {
+        "date_vn": "2025-03-26",
+        "pre_near_dup_rows": 2102608,
+        "near_dup_dropped": 232891,
+        "near_dup_dropped_pct": 11.0763
+      },
+      {
+        "date_vn": "2025-03-27",
+        "pre_near_dup_rows": 2157129,
+        "near_dup_dropped": 232409,
+        "near_dup_dropped_pct": 10.774
+      },
+      {
+        "date_vn": "2025-03-28",
+        "pre_near_dup_rows": 2205405,
+        "near_dup_dropped": 240180,
+        "near_dup_dropped_pct": 10.8905
+      },
+      {
+        "date_vn": "2025-03-29",
+        "pre_near_dup_rows": 2211327,
+        "near_dup_dropped": 238220,
+        "near_dup_dropped_pct": 10.7727
+      },
+      {
+        "date_vn": "2025-03-30",
+        "pre_near_dup_rows": 2185963,
+        "near_dup_dropped": 235679,
+        "near_dup_dropped_pct": 10.7815
+      },
+      {
+        "date_vn": "2025-03-31",
+        "pre_near_dup_rows": 1992915,
+        "near_dup_dropped": 88543,
+        "near_dup_dropped_pct": 4.4429
+      },
+      {
+        "date_vn": "2025-04-01",
+        "pre_near_dup_rows": 1974136,
+        "near_dup_dropped": 28210,
+        "near_dup_dropped_pct": 1.429
+      },
+      {
+        "date_vn": "2025-04-02",
+        "pre_near_dup_rows": 1942347,
+        "near_dup_dropped": 26603,
+        "near_dup_dropped_pct": 1.3696
+      },
+      {
+        "date_vn": "2025-04-03",
+        "pre_near_dup_rows": 1972154,
+        "near_dup_dropped": 28364,
+        "near_dup_dropped_pct": 1.4382
+      },
+      {
+        "date_vn": "2025-04-04",
+        "pre_near_dup_rows": 1981765,
+        "near_dup_dropped": 25976,
+        "near_dup_dropped_pct": 1.3108
+      },
+      {
+        "date_vn": "2025-04-05",
+        "pre_near_dup_rows": 1918150,
+        "near_dup_dropped": 24179,
+        "near_dup_dropped_pct": 1.2605
+      },
+      {
+        "date_vn": "2025-04-06",
+        "pre_near_dup_rows": 1862696,
+        "near_dup_dropped": 22238,
+        "near_dup_dropped_pct": 1.1939
+      },
+      {
+        "date_vn": "2025-04-07",
+        "pre_near_dup_rows": 1823767,
+        "near_dup_dropped": 18222,
+        "near_dup_dropped_pct": 0.9991
+      },
+      {
+        "date_vn": "2025-04-08",
+        "pre_near_dup_rows": 1891496,
+        "near_dup_dropped": 30459,
+        "near_dup_dropped_pct": 1.6103
+      },
+      {
+        "date_vn": "2025-04-09",
+        "pre_near_dup_rows": 1916268,
+        "near_dup_dropped": 27767,
+        "near_dup_dropped_pct": 1.449
+      },
+      {
+        "date_vn": "2025-04-10",
+        "pre_near_dup_rows": 1942481,
+        "near_dup_dropped": 32404,
+        "near_dup_dropped_pct": 1.6682
+      },
+      {
+        "date_vn": "2025-04-11",
+        "pre_near_dup_rows": 1974556,
+        "near_dup_dropped": 29222,
+        "near_dup_dropped_pct": 1.4799
+      },
+      {
+        "date_vn": "2025-04-12",
+        "pre_near_dup_rows": 1931108,
+        "near_dup_dropped": 27085,
+        "near_dup_dropped_pct": 1.4026
+      },
+      {
+        "date_vn": "2025-04-13",
+        "pre_near_dup_rows": 1861438,
+        "near_dup_dropped": 23448,
+        "near_dup_dropped_pct": 1.2597
+      },
+      {
+        "date_vn": "2025-04-14",
+        "pre_near_dup_rows": 2054428,
+        "near_dup_dropped": 133069,
+        "near_dup_dropped_pct": 6.4772
+      },
+      {
+        "date_vn": "2025-04-15",
+        "pre_near_dup_rows": 1912195,
+        "near_dup_dropped": 25367,
+        "near_dup_dropped_pct": 1.3266
+      },
+      {
+        "date_vn": "2025-04-16",
+        "pre_near_dup_rows": 1944428,
+        "near_dup_dropped": 26141,
+        "near_dup_dropped_pct": 1.3444
+      },
+      {
+        "date_vn": "2025-04-17",
+        "pre_near_dup_rows": 1969568,
+        "near_dup_dropped": 27228,
+        "near_dup_dropped_pct": 1.3824
+      },
+      {
+        "date_vn": "2025-04-18",
+        "pre_near_dup_rows": 2138569,
+        "near_dup_dropped": 147744,
+        "near_dup_dropped_pct": 6.9085
+      },
+      {
+        "date_vn": "2025-04-19",
+        "pre_near_dup_rows": 1932856,
+        "near_dup_dropped": 26374,
+        "near_dup_dropped_pct": 1.3645
+      },
+      {
+        "date_vn": "2025-04-20",
+        "pre_near_dup_rows": 1932261,
+        "near_dup_dropped": 25452,
+        "near_dup_dropped_pct": 1.3172
+      },
+      {
+        "date_vn": "2025-04-21",
+        "pre_near_dup_rows": 1131173,
+        "near_dup_dropped": 60479,
+        "near_dup_dropped_pct": 5.3466
+      },
+      {
+        "date_vn": "2025-04-22",
+        "pre_near_dup_rows": 1000191,
+        "near_dup_dropped": 19405,
+        "near_dup_dropped_pct": 1.9401
+      },
+      {
+        "date_vn": "2025-04-23",
+        "pre_near_dup_rows": 1887781,
+        "near_dup_dropped": 27208,
+        "near_dup_dropped_pct": 1.4413
+      },
+      {
+        "date_vn": "2025-04-24",
+        "pre_near_dup_rows": 980021,
+        "near_dup_dropped": 13878,
+        "near_dup_dropped_pct": 1.4161
+      },
+      {
+        "date_vn": "2025-04-25",
+        "pre_near_dup_rows": 2124122,
+        "near_dup_dropped": 122092,
+        "near_dup_dropped_pct": 5.7479
+      },
+      {
+        "date_vn": "2025-04-26",
+        "pre_near_dup_rows": 1971860,
+        "near_dup_dropped": 26147,
+        "near_dup_dropped_pct": 1.326
+      },
+      {
+        "date_vn": "2025-04-27",
+        "pre_near_dup_rows": 1930252,
+        "near_dup_dropped": 24428,
+        "near_dup_dropped_pct": 1.2655
+      },
+      {
+        "date_vn": "2025-04-28",
+        "pre_near_dup_rows": 1959539,
+        "near_dup_dropped": 25913,
+        "near_dup_dropped_pct": 1.3224
+      },
+      {
+        "date_vn": "2025-04-29",
+        "pre_near_dup_rows": 1971701,
+        "near_dup_dropped": 25633,
+        "near_dup_dropped_pct": 1.3
+      },
+      {
+        "date_vn": "2025-04-30",
+        "pre_near_dup_rows": 957702,
+        "near_dup_dropped": 9643,
+        "near_dup_dropped_pct": 1.0069
+      },
+      {
+        "date_vn": "2025-05-01",
+        "pre_near_dup_rows": 1798442,
+        "near_dup_dropped": 19048,
+        "near_dup_dropped_pct": 1.0591
+      },
+      {
+        "date_vn": "2025-05-02",
+        "pre_near_dup_rows": 1775389,
+        "near_dup_dropped": 20397,
+        "near_dup_dropped_pct": 1.1489
+      },
+      {
+        "date_vn": "2025-05-03",
+        "pre_near_dup_rows": 1741450,
+        "near_dup_dropped": 21001,
+        "near_dup_dropped_pct": 1.2059
+      },
+      {
+        "date_vn": "2025-05-04",
+        "pre_near_dup_rows": 1810105,
+        "near_dup_dropped": 20528,
+        "near_dup_dropped_pct": 1.1341
+      },
+      {
+        "date_vn": "2025-05-05",
+        "pre_near_dup_rows": 1795706,
+        "near_dup_dropped": 24111,
+        "near_dup_dropped_pct": 1.3427
+      },
+      {
+        "date_vn": "2025-05-06",
+        "pre_near_dup_rows": 1917843,
+        "near_dup_dropped": 24692,
+        "near_dup_dropped_pct": 1.2875
+      },
+      {
+        "date_vn": "2025-05-07",
+        "pre_near_dup_rows": 1949432,
+        "near_dup_dropped": 34486,
+        "near_dup_dropped_pct": 1.769
+      },
+      {
+        "date_vn": "2025-05-08",
+        "pre_near_dup_rows": 1942435,
+        "near_dup_dropped": 27935,
+        "near_dup_dropped_pct": 1.4381
+      },
+      {
+        "date_vn": "2025-05-09",
+        "pre_near_dup_rows": 1932788,
+        "near_dup_dropped": 24410,
+        "near_dup_dropped_pct": 1.2629
+      },
+      {
+        "date_vn": "2025-05-10",
+        "pre_near_dup_rows": 1894895,
+        "near_dup_dropped": 24721,
+        "near_dup_dropped_pct": 1.3046
+      },
+      {
+        "date_vn": "2025-05-11",
+        "pre_near_dup_rows": 372851,
+        "near_dup_dropped": 3934,
+        "near_dup_dropped_pct": 1.0551
+      }
+    ],
+    "daily_output_summary_vn": [
+      {
+        "date_vn": "2025-03-20",
+        "day_type": "weekday",
+        "is_boundary_partial_day": true,
+        "rows_out": 1517449,
+        "active_vehicles": 456,
+        "outage_slot_pings": 57731
+      },
+      {
+        "date_vn": "2025-03-21",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1922432,
+        "active_vehicles": 473,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-22",
+        "day_type": "sat",
+        "is_boundary_partial_day": false,
+        "rows_out": 1914871,
+        "active_vehicles": 461,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-23",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1899622,
+        "active_vehicles": 454,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-24",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1910185,
+        "active_vehicles": 454,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-25",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1966071,
+        "active_vehicles": 454,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-26",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1869717,
+        "active_vehicles": 456,
+        "outage_slot_pings": 114896
+      },
+      {
+        "date_vn": "2025-03-27",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1924719,
+        "active_vehicles": 456,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-28",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1965224,
+        "active_vehicles": 460,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-29",
+        "day_type": "sat",
+        "is_boundary_partial_day": false,
+        "rows_out": 1973106,
+        "active_vehicles": 458,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-30",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1950281,
+        "active_vehicles": 456,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-03-31",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1904370,
+        "active_vehicles": 461,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-01",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1945925,
+        "active_vehicles": 468,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-02",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1915743,
+        "active_vehicles": 458,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-03",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1943789,
+        "active_vehicles": 465,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-04",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1955789,
+        "active_vehicles": 465,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-05",
+        "day_type": "sat",
+        "is_boundary_partial_day": false,
+        "rows_out": 1893969,
+        "active_vehicles": 457,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-06",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1840456,
+        "active_vehicles": 446,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-07",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1805544,
+        "active_vehicles": 445,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-08",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1861037,
+        "active_vehicles": 461,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-09",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1888500,
+        "active_vehicles": 459,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-10",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1910076,
+        "active_vehicles": 467,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-11",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1945333,
+        "active_vehicles": 454,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-12",
+        "day_type": "sat",
+        "is_boundary_partial_day": false,
+        "rows_out": 1904023,
+        "active_vehicles": 450,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-13",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1837990,
+        "active_vehicles": 455,
+        "outage_slot_pings": 53701
+      },
+      {
+        "date_vn": "2025-04-14",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1921358,
+        "active_vehicles": 459,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-15",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1886828,
+        "active_vehicles": 462,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-16",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1918287,
+        "active_vehicles": 461,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-17",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1942339,
+        "active_vehicles": 463,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-18",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1990823,
+        "active_vehicles": 463,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-19",
+        "day_type": "sat",
+        "is_boundary_partial_day": false,
+        "rows_out": 1906480,
+        "active_vehicles": 460,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-20",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1906806,
+        "active_vehicles": 457,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-21",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1070694,
+        "active_vehicles": 463,
+        "outage_slot_pings": 284144
+      },
+      {
+        "date_vn": "2025-04-22",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 980785,
+        "active_vehicles": 454,
+        "outage_slot_pings": 207626
+      },
+      {
+        "date_vn": "2025-04-23",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1860563,
+        "active_vehicles": 456,
+        "outage_slot_pings": 10913
+      },
+      {
+        "date_vn": "2025-04-24",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 966142,
+        "active_vehicles": 451,
+        "outage_slot_pings": 36230
+      },
+      {
+        "date_vn": "2025-04-25",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 2002030,
+        "active_vehicles": 466,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-26",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1945713,
+        "active_vehicles": 464,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-27",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1905822,
+        "active_vehicles": 452,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-28",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1933626,
+        "active_vehicles": 461,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-29",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1946066,
+        "active_vehicles": 449,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-04-30",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 948059,
+        "active_vehicles": 427,
+        "outage_slot_pings": 57408
+      },
+      {
+        "date_vn": "2025-05-01",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1779392,
+        "active_vehicles": 434,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-02",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1754991,
+        "active_vehicles": 424,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-03",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1720446,
+        "active_vehicles": 429,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-04",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1789577,
+        "active_vehicles": 437,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-05",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1771594,
+        "active_vehicles": 454,
+        "outage_slot_pings": 56531
+      },
+      {
+        "date_vn": "2025-05-06",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1893149,
+        "active_vehicles": 457,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-07",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1914945,
+        "active_vehicles": 454,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-08",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1914498,
+        "active_vehicles": 451,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-09",
+        "day_type": "weekday",
+        "is_boundary_partial_day": false,
+        "rows_out": 1908378,
+        "active_vehicles": 444,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-10",
+        "day_type": "sat",
+        "is_boundary_partial_day": false,
+        "rows_out": 1870172,
+        "active_vehicles": 443,
+        "outage_slot_pings": 0
+      },
+      {
+        "date_vn": "2025-05-11",
+        "day_type": "sun_holiday",
+        "is_boundary_partial_day": true,
+        "rows_out": 368915,
+        "active_vehicles": 431,
+        "outage_slot_pings": 0
+      }
+    ]
+  }
+}
