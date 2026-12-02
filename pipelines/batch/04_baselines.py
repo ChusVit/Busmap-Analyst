@@ -1,14 +1,16 @@
 """
-S3.2 — Train-Only Free-Flow (`v_ff`) & Historical Profile Baselines (`pipelines/batch/04_baselines.py`).
+S3.2b — Train-Only Free-Flow (`v_ff`) & Historical Profile Baselines (`pipelines/batch/04_baselines.py`).
 
-Reads ONLY train partitions (`date_vn <= splits.train_end`) from `data/lake/cell_slot/` (S3.1).
-Delegates all baseline calculations to single-source functions in `pipelines/common/baselines.py`.
+Reads ONLY train partitions (`date_vn <= splits.train_end`) from `data/lake/cell_slot/` for baseline
+computation (enforced by `assert_train_only`). Uses speed-invariant distance threshold
+`thresholds.min_cell_slot_dist_m` (= 150 m) per REVIEW #2-P3a.
 
 Outputs:
   - `data/lake/baselines/free_flow/` (Snappy Parquet)
   - `data/lake/baselines/hist_profile/` (Snappy Parquet)
   - `results/04_baselines_summary.json` (with `_meta`, `v_ff` distribution, `ff_source` counts,
-    and sensitivity table over `min_cell_slot_dt_sec in {0, 60, 120}`)
+    sensitivity over `min_cell_slot_dist_m in {0, 150, 250}`, common-cell median comparison,
+    and weighted daytime bus-km / cell-slot coverage)
 """
 from __future__ import annotations
 
@@ -30,8 +32,8 @@ from pipelines.common.config import load_config
 from pipelines.common.results import write_result
 
 
-def _daytime_congestion_sensitivity(train_cs_df, ff_df, cfg: Dict[str, Any], min_dt_sec: int) -> Dict[str, Any]:
-    """Computes v_ff summary and daytime (7-19h, weekday, train, non-outage) r < 0.4 / r < 0.6 rates."""
+def _daytime_congestion_sensitivity(train_cs_df, ff_df, cfg: Dict[str, Any], min_dist_m: float) -> Dict[str, Any]:
+    """Computes v_ff summary and daytime (7-18h, weekday, train, non-outage) r < 0.4 / r < 0.6 rates."""
     th = cfg["thresholds"]
     severe_th = float(th["congested_min"])   # 0.40
     cong_th = float(th["moderate_min"])      # 0.60
@@ -48,13 +50,12 @@ def _daytime_congestion_sensitivity(train_cs_df, ff_df, cfg: Dict[str, Any], min
     )
     pcts = [round(float(x), 3) for x in ff_stats["v_ff_pcts"]]
 
-    # Daytime: 07:00-18:59 (hour_vn in 7..18), weekday, train, non-outage, total_dt_sec >= min_dt_sec
     daytime = (
         train_cs_df.filter(
             (F.col("day_type") == F.lit("weekday"))
             & F.col("hour_vn").between(7, 18)
             & (~F.col("is_outage_slot"))
-            & (F.col("total_dt_sec") >= F.lit(min_dt_sec))
+            & (F.col("total_dist_m") >= F.lit(min_dist_m))
         )
         .join(F.broadcast(ff_df.filter(F.col("v_ff_kmh").isNotNull()).select("cell_id", "v_ff_kmh")), on="cell_id", how="inner")
         .withColumn("r", F.col("v_sm_kmh") / F.col("v_ff_kmh"))
@@ -68,7 +69,7 @@ def _daytime_congestion_sensitivity(train_cs_df, ff_df, cfg: Dict[str, Any], min
     )
     n_slots = int(daytime["n_slots"])
     return {
-        "min_cell_slot_dt_sec": min_dt_sec,
+        "min_cell_slot_dist_m": int(min_dist_m),
         "cells_with_v_ff": int(ff_stats["n_with_ff"]),
         "cells_free_flow_hours": int(ff_stats["n_primary"]),
         "cells_fallback_hours": int(ff_stats["n_fallback"]),
@@ -96,13 +97,13 @@ def main() -> None:
 
     train_start = str(cfg["splits"]["train_start"])
     train_end = str(cfg["splits"]["train_end"])
-    min_dt_default = int(cfg["thresholds"]["min_cell_slot_dt_sec"])
+    min_dist_default = float(cfg["thresholds"]["min_cell_slot_dist_m"])
 
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
     spark = (
-        SparkSession.builder.appName("CO5135-S3.2-Baselines")
+        SparkSession.builder.appName("CO5135-S3.2b-Baselines")
         .master(cfg["spark"]["master"])
         .config("spark.driver.memory", cfg["spark"]["driver_memory"])
         .config("spark.sql.shuffle.partitions", str(cfg["spark"]["shuffle_partitions"]))
@@ -117,7 +118,7 @@ def main() -> None:
     # Stage 1: Anti-leakage read — prune date_vn <= splits.train_end IMMEDIATELY on read
     # ------------------------------------------------------------------
     ts_stage = time.time()
-    print(f"[S3.2] Stage 1: Reading cell_slot partitions strictly with date_vn <= {train_end}...")
+    print(f"[S3.2b] Stage 1: Reading cell_slot partitions strictly with date_vn <= {train_end}...")
     train_cs_df = spark.read.parquet(str(cs_dir)).filter(F.col("date_vn") <= F.lit(train_end)).cache()
     max_date_used, train_days_used, train_dates_used = assert_train_only(train_cs_df, train_end)
     rows_in = int(train_cs_df.count())
@@ -131,9 +132,9 @@ def main() -> None:
     # Stage 2: Compute free-flow (v_ff) & historical profile and write Parquet
     # ------------------------------------------------------------------
     ts_stage = time.time()
-    print(f"[S3.2] Stage 2: Computing free_flow & hist_profile (min_cell_slot_dt_sec={min_dt_default})...")
-    ff_df = compute_free_flow(train_cs_df, cfg, min_dt_sec=min_dt_default)
-    hp_df = compute_hist_profile(train_cs_df, cfg, min_dt_sec=min_dt_default)
+    print(f"[S3.2b] Stage 2: Computing free_flow & hist_profile (min_cell_slot_dist_m={min_dist_default})...")
+    ff_df = compute_free_flow(train_cs_df, cfg, min_dist_m=min_dist_default)
+    hp_df = compute_hist_profile(train_cs_df, cfg, min_dist_m=min_dist_default)
 
     if ff_out_dir.exists():
         shutil.rmtree(ff_out_dir)
@@ -146,11 +147,12 @@ def main() -> None:
     timings["stage2_compute_write_s"] = round(time.time() - ts_stage, 2)
 
     # ------------------------------------------------------------------
-    # Stage 3: Verify written baselines & run sensitivity over min_dt in {0, 60, 120}
+    # Stage 3: Summarize baselines, run dist sensitivity {0, 150, 250},
+    #          common-cell comparison, and weighted daytime coverage
     # ------------------------------------------------------------------
     ts_stage = time.time()
-    print("[S3.2] Stage 3: Summarizing baselines & running sensitivity for min_cell_slot_dt_sec in {0, 60, 120}...")
-    ff_disk = spark.read.parquet(str(ff_out_dir))
+    print("[S3.2b] Stage 3: Summarizing baselines, dist sensitivity {0, 150, 250}, common cells & weighted coverage...")
+    ff_disk = spark.read.parquet(str(ff_out_dir)).cache()
     hp_disk = spark.read.parquet(str(hp_out_dir))
 
     ff_ov = (
@@ -198,11 +200,90 @@ def main() -> None:
     )
     hp_pcts = [round(float(x), 3) for x in hp_ov["hp_pcts"]]
 
+    # Sensitivity over min_cell_slot_dist_m in {0, 150, 250} + common-cell comparison
+    dist_grid = [0, 150, 250]
+    ff_by_thresh: Dict[int, Any] = {}
     sensitivity_rows: List[Dict[str, Any]] = []
-    for dt_val in [0, 60, 120]:
-        ff_s = ff_disk if dt_val == min_dt_default else compute_free_flow(train_cs_df, cfg, min_dt_sec=dt_val)
-        sensitivity_rows.append(_daytime_congestion_sensitivity(train_cs_df, ff_s, cfg, dt_val))
+    for d_val in dist_grid:
+        ff_s = ff_disk if float(d_val) == min_dist_default else compute_free_flow(train_cs_df, cfg, min_dist_m=float(d_val)).cache()
+        ff_by_thresh[d_val] = ff_s
+        sensitivity_rows.append(_daytime_congestion_sensitivity(train_cs_df, ff_s, cfg, float(d_val)))
 
+    # Common cells across ALL thresholds {0, 150, 250}
+    c0 = ff_by_thresh[0].filter(F.col("v_ff_kmh").isNotNull()).select("cell_id", F.col("v_ff_kmh").alias("v0"))
+    c150 = ff_by_thresh[150].filter(F.col("v_ff_kmh").isNotNull()).select("cell_id", F.col("v_ff_kmh").alias("v150"))
+    c250 = ff_by_thresh[250].filter(F.col("v_ff_kmh").isNotNull()).select("cell_id", F.col("v_ff_kmh").alias("v250"))
+    common_df = c0.join(c150, on="cell_id", how="inner").join(c250, on="cell_id", how="inner")
+    comm_row = (
+        common_df.agg(
+            F.count("*").alias("n_common"),
+            F.expr("percentile(v0, 0.50)").alias("med_0"),
+            F.expr("percentile(v150, 0.50)").alias("med_150"),
+            F.expr("percentile(v250, 0.50)").alias("med_250"),
+            F.expr("percentile(v150 / v0, 0.50)").alias("med_ratio_150_vs_0"),
+            F.expr("percentile(v250 / v0, 0.50)").alias("med_ratio_250_vs_0"),
+        )
+        .collect()[0]
+    )
+    common_cells_comparison = {
+        "common_cells_count": int(comm_row["n_common"]),
+        "median_v_ff_kmh_by_threshold": {
+            "0m": round(float(comm_row["med_0"]), 3),
+            "150m": round(float(comm_row["med_150"]), 3),
+            "250m": round(float(comm_row["med_250"]), 3),
+        },
+        "median_cell_ratio_150m_vs_0m": round(float(comm_row["med_ratio_150_vs_0"]), 4),
+        "median_cell_ratio_250m_vs_0m": round(float(comm_row["med_ratio_250_vs_0"]), 4),
+    }
+
+    # Weighted daytime coverage (7-18h, ALL days, NOT outage) — evaluation only, NOT used to fit baselines!
+    full_cs_daytime = (
+        spark.read.parquet(str(cs_dir))
+        .filter(F.col("hour_vn").between(7, 18) & (~F.col("is_outage_slot")))
+        .join(F.broadcast(ff_disk.select("cell_id", F.col("v_ff_kmh").isNotNull().alias("_has_ff"))), on="cell_id", how="left")
+        .withColumn("has_ff", F.coalesce(F.col("_has_ff"), F.lit(False)))
+    )
+    cov_row = (
+        full_cs_daytime.agg(
+            F.sum("total_dist_m").alias("tot_dist_m"),
+            F.sum(F.when(F.col("has_ff"), F.col("total_dist_m")).otherwise(0.0)).alias("cov_dist_m"),
+            F.count("*").alias("tot_slots"),
+            F.sum(F.when(F.col("has_ff"), 1).otherwise(0)).alias("cov_slots"),
+            F.sum(F.when(F.col("total_dist_m") >= F.lit(min_dist_default), F.col("total_dist_m")).otherwise(0.0)).alias("tot_dist_m_ge150"),
+            F.sum(
+                F.when(F.col("has_ff") & (F.col("total_dist_m") >= F.lit(min_dist_default)), F.col("total_dist_m")).otherwise(0.0)
+            ).alias("cov_dist_m_ge150"),
+            F.sum(F.when(F.col("total_dist_m") >= F.lit(min_dist_default), 1).otherwise(0)).alias("tot_slots_ge150"),
+            F.sum(
+                F.when(F.col("has_ff") & (F.col("total_dist_m") >= F.lit(min_dist_default)), 1).otherwise(0)
+            ).alias("cov_slots_ge150"),
+        )
+        .collect()[0]
+    )
+    weighted_coverage = {
+        "scope": "daytime (hour_vn 7..18), all dates, NOT is_outage_slot",
+        "all_daytime_cell_slots": {
+            "total_bus_km": round(float(cov_row["tot_dist_m"]) / 1000.0, 2),
+            "covered_bus_km": round(float(cov_row["cov_dist_m"]) / 1000.0, 2),
+            "bus_km_coverage_pct": round(100.0 * float(cov_row["cov_dist_m"]) / float(cov_row["tot_dist_m"]), 4),
+            "total_cell_slots": int(cov_row["tot_slots"]),
+            "covered_cell_slots": int(cov_row["cov_slots"]),
+            "cell_slot_coverage_pct": round(100.0 * int(cov_row["cov_slots"]) / int(cov_row["tot_slots"]), 4),
+        },
+        f"daytime_cell_slots_ge_{int(min_dist_default)}m": {
+            "total_bus_km": round(float(cov_row["tot_dist_m_ge150"]) / 1000.0, 2),
+            "covered_bus_km": round(float(cov_row["cov_dist_m_ge150"]) / 1000.0, 2),
+            "bus_km_coverage_pct": round(100.0 * float(cov_row["cov_dist_m_ge150"]) / float(cov_row["tot_dist_m_ge150"]), 4),
+            "total_cell_slots": int(cov_row["tot_slots_ge150"]),
+            "covered_cell_slots": int(cov_row["cov_slots_ge150"]),
+            "cell_slot_coverage_pct": round(100.0 * int(cov_row["cov_slots_ge150"]) / int(cov_row["tot_slots_ge150"]), 4),
+        },
+    }
+
+    for d_val, df_tmp in ff_by_thresh.items():
+        if float(d_val) != min_dist_default:
+            df_tmp.unpersist()
+    ff_disk.unpersist()
     train_cs_df.unpersist()
     timings["stage3_summary_sensitivity_s"] = round(time.time() - ts_stage, 2)
 
@@ -220,7 +301,7 @@ def main() -> None:
             "train_cell_slot_rows_in": rows_in,
         },
         "free_flow_summary": {
-            "min_cell_slot_dt_sec": min_dt_default,
+            "min_cell_slot_dist_m": int(min_dist_default),
             "min_ff_cell_slots": int(cfg["temporal"]["min_ff_cell_slots"]),
             "free_flow_hours": [int(h) for h in cfg["temporal"]["free_flow_hours"]],
             "free_flow_fallback_hours": [int(h) for h in cfg["temporal"]["free_flow_fallback_hours"]],
@@ -251,7 +332,9 @@ def main() -> None:
             "distinct_cells_with_valid_profile": int(hp_ov["valid_cells"]),
             "v_hist_median_kmh_percentiles": {"p5": hp_pcts[0], "p50": hp_pcts[1], "p95": hp_pcts[2]},
         },
-        "sensitivity_min_cell_slot_dt_sec": sensitivity_rows,
+        "sensitivity_min_cell_slot_dist_m": sensitivity_rows,
+        "common_cells_comparison_across_dist_thresholds": common_cells_comparison,
+        "weighted_daytime_coverage": weighted_coverage,
         "storage_and_runtime": {
             "free_flow_dir": str(ff_out_dir.relative_to(REPO_ROOT)),
             "hist_profile_dir": str(hp_out_dir.relative_to(REPO_ROOT)),
@@ -266,21 +349,26 @@ def main() -> None:
         script="pipelines/batch/04_baselines.py",
         input_ref=f"{cfg['paths']['lake_cell_slot']} (date_vn <= {train_end})",
         date_range=[train_dates_used[0], max_date_used],
-        filters=f"TRAIN ONLY (date_vn <= {train_end}), NOT is_outage_slot, total_dt_sec >= {min_dt_default}s",
+        filters=f"TRAIN ONLY (date_vn <= {train_end}), NOT is_outage_slot, total_dist_m >= {int(min_dist_default)}m",
         rows_in=rows_in,
         runtime_s=total_runtime_s,
     )
-    print(f"[S3.2] DONE in {total_runtime_s}s! Wrote {out_json}")
+    print(f"[S3.2b] DONE in {total_runtime_s}s! Wrote {out_json}")
     print(
         f"  cells_with_v_ff={ff_ov['n_with_ff']:,} (primary={ff_ov['n_primary']:,}, "
         f"fallback={ff_ov['n_fallback']:,}, none={ff_ov['n_none']:,}) | "
         f"v_ff p5/p50/p95={ff_pcts[0]}/{ff_pcts[2]}/{ff_pcts[4]} km/h"
     )
-    for s in sensitivity_rows:
-        print(
-            f"  [sens dt>={s['min_cell_slot_dt_sec']:3d}s] cells={s['cells_with_v_ff']:,} | "
-            f"v_ff_p50={s['v_ff_p50_kmh']} km/h | daytime r<0.4={s['pct_r_lt_0_4']}% | r<0.6={s['pct_r_lt_0_6']}%"
-        )
+    print(
+        f"  common_cells (n={common_cells_comparison['common_cells_count']:,}): "
+        f"p50(0m)={common_cells_comparison['median_v_ff_kmh_by_threshold']['0m']} | "
+        f"p50(150m)={common_cells_comparison['median_v_ff_kmh_by_threshold']['150m']} | "
+        f"p50(250m)={common_cells_comparison['median_v_ff_kmh_by_threshold']['250m']}"
+    )
+    print(
+        f"  weighted daytime coverage: bus_km={weighted_coverage['all_daytime_cell_slots']['bus_km_coverage_pct']}% | "
+        f"cell_slots={weighted_coverage['all_daytime_cell_slots']['cell_slot_coverage_pct']}%"
+    )
 
 
 if __name__ == "__main__":

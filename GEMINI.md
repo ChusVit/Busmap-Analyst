@@ -33,6 +33,9 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 13. **Tỷ số có hai vế khác mức tổng hợp** (PLAN cũ: `v_ff` từ `v_seg` ~10 s, nhưng `r = v_sm` cell-slot / `v_ff`; % kẹt lệch 11.5% so với 7.5%). Phát hiện bằng cách tính `r` theo cả hai cách rồi so. → Mọi tỷ số/so sánh: tử và mẫu phải cùng đơn vị đo và cùng mức tổng hợp; khi nghi ngờ thì tính cả hai cách và báo chênh lệch.
 14. **Trung bình không trọng số dễ bị đọc sai** (`mean v_sm` của các cell-slot là 23.96 km/h, còn tốc độ toàn mạng là 18.38 km/h; trung bình bị các ô ngoại thành ít xe kéo lên). → Khi đưa vào report, nêu rõ là trung bình theo cell-slot hay theo Σdist/Σdt; con số "tốc độ thành phố" phải dùng Σdist/Σdt.
 15. ✅ **Nên tiếp tục làm:** chứng minh refactor bằng hồi quy số liệu (S2.3b: diff JSON chỉ khác `_meta`, 0 dòng lệch).
+16. **Ngưỡng lọc phụ thuộc vào chính biến cần đo** (lọc `total_dt ≥ 60 s` ưu tiên slot chậm, vì xe chậm ở lâu trong ô hơn; `v_ff` bị kéo xuống 3–9%). Dấu hiệu đã có ngay trong bảng độ nhạy: `v_ff` giảm đơn điệu khi tăng ngưỡng, nhưng không được nêu ra. → Khi kết quả trôi đơn điệu theo ngưỡng, phải nghi ngờ thiên lệch chọn mẫu: so trên **cùng tập đối tượng** và kiểm tỷ lệ giữ lại theo từng dải giá trị của biến cần đo.
+17. **Chỉ đếm số ô mà không có trọng số** ("2,532 ô không có v_ff" nghe nghiêm trọng, nhưng các ô có `v_ff` chiếm 96.9% bus-km). → Mỗi số về độ phủ phải đi kèm con số có trọng số (bus-km hoặc số cell-slot).
+18. ✅ **Nên tiếp tục làm:** chống leakage đúng cách (lọc partition ngay khi đọc + assert + test chặn ngày ngoài train), và không tự điền median toàn thành phố khi thiếu dữ liệu.
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.

@@ -262,12 +262,17 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - Output: `data/lake/cell_slot/`.
 
 **S3.2 Free-flow & historical profile — CHỈ trên tập TRAIN** `pipelines/batch/04_baselines.py`
-- Free-flow `v_ff(cell)` = P85 của **`v_sm` cell-slot** (từ `data/lake/cell_slot/`) trong khung free-flow (theo config, ngày thường, train, không outage), chỉ lấy cell-slot có `total_dt_sec ≥ min_cell_slot_dt_sec`. Nếu ô có < `min_ff_cell_slots` cell-slot thì fallback sang P85 của các giờ thấp điểm; ghi cờ `ff_source`.
+- Free-flow `v_ff(cell)` = P85 của **`v_sm` cell-slot** (từ `data/lake/cell_slot/`) trong khung free-flow (theo config, ngày thường, train, không outage), chỉ lấy cell-slot có `total_dist_m ≥ min_cell_slot_dist_m` (= 150 m). Nếu ô có < `min_ff_cell_slots` cell-slot thì fallback sang P85 của các giờ thấp điểm; ghi cờ `ff_source`.
   - **REVIEW #2-P2c sửa định nghĩa.** Bản cũ lấy P85 của `v_seg` (segment ~10 s), nhưng `r = v_sm / v_ff` dùng `v_sm` cell-slot, tức hai vế khác mức tổng hợp.
     - Đo trên tập train, giờ 5–6 ngày thường, 2,009 ô: P85 của `v_seg` cao hơn P85 của `v_sm` khoảng 7% (median), có ô cao hơn tới 22%.
     - Hệ quả: % cell-slot "kẹt" (r < 0.4) ban ngày là **11.5%** nếu dùng `v_seg`, và **7.5%** nếu dùng `v_sm`. Chênh 50% ở con số chính của RQ1.
   - Loại xe-ngày aux không đổi `v_ff` (tỷ lệ median 1.000), nên không cần lọc aux ở bước này.
-  - Báo cáo độ nhạy của `v_ff` với `min_cell_slot_dt_sec` ∈ {0, 60, 120}. Cell-slot quan sát < 60 s có sai lệch tuyệt đối trung vị 3.5 km/h so với trung vị cùng ô/slot; cell-slot ≥ 300 s chỉ 1.6 km/h.
+  - **REVIEW #2-P3a: ngưỡng độ tin cậy phải theo quãng đường, không theo thời gian.** `total_dt` tỷ lệ nghịch với tốc độ, nên lọc theo dt là ưu tiên giữ slot chậm.
+    - Ở khung free-flow, lọc `dt ≥ 60 s` giữ 82.9% slot < 20 km/h nhưng chỉ giữ 44.6% slot ≥ 35 km/h. Trên cùng 950 ô, `v_ff` giảm 3% với dt ≥ 60 s và 9% với dt ≥ 120 s.
+    - Lọc `total_dist_m ≥ 150 m` giữ 88–93% slot ở mọi dải tốc độ, nên `v_ff` không đổi, MAD giảm từ 4.25 xuống 2.16 km/h, và số ô có `v_ff` tăng từ 1,443 lên 1,764.
+    - Quy tắc này áp dụng cho `v_ff`, historical profile và **mọi bước gán nhãn RQ1 về sau**.
+  - Báo cáo độ nhạy của `v_ff` với `min_cell_slot_dist_m` ∈ {0, 150, 250}.
+  - Báo độ phủ **có trọng số**: % bus-km ban ngày nằm trong các ô có `v_ff`. Với ngưỡng dt cũ con số này là 96.9%, nên 2,532 ô không có `v_ff` chủ yếu là vùng ven ít xe.
 - Historical profile theo `(cell, day_type ∈ {weekday, sat, sun_holiday}, slot)` — dùng day_type thay vì day_of_week để mỗi nhóm có đủ mẫu.
 - Gate:
   - Assert trong code: `max(date dùng để tính) ≤ train_end`.
@@ -545,3 +550,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S2.1c, S10.1 | Cờ `is_aux_stream_vd` đổi sang tiêu chí "% ping bị R1 bỏ > 10%"; định nghĩa ngày aux; gate không được PASS rỗng; S10.1 thêm bước kiểm provenance và runtime | REVIEW #2-P2b: G3 PASS rỗng (`non_aux_days_count = 0`); cờ cũ không đặc hiệu; giải thích "xe có chu kỳ gửi nhanh" không đúng (median dt vẫn 10 s); runtime bị tính cả thời gian máy sleep |
 | 02/12/2026 | S2.3b | Test phải gọi đúng hàm mà batch job chạy; mỗi quy tắc chỉ có một bản Spark trong `common/`; refactor xong phải tái lập đúng các số cũ; thêm facts Phase 2 | REVIEW #2-P2: test R1/R2/cell/slot/dwell đang kiểm các bản sao, không phải code chạy thật; layover chưa có test |
 | 02/12/2026 | S3.2 | `v_ff` = P85 của `v_sm` cell-slot (không dùng `v_seg`); thêm `min_cell_slot_dt_sec`, `min_ff_cell_slots`; báo độ nhạy theo ngưỡng dt | REVIEW #2-P2c: hai vế của `r` khác mức tổng hợp, % kẹt 11.5% so với 7.5%; cell-slot < 60 s nhiễu gấp đôi cell-slot ≥ 300 s |
+| 02/12/2026 | S3.2b | Ngưỡng độ tin cậy cell-slot đổi từ `min_cell_slot_dt_sec` sang `min_cell_slot_dist_m` = 150 m; báo độ phủ có trọng số theo bus-km | REVIEW #2-P3a: lọc theo dt thiên vị slot chậm (giữ 83% slot chậm, chỉ 45% slot nhanh), `v_ff` giảm 3–9% trên cùng tập ô |

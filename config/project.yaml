@@ -86,7 +86,7 @@ thresholds:
   free_flow_min: 0.80
   moderate_min: 0.60
   congested_min: 0.40
-  min_cell_slot_dt_sec: 60
+  min_cell_slot_dist_m: 150
   # Sensitivity thresholds for S4.1
   sensitivity_congested: [0.50, 0.60, 0.70]
   confidence_high_min_buses: 3

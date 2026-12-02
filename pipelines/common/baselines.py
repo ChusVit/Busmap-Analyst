@@ -38,9 +38,10 @@ def assert_train_only(df, train_end: str) -> Tuple[str, int, List[str]]:
     return max_date, len(dates), dates
 
 
-def compute_free_flow(train_cs_df, cfg: Dict[str, Any], *, min_dt_sec: Optional[int] = None):
+def compute_free_flow(train_cs_df, cfg: Dict[str, Any], *, min_dist_m: Optional[float] = None):
     """
     Computes per-cell free-flow speed `v_ff_kmh` (exact P85 of cell-slot `v_sm_kmh`) on TRAIN only.
+    Filters `NOT is_outage_slot` and `total_dist_m >= thresholds.min_cell_slot_dist_m` (speed-invariant).
     Returns DataFrame with columns: `cell_id`, `v_ff_kmh`, `ff_source`, `ff_n_slots`.
     """
     from pyspark.sql import functions as F
@@ -54,10 +55,10 @@ def compute_free_flow(train_cs_df, cfg: Dict[str, Any], *, min_dt_sec: Optional[
     fb_hours = [int(h) for h in temp["free_flow_fallback_hours"]]
     ff_pct = float(temp["free_flow_percentile"])
     min_slots = int(temp["min_ff_cell_slots"])
-    dt_thresh = int(th["min_cell_slot_dt_sec"]) if min_dt_sec is None else int(min_dt_sec)
+    dist_thresh = float(th["min_cell_slot_dist_m"]) if min_dist_m is None else float(min_dist_m)
 
     all_cells = train_cs_df.select("cell_id").distinct()
-    eligible = train_cs_df.filter((~F.col("is_outage_slot")) & (F.col("total_dt_sec") >= F.lit(dt_thresh)))
+    eligible = train_cs_df.filter((~F.col("is_outage_slot")) & (F.col("total_dist_m") >= F.lit(dist_thresh)))
 
     primary_df = (
         eligible.filter((F.col("day_type") == F.lit("weekday")) & F.col("hour_vn").isin(ff_hours))
@@ -102,10 +103,10 @@ def compute_free_flow(train_cs_df, cfg: Dict[str, Any], *, min_dt_sec: Optional[
     )
 
 
-def compute_hist_profile(train_cs_df, cfg: Dict[str, Any], *, min_dt_sec: Optional[int] = None):
+def compute_hist_profile(train_cs_df, cfg: Dict[str, Any], *, min_dist_m: Optional[float] = None):
     """
     Computes historical profile `(cell_id, day_type, slot_15m)` = exact median `v_sm_kmh` on TRAIN only,
-    excluding outage slots and requiring `total_dt_sec >= min_cell_slot_dt_sec`.
+    excluding outage slots and requiring `total_dist_m >= thresholds.min_cell_slot_dist_m`.
     Groups with `n_days < temporal.min_profile_days` receive `v_hist_median_kmh = null`.
     """
     from pyspark.sql import functions as F
@@ -114,9 +115,9 @@ def compute_hist_profile(train_cs_df, cfg: Dict[str, Any], *, min_dt_sec: Option
     assert_train_only(train_cs_df, train_end)
 
     min_days = int(cfg["temporal"]["min_profile_days"])
-    dt_thresh = int(cfg["thresholds"]["min_cell_slot_dt_sec"]) if min_dt_sec is None else int(min_dt_sec)
+    dist_thresh = float(cfg["thresholds"]["min_cell_slot_dist_m"]) if min_dist_m is None else float(min_dist_m)
 
-    eligible = train_cs_df.filter((~F.col("is_outage_slot")) & (F.col("total_dt_sec") >= F.lit(dt_thresh)))
+    eligible = train_cs_df.filter((~F.col("is_outage_slot")) & (F.col("total_dist_m") >= F.lit(dist_thresh)))
 
     return (
         eligible.groupBy("cell_id", "day_type", "slot_15m")
