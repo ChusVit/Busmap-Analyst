@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/07_rq4_events.py",
-    "git_sha": "1e7c8ab",
-    "generated_at": "2026-12-02T15:16:03+07:00",
+    "git_sha": "d39509e",
+    "generated_at": "2026-12-03T00:19:46+07:00",
     "input": "data/lake/cell_slot + data/lake/segments + data/lake/baselines/free_flow + results/rq3/top50_by_total_delay.csv",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "non-terminal v_ff cells, ring_km=1.0, clean controls excl. regime 2025-04-18..2025-04-30",
     "rows_in": 4372171,
-    "runtime_s": 84.56,
-    "config_hash": "0cbf5948ed8c"
+    "runtime_s": 91.1,
+    "config_hash": "62a0aebfbde6"
   },
   "data": {
     "limitations": "Only 4 verified treatment days (1 day per closure stage); excluded unverified/outage parade dates: ['2025-04-22']. Inside-polygon v_sm during closures reflects only remaining buses and is NOT general traffic speed; primary conclusions rely on ring_1km vs rest DiD and n_passes shifts.",
@@ -1545,6 +1545,6 @@
       },
       "jaccard_top20_congested_cells": 0.8182
     },
-    "total_runtime_s": 84.56
+    "total_runtime_s": 91.1
   }
 }

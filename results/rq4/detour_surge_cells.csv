@@ -8,8 +8,8 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-18,effect_a_regime_in_window,hcmc_168_132,ring_1km,0.8492,67.75,35.5,90.85,,
 2025-04-18,effect_a_regime_in_window,hcmc_168_131,rest,1.1088,76.0,40.75,86.5,,
 2025-04-18,effect_a_regime_in_window,hcmc_170_135,ring_1km,0.0732,83.0,45.0,84.44,,
-2025-04-18,effect_a_regime_in_window,hcmc_167_133,ring_1km,0.7791,195.75,110.5,77.15,,
-2025-04-18,effect_a_regime_in_window,hcmc_167_134,ring_1km,0.6085,199.5,114.5,74.24,,
+2025-04-18,effect_a_regime_in_window,hcmc_167_133,ring_1km,0.7791,195.75,110.5,77.15,Đường Cao Thắng,Phường Bàn Cờ
+2025-04-18,effect_a_regime_in_window,hcmc_167_134,ring_1km,0.6085,199.5,114.5,74.24,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành
 2025-04-18,effect_a_regime_in_window,hcmc_166_133,ring_1km,0.9949,147.0,86.75,69.45,,
 2025-04-18,effect_a_regime_in_window,hcmc_167_132,ring_1km,0.9828,57.0,34.75,64.03,,
 2025-04-18,effect_a_regime_in_window,hcmc_165_132,rest,1.3813,78.75,48.25,63.21,,
@@ -18,12 +18,12 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-18,effect_a_regime_in_window,hcmc_170_131,rest,1.0949,54.75,35.0,56.43,,
 2025-04-18,effect_a_regime_in_window,hcmc_170_136,polygon,0.0,163.5,105.0,55.71,Đường Trương Định,Phường Xuân Hòa
 2025-04-18,effect_a_regime_in_window,hcmc_166_132,rest,1.1677,141.0,90.75,55.37,Hẻm 585 Nguyễn Đình Chiểu,Phường Bàn Cờ
-2025-04-18,effect_a_regime_in_window,hcmc_169_131,rest,1.0666,108.75,70.25,54.8,,
+2025-04-18,effect_a_regime_in_window,hcmc_169_131,rest,1.0666,108.75,70.25,54.8,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-18,effect_a_regime_in_window,hcmc_175_141,polygon,0.0,78.0,51.0,52.94,,
 2025-04-18,effect_a_regime_in_window,hcmc_177_142,ring_1km,0.3605,33.25,21.75,52.87,,
 2025-04-18,effect_a_regime_in_window,hcmc_176_142,ring_1km,0.0873,58.75,38.5,52.6,,
 2025-04-18,effect_a_regime_in_window,hcmc_178_144,ring_1km,0.8212,55.75,36.75,51.7,,
-2025-04-18,effect_a_regime_in_window,hcmc_169_135,ring_1km,0.0048,171.75,113.5,51.32,,
+2025-04-18,effect_a_regime_in_window,hcmc_169_135,ring_1km,0.0048,171.75,113.5,51.32,Đường Cách Mạng Tháng Tám,Phường Bàn Cờ
 2025-04-18,effect_a_regime_in_window,hcmc_177_143,ring_1km,0.4356,55.25,37.75,46.36,,
 2025-04-18,effect_a_regime_in_window,hcmc_179_144,rest,1.05,56.25,38.75,45.16,,
 2025-04-18,effect_a_regime_in_window,hcmc_170_132,ring_1km,0.831,109.0,76.5,42.48,,
@@ -44,7 +44,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-18,effect_b_closure_only,hcmc_166_131,rest,1.3681,119.0,58.25,104.29,,
 2025-04-18,effect_b_closure_only,hcmc_177_140,ring_1km,0.5432,55.0,27.25,101.83,,
 2025-04-18,effect_b_closure_only,hcmc_170_133,ring_1km,0.5755,81.0,40.5,100.0,,
-2025-04-18,effect_b_closure_only,hcmc_169_131,rest,1.0666,211.0,108.75,94.02,,
+2025-04-18,effect_b_closure_only,hcmc_169_131,rest,1.0666,211.0,108.75,94.02,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-18,effect_b_closure_only,hcmc_180_143,rest,1.2142,52.0,27.25,90.83,,
 2025-04-18,effect_b_closure_only,hcmc_173_134,ring_1km,0.6519,72.0,37.75,90.73,,
 2025-04-18,effect_b_closure_only,hcmc_177_139,ring_1km,0.6423,40.0,21.0,90.48,Đường Trường Sa,Phường Gia Định
@@ -64,7 +64,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-18,effect_b_closure_only,hcmc_168_145,ring_1km,0.934,37.0,25.25,46.53,,
 2025-04-18,effect_b_closure_only,hcmc_167_132,ring_1km,0.9828,83.0,57.0,45.61,,
 2025-04-18,effect_b_closure_only,hcmc_179_141,ring_1km,0.9608,29.0,20.5,41.46,,
-2025-04-18,effect_b_closure_only,hcmc_171_132,ring_1km,0.9359,165.0,116.75,41.33,,
+2025-04-18,effect_b_closure_only,hcmc_171_132,ring_1km,0.9359,165.0,116.75,41.33,Hẻm 252 Lý Chính Thắng,Phường Nhiêu Lộc
 2025-04-18,effect_b_closure_only,hcmc_162_133,rest,1.8729,67.0,47.5,41.05,,
 2025-04-18,effect_b_closure_only,hcmc_168_132,ring_1km,0.8492,94.0,67.75,38.75,,
 2025-04-18,effect_b_closure_only,hcmc_175_134,ring_1km,0.8705,61.0,44.0,38.64,,
@@ -73,7 +73,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-18,total_a_plus_b,hcmc_170_131,rest,1.0949,115.0,35.0,228.57,,
 2025-04-18,total_a_plus_b,hcmc_166_134,ring_1km,0.8259,143.0,46.75,205.88,,
 2025-04-18,total_a_plus_b,hcmc_176_137,ring_1km,0.5828,68.0,22.5,202.22,,
-2025-04-18,total_a_plus_b,hcmc_169_131,rest,1.0666,211.0,70.25,200.36,,
+2025-04-18,total_a_plus_b,hcmc_169_131,rest,1.0666,211.0,70.25,200.36,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-18,total_a_plus_b,hcmc_168_131,rest,1.1088,112.0,40.75,174.85,,
 2025-04-18,total_a_plus_b,hcmc_168_132,ring_1km,0.8492,94.0,35.5,164.79,,
 2025-04-18,total_a_plus_b,hcmc_168_130,rest,1.3737,66.0,25.0,164.0,,
@@ -93,18 +93,18 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-18,total_a_plus_b,hcmc_167_129,rest,1.7144,139.0,76.0,82.89,,
 2025-04-18,total_a_plus_b,hcmc_172_134,ring_1km,0.5427,135.0,74.0,82.43,,
 2025-04-18,total_a_plus_b,hcmc_171_134,ring_1km,0.4335,118.0,65.0,81.54,,
-2025-04-18,total_a_plus_b,hcmc_167_133,ring_1km,0.7791,198.0,110.5,79.19,,
+2025-04-18,total_a_plus_b,hcmc_167_133,ring_1km,0.7791,198.0,110.5,79.19,Đường Cao Thắng,Phường Bàn Cờ
 2025-04-18,total_a_plus_b,hcmc_166_132,rest,1.1677,157.0,90.75,73.0,Hẻm 585 Nguyễn Đình Chiểu,Phường Bàn Cờ
 2025-04-18,total_a_plus_b,hcmc_162_133,rest,1.8729,67.0,40.0,67.5,,
 2025-04-18,total_a_plus_b,hcmc_174_135,ring_1km,0.51,90.0,54.5,65.14,,
 2025-04-18,total_a_plus_b,hcmc_176_138,ring_1km,0.4837,71.0,43.0,65.12,,
 2025-04-18,total_a_plus_b,hcmc_172_133,ring_1km,0.7939,117.0,71.25,64.21,,
-2025-04-18,total_a_plus_b,hcmc_167_134,ring_1km,0.6085,185.0,114.5,61.57,,
+2025-04-18,total_a_plus_b,hcmc_167_134,ring_1km,0.6085,185.0,114.5,61.57,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành
 2025-04-18,total_a_plus_b,hcmc_170_133,ring_1km,0.5755,81.0,50.5,60.4,,
 2025-04-18,total_a_plus_b,hcmc_177_139,ring_1km,0.6423,40.0,25.0,60.0,Đường Trường Sa,Phường Gia Định
 2025-04-18,total_a_plus_b,hcmc_163_133,rest,1.647,41.0,26.5,54.72,Hẻm 185 Đường Nguyễn Văn Cừ,Phường Chợ Quán
 2025-04-18,total_a_plus_b,hcmc_175_134,ring_1km,0.8705,61.0,39.5,54.43,,
-2025-04-18,total_a_plus_b,hcmc_171_132,ring_1km,0.9359,165.0,107.0,54.21,,
+2025-04-18,total_a_plus_b,hcmc_171_132,ring_1km,0.9359,165.0,107.0,54.21,Hẻm 252 Lý Chính Thắng,Phường Nhiêu Lộc
 2025-04-18,total_a_plus_b,hcmc_165_132,rest,1.3813,72.0,48.25,49.22,,
 2025-04-18,total_a_plus_b,hcmc_167_141,ring_1km,0.2958,34.0,24.0,41.67,,
 2025-04-18,total_a_plus_b,hcmc_213_95,rest,15.7869,54.0,38.25,41.18,,
@@ -129,8 +129,8 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-25,effect_a_regime_in_window,hcmc_170_135,ring_1km,0.0732,149.75,68.0,120.22,,
 2025-04-25,effect_a_regime_in_window,hcmc_168_131,rest,1.1088,142.0,65.25,117.62,,
 2025-04-25,effect_a_regime_in_window,hcmc_168_132,ring_1km,0.8492,128.75,59.25,117.3,,
-2025-04-25,effect_a_regime_in_window,hcmc_167_133,ring_1km,0.7791,380.0,189.5,100.53,,
-2025-04-25,effect_a_regime_in_window,hcmc_167_134,ring_1km,0.6085,395.25,199.0,98.62,,
+2025-04-25,effect_a_regime_in_window,hcmc_167_133,ring_1km,0.7791,380.0,189.5,100.53,Đường Cao Thắng,Phường Bàn Cờ
+2025-04-25,effect_a_regime_in_window,hcmc_167_134,ring_1km,0.6085,395.25,199.0,98.62,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành
 2025-04-25,effect_a_regime_in_window,hcmc_165_133,rest,1.2123,111.25,56.5,96.9,,
 2025-04-25,effect_a_regime_in_window,hcmc_173_133,ring_1km,0.9031,81.75,43.0,90.12,,
 2025-04-25,effect_a_regime_in_window,hcmc_177_142,ring_1km,0.3605,67.0,35.5,88.73,,
@@ -138,11 +138,11 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-25,effect_a_regime_in_window,hcmc_170_131,rest,1.0949,103.75,56.5,83.63,,
 2025-04-25,effect_a_regime_in_window,hcmc_166_133,ring_1km,0.9949,281.75,156.25,80.32,,
 2025-04-25,effect_a_regime_in_window,hcmc_170_136,polygon,0.0,297.75,166.75,78.56,Đường Trương Định,Phường Xuân Hòa
-2025-04-25,effect_a_regime_in_window,hcmc_169_131,rest,1.0666,200.25,112.5,78.0,,
+2025-04-25,effect_a_regime_in_window,hcmc_169_131,rest,1.0666,200.25,112.5,78.0,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-25,effect_a_regime_in_window,hcmc_178_143,ring_1km,0.6819,93.75,55.75,68.16,,
 2025-04-25,effect_a_regime_in_window,hcmc_165_132,rest,1.3813,150.25,90.5,66.02,,
 2025-04-25,effect_a_regime_in_window,hcmc_166_132,rest,1.1677,265.25,161.0,64.75,Hẻm 585 Nguyễn Đình Chiểu,Phường Bàn Cờ
-2025-04-25,effect_a_regime_in_window,hcmc_169_135,ring_1km,0.0048,312.25,191.75,62.84,,
+2025-04-25,effect_a_regime_in_window,hcmc_169_135,ring_1km,0.0048,312.25,191.75,62.84,Đường Cách Mạng Tháng Tám,Phường Bàn Cờ
 2025-04-25,effect_a_regime_in_window,hcmc_175_141,polygon,0.0,153.5,94.5,62.43,,
 2025-04-25,effect_a_regime_in_window,hcmc_176_142,ring_1km,0.0873,113.25,70.5,60.64,,
 2025-04-25,effect_a_regime_in_window,hcmc_177_143,ring_1km,0.4356,110.0,70.0,57.14,,
@@ -155,7 +155,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-25,effect_a_regime_in_window,hcmc_169_132,ring_1km,0.7933,34.25,23.5,45.74,,
 2025-04-25,effect_a_regime_in_window,hcmc_223_88,rest,19.0898,32.25,22.25,44.94,,
 2025-04-25,effect_a_regime_in_window,hcmc_162_133,rest,1.8729,92.75,64.0,44.92,,
-2025-04-25,effect_a_regime_in_window,hcmc_171_137,polygon,0.0,153.75,106.25,44.71,,
+2025-04-25,effect_a_regime_in_window,hcmc_171_137,polygon,0.0,153.75,106.25,44.71,Đường Lê Quý Đôn,Phường Xuân Hòa
 2025-04-25,effect_a_regime_in_window,hcmc_245_57,rest,29.4158,30.25,21.25,42.35,,
 2025-04-25,effect_a_regime_in_window,hcmc_171_149,rest,1.6126,56.75,40.25,40.99,,
 2025-04-25,effect_a_regime_in_window,hcmc_182_108,rest,8.1645,31.0,22.75,36.26,,
@@ -218,7 +218,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-25,total_a_plus_b,hcmc_168_130,rest,1.3737,91.0,39.0,133.33,,
 2025-04-25,total_a_plus_b,hcmc_170_131,rest,1.0949,131.0,56.5,131.86,,
 2025-04-25,total_a_plus_b,hcmc_176_137,ring_1km,0.5828,87.0,37.75,130.46,,
-2025-04-25,total_a_plus_b,hcmc_169_131,rest,1.0666,258.0,112.5,129.33,,
+2025-04-25,total_a_plus_b,hcmc_169_131,rest,1.0666,258.0,112.5,129.33,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-25,total_a_plus_b,hcmc_170_132,ring_1km,0.831,285.0,126.25,125.74,,
 2025-04-25,total_a_plus_b,hcmc_165_138,ring_1km,0.7749,64.0,29.0,120.69,,
 2025-04-25,total_a_plus_b,hcmc_163_133,rest,1.647,102.0,46.75,118.18,Hẻm 185 Đường Nguyễn Văn Cừ,Phường Chợ Quán
@@ -257,7 +257,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-25,total_a_plus_b,hcmc_165_132,rest,1.3813,130.0,90.5,43.65,,
 2025-04-25,total_a_plus_b,hcmc_169_126,rest,2.4334,43.0,30.75,39.84,,
 2025-04-25,total_a_plus_b,hcmc_171_134,ring_1km,0.4335,146.0,105.5,38.39,,
-2025-04-25,total_a_plus_b,hcmc_167_134,ring_1km,0.6085,274.0,199.0,37.69,,
+2025-04-25,total_a_plus_b,hcmc_167_134,ring_1km,0.6085,274.0,199.0,37.69,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành
 2025-04-25,total_a_plus_b,hcmc_245_57,rest,29.4158,29.0,21.25,36.47,,
 2025-04-25,total_a_plus_b,hcmc_133_148,rest,9.8775,34.0,25.0,36.0,,
 2025-04-25,total_a_plus_b,hcmc_244_59,rest,28.8256,51.0,37.75,35.1,,
@@ -265,7 +265,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-25,total_a_plus_b,hcmc_164_112,rest,6.4179,38.0,28.75,32.17,,
 2025-04-25,total_a_plus_b,hcmc_177_152,rest,2.6626,30.0,22.75,31.87,,
 2025-04-25,total_a_plus_b,hcmc_206_100,rest,13.4717,44.0,33.5,31.34,,
-2025-04-25,total_a_plus_b,hcmc_167_133,ring_1km,0.7791,248.0,189.5,30.87,,
+2025-04-25,total_a_plus_b,hcmc_167_133,ring_1km,0.7791,248.0,189.5,30.87,Đường Cao Thắng,Phường Bàn Cờ
 2025-04-27,effect_a_regime_in_window,hcmc_166_139,ring_1km,0.5234,185.0,35.5,421.13,Hẻm 319 Nguyễn Công Trứ,Phường Bến Thành
 2025-04-27,effect_a_regime_in_window,hcmc_167_139,ring_1km,0.2479,166.0,35.75,364.34,,
 2025-04-27,effect_a_regime_in_window,hcmc_166_134,ring_1km,0.8259,382.0,102.0,274.51,,
@@ -277,12 +277,12 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-27,effect_a_regime_in_window,hcmc_167_140,ring_1km,0.2719,103.5,40.0,158.75,,
 2025-04-27,effect_a_regime_in_window,hcmc_170_135,ring_1km,0.0732,202.5,80.0,153.12,,
 2025-04-27,effect_a_regime_in_window,hcmc_168_131,rest,1.1088,208.0,86.25,141.16,,
-2025-04-27,effect_a_regime_in_window,hcmc_167_134,ring_1km,0.6085,608.5,255.75,137.93,,
+2025-04-27,effect_a_regime_in_window,hcmc_167_134,ring_1km,0.6085,608.5,255.75,137.93,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành
 2025-04-27,effect_a_regime_in_window,hcmc_170_136,polygon,0.0,403.0,169.5,137.76,Đường Trương Định,Phường Xuân Hòa
-2025-04-27,effect_a_regime_in_window,hcmc_167_133,ring_1km,0.7791,536.0,237.5,125.68,,
+2025-04-27,effect_a_regime_in_window,hcmc_167_133,ring_1km,0.7791,536.0,237.5,125.68,Đường Cao Thắng,Phường Bàn Cờ
 2025-04-27,effect_a_regime_in_window,hcmc_167_132,ring_1km,0.9828,152.0,70.75,114.84,,
 2025-04-27,effect_a_regime_in_window,hcmc_173_133,ring_1km,0.9031,109.0,50.75,114.78,,
-2025-04-27,effect_a_regime_in_window,hcmc_169_131,rest,1.0666,262.5,129.0,103.49,,
+2025-04-27,effect_a_regime_in_window,hcmc_169_131,rest,1.0666,262.5,129.0,103.49,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-27,effect_a_regime_in_window,hcmc_170_131,rest,1.0949,145.5,72.5,100.69,,
 2025-04-27,effect_a_regime_in_window,hcmc_166_133,ring_1km,0.9949,427.5,216.0,97.92,,
 2025-04-27,effect_a_regime_in_window,hcmc_165_133,rest,1.2123,166.5,86.25,93.04,,
@@ -293,7 +293,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-27,effect_a_regime_in_window,hcmc_168_133,ring_1km,0.602,45.0,25.25,78.22,,
 2025-04-27,effect_a_regime_in_window,hcmc_177_142,ring_1km,0.3605,84.5,48.0,76.04,,
 2025-04-27,effect_a_regime_in_window,hcmc_170_132,ring_1km,0.831,279.5,160.25,74.41,,
-2025-04-27,effect_a_regime_in_window,hcmc_169_135,ring_1km,0.0048,429.5,249.0,72.49,,
+2025-04-27,effect_a_regime_in_window,hcmc_169_135,ring_1km,0.0048,429.5,249.0,72.49,Đường Cách Mạng Tháng Tám,Phường Bàn Cờ
 2025-04-27,effect_a_regime_in_window,hcmc_178_144,ring_1km,0.8212,161.5,94.75,70.45,,
 2025-04-27,effect_a_regime_in_window,hcmc_162_133,rest,1.8729,138.0,81.0,70.37,,
 2025-04-27,effect_a_regime_in_window,hcmc_171_135,ring_1km,0.1824,97.0,57.0,70.18,,
@@ -304,7 +304,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-27,effect_a_regime_in_window,hcmc_177_143,ring_1km,0.4356,166.0,100.0,66.0,,
 2025-04-27,effect_a_regime_in_window,hcmc_176_141,ring_1km,0.1863,32.0,20.0,60.0,,
 2025-04-27,effect_a_regime_in_window,hcmc_193_114,rest,8.2258,43.0,27.0,59.26,,
-2025-04-27,effect_a_regime_in_window,hcmc_171_137,polygon,0.0,232.0,146.0,58.9,,
+2025-04-27,effect_a_regime_in_window,hcmc_171_137,polygon,0.0,232.0,146.0,58.9,Đường Lê Quý Đôn,Phường Xuân Hòa
 2025-04-27,effect_a_regime_in_window,hcmc_169_132,ring_1km,0.7933,51.0,32.5,56.92,,
 2025-04-27,effect_a_regime_in_window,hcmc_124_150,rest,12.4247,82.5,54.75,50.68,,
 2025-04-27,effect_a_regime_in_window,hcmc_129_149,rest,11.0153,68.5,46.25,48.11,,
@@ -332,7 +332,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-27,effect_a_regime_in_window,hcmc_173_64,rest,19.413,34.5,24.5,40.82,,
 2025-04-27,effect_a_regime_in_window,hcmc_168_79,rest,15.2859,33.0,23.5,40.43,,
 2025-04-27,effect_a_regime_in_window,hcmc_175_133,rest,1.1215,152.0,108.5,40.09,,
-2025-04-27,effect_a_regime_in_window,hcmc_173_139,polygon,0.0,232.5,166.25,39.85,,
+2025-04-27,effect_a_regime_in_window,hcmc_173_139,polygon,0.0,232.5,166.25,39.85,Đường Phùng Khắc Khoan,Phường Sài Gòn
 2025-04-27,effect_a_regime_in_window,hcmc_182_108,rest,8.1645,36.0,25.75,39.81,,
 2025-04-27,effect_a_regime_in_window,hcmc_117_152,rest,14.4303,83.0,59.75,38.91,,
 2025-04-27,effect_a_regime_in_window,hcmc_174_140,polygon,0.0,240.5,173.25,38.82,Đường Nguyễn Thị Minh Khai,Phường Sài Gòn
@@ -406,7 +406,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-27,effect_b_closure_only,hcmc_172_135,ring_1km,0.2916,102.0,43.0,137.21,,
 2025-04-27,effect_b_closure_only,hcmc_176_136,ring_1km,0.6819,72.0,32.0,125.0,,
 2025-04-27,effect_b_closure_only,hcmc_167_130,rest,1.4601,103.0,47.0,119.15,,
-2025-04-27,effect_b_closure_only,hcmc_169_131,rest,1.0666,571.0,262.5,117.52,,
+2025-04-27,effect_b_closure_only,hcmc_169_131,rest,1.0666,571.0,262.5,117.52,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-27,effect_b_closure_only,hcmc_171_133,ring_1km,0.6847,318.0,151.5,109.9,,
 2025-04-27,effect_b_closure_only,hcmc_170_133,ring_1km,0.5755,201.0,97.0,107.22,,
 2025-04-27,effect_b_closure_only,hcmc_170_131,rest,1.0949,296.0,145.5,103.44,,
@@ -426,7 +426,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-27,effect_b_closure_only,hcmc_174_135,ring_1km,0.51,203.0,109.5,85.39,,
 2025-04-27,effect_b_closure_only,hcmc_180_139,rest,1.4154,55.0,30.0,83.33,,
 2025-04-27,effect_b_closure_only,hcmc_179_142,ring_1km,0.9129,142.0,78.0,82.05,,
-2025-04-27,effect_b_closure_only,hcmc_171_132,ring_1km,0.9359,505.0,288.0,75.35,,
+2025-04-27,effect_b_closure_only,hcmc_171_132,ring_1km,0.9359,505.0,288.0,75.35,Hẻm 252 Lý Chính Thắng,Phường Nhiêu Lộc
 2025-04-27,effect_b_closure_only,hcmc_173_134,ring_1km,0.6519,201.0,116.5,72.53,,
 2025-04-27,effect_b_closure_only,hcmc_166_130,rest,1.5905,315.0,194.0,62.37,,
 2025-04-27,effect_b_closure_only,hcmc_172_134,ring_1km,0.5427,302.0,187.0,61.5,,
@@ -460,7 +460,7 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-27,total_a_plus_b,hcmc_168_132,ring_1km,0.8492,362.0,73.75,390.85,,
 2025-04-27,total_a_plus_b,hcmc_166_134,ring_1km,0.8259,464.0,102.0,354.9,,
 2025-04-27,total_a_plus_b,hcmc_168_131,rest,1.1088,391.0,86.25,353.33,,
-2025-04-27,total_a_plus_b,hcmc_169_131,rest,1.0666,571.0,129.0,342.64,,
+2025-04-27,total_a_plus_b,hcmc_169_131,rest,1.0666,571.0,129.0,342.64,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-27,total_a_plus_b,hcmc_167_139,ring_1km,0.2479,155.0,35.75,333.57,,
 2025-04-27,total_a_plus_b,hcmc_169_132,ring_1km,0.7933,139.0,32.5,327.69,,
 2025-04-27,total_a_plus_b,hcmc_167_132,ring_1km,0.9828,292.0,70.75,312.72,,
@@ -472,16 +472,16 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-27,total_a_plus_b,hcmc_173_133,ring_1km,0.9031,146.0,50.75,187.68,,
 2025-04-27,total_a_plus_b,hcmc_168_130,rest,1.3737,136.0,47.75,184.82,,
 2025-04-27,total_a_plus_b,hcmc_176_137,ring_1km,0.5828,175.0,64.25,172.37,,
-2025-04-27,total_a_plus_b,hcmc_167_134,ring_1km,0.6085,639.0,255.75,149.85,,
+2025-04-27,total_a_plus_b,hcmc_167_134,ring_1km,0.6085,639.0,255.75,149.85,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành
 2025-04-27,total_a_plus_b,hcmc_167_140,ring_1km,0.2719,99.0,40.0,147.5,,
 2025-04-27,total_a_plus_b,hcmc_172_133,ring_1km,0.7939,339.0,137.5,146.55,,
 2025-04-27,total_a_plus_b,hcmc_176_136,ring_1km,0.6819,72.0,29.25,146.15,,
-2025-04-27,total_a_plus_b,hcmc_167_133,ring_1km,0.7791,566.0,237.5,138.32,,
+2025-04-27,total_a_plus_b,hcmc_167_133,ring_1km,0.7791,566.0,237.5,138.32,Đường Cao Thắng,Phường Bàn Cờ
 2025-04-27,total_a_plus_b,hcmc_180_139,rest,1.4154,55.0,24.75,122.22,,
 2025-04-27,total_a_plus_b,hcmc_173_134,ring_1km,0.6519,201.0,91.75,119.07,,
 2025-04-27,total_a_plus_b,hcmc_166_131,rest,1.3681,297.0,139.25,113.29,,
 2025-04-27,total_a_plus_b,hcmc_175_137,ring_1km,0.3251,134.0,63.75,110.2,Đường Võ Thị Sáu,Phường Tân Định
-2025-04-27,total_a_plus_b,hcmc_171_132,ring_1km,0.9359,505.0,240.25,110.2,,
+2025-04-27,total_a_plus_b,hcmc_171_132,ring_1km,0.9359,505.0,240.25,110.2,Hẻm 252 Lý Chính Thắng,Phường Nhiêu Lộc
 2025-04-27,total_a_plus_b,hcmc_171_133,ring_1km,0.6847,318.0,154.0,106.49,,
 2025-04-27,total_a_plus_b,hcmc_165_133,rest,1.2123,168.0,86.25,94.78,,
 2025-04-27,total_a_plus_b,hcmc_175_136,ring_1km,0.4356,132.0,68.0,94.12,Hẻm 250 Hai Bà Trưng,Phường Tân Định
@@ -571,9 +571,9 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-30,effect_a_regime_in_window,hcmc_168_131,rest,1.1088,66.17,29.5,124.29,,
 2025-04-30,effect_a_regime_in_window,hcmc_170_131,rest,1.0949,48.0,21.75,120.69,,
 2025-04-30,effect_a_regime_in_window,hcmc_170_136,polygon,0.0,131.33,59.75,119.8,Đường Trương Định,Phường Xuân Hòa
-2025-04-30,effect_a_regime_in_window,hcmc_167_133,ring_1km,0.7791,169.0,80.25,110.59,,
-2025-04-30,effect_a_regime_in_window,hcmc_167_134,ring_1km,0.6085,195.0,93.5,108.56,,
-2025-04-30,effect_a_regime_in_window,hcmc_169_131,rest,1.0666,87.83,44.5,97.38,,
+2025-04-30,effect_a_regime_in_window,hcmc_167_133,ring_1km,0.7791,169.0,80.25,110.59,Đường Cao Thắng,Phường Bàn Cờ
+2025-04-30,effect_a_regime_in_window,hcmc_167_134,ring_1km,0.6085,195.0,93.5,108.56,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành
+2025-04-30,effect_a_regime_in_window,hcmc_169_131,rest,1.0666,87.83,44.5,97.38,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-30,effect_a_regime_in_window,hcmc_178_143,ring_1km,0.6819,46.17,24.5,88.44,,
 2025-04-30,effect_a_regime_in_window,hcmc_166_133,ring_1km,0.9949,140.5,77.5,81.29,,
 2025-04-30,effect_a_regime_in_window,hcmc_170_135,ring_1km,0.0732,64.33,35.5,81.22,,
@@ -583,15 +583,15 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-30,effect_a_regime_in_window,hcmc_178_144,ring_1km,0.8212,52.67,31.0,69.89,,
 2025-04-30,effect_a_regime_in_window,hcmc_176_142,ring_1km,0.0873,55.0,32.75,67.94,,
 2025-04-30,effect_a_regime_in_window,hcmc_175_141,polygon,0.0,83.33,49.75,67.5,,
-2025-04-30,effect_a_regime_in_window,hcmc_171_137,polygon,0.0,75.5,45.75,65.03,,
+2025-04-30,effect_a_regime_in_window,hcmc_171_137,polygon,0.0,75.5,45.75,65.03,Đường Lê Quý Đôn,Phường Xuân Hòa
 2025-04-30,effect_a_regime_in_window,hcmc_177_143,ring_1km,0.4356,55.5,33.75,64.44,,
 2025-04-30,effect_a_regime_in_window,hcmc_171_135,ring_1km,0.1824,34.0,20.75,63.86,,
-2025-04-30,effect_a_regime_in_window,hcmc_169_135,ring_1km,0.0048,144.5,89.25,61.9,,
+2025-04-30,effect_a_regime_in_window,hcmc_169_135,ring_1km,0.0048,144.5,89.25,61.9,Đường Cách Mạng Tháng Tám,Phường Bàn Cờ
 2025-04-30,effect_a_regime_in_window,hcmc_166_132,rest,1.1677,136.83,85.25,60.51,Hẻm 585 Nguyễn Đình Chiểu,Phường Bàn Cờ
 2025-04-30,effect_a_regime_in_window,hcmc_170_132,ring_1km,0.831,89.0,55.75,59.64,,
 2025-04-30,effect_a_regime_in_window,hcmc_179_144,rest,1.05,53.83,34.25,57.18,,
 2025-04-30,effect_a_regime_in_window,hcmc_162_133,rest,1.8729,48.17,31.25,54.13,,
-2025-04-30,effect_a_regime_in_window,hcmc_173_139,polygon,0.0,75.83,51.25,47.97,,
+2025-04-30,effect_a_regime_in_window,hcmc_173_139,polygon,0.0,75.83,51.25,47.97,Đường Phùng Khắc Khoan,Phường Sài Gòn
 2025-04-30,effect_a_regime_in_window,hcmc_174_140,polygon,0.0,80.5,55.75,44.39,Đường Nguyễn Thị Minh Khai,Phường Sài Gòn
 2025-04-30,effect_a_regime_in_window,hcmc_172_133,ring_1km,0.7939,81.83,56.75,44.2,,
 2025-04-30,effect_a_regime_in_window,hcmc_170_137,polygon,0.0,29.17,20.25,44.03,,
@@ -608,10 +608,10 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-30,effect_b_closure_only,hcmc_163_133,rest,1.647,66.0,24.17,173.1,Hẻm 185 Đường Nguyễn Văn Cừ,Phường Chợ Quán
 2025-04-30,effect_b_closure_only,hcmc_170_131,rest,1.0949,131.0,48.0,172.92,,
 2025-04-30,effect_b_closure_only,hcmc_166_137,ring_1km,0.4755,108.0,41.83,158.17,,
-2025-04-30,effect_b_closure_only,hcmc_169_131,rest,1.0666,220.0,87.83,150.47,,
+2025-04-30,effect_b_closure_only,hcmc_169_131,rest,1.0666,220.0,87.83,150.47,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-30,effect_b_closure_only,hcmc_176_138,ring_1km,0.4837,55.0,22.0,150.0,,
 2025-04-30,effect_b_closure_only,hcmc_170_132,ring_1km,0.831,214.0,89.0,140.45,,
-2025-04-30,effect_b_closure_only,hcmc_171_132,ring_1km,0.9359,215.0,96.67,122.41,,
+2025-04-30,effect_b_closure_only,hcmc_171_132,ring_1km,0.9359,215.0,96.67,122.41,Hẻm 252 Lý Chính Thắng,Phường Nhiêu Lộc
 2025-04-30,effect_b_closure_only,hcmc_173_133,ring_1km,0.9031,79.0,36.17,118.43,,
 2025-04-30,effect_b_closure_only,hcmc_165_136,ring_1km,0.7708,53.0,25.17,110.6,,
 2025-04-30,effect_b_closure_only,hcmc_162_134,rest,1.7405,103.0,49.17,109.49,,Phường Cầu Ông Lãnh
@@ -661,12 +661,12 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-30,effect_b_closure_only,hcmc_178_138,ring_1km,0.9991,36.0,27.33,31.71,,
 2025-04-30,effect_b_closure_only,hcmc_180_132,rest,2.1975,52.0,40.0,30.0,,
 2025-04-30,total_a_plus_b,hcmc_170_131,rest,1.0949,131.0,21.75,502.3,,
-2025-04-30,total_a_plus_b,hcmc_169_131,rest,1.0666,220.0,44.5,394.38,,
+2025-04-30,total_a_plus_b,hcmc_169_131,rest,1.0666,220.0,44.5,394.38,Hẻm 462/20/3 Điện Biên Phủ,Phường Vườn Lài
 2025-04-30,total_a_plus_b,hcmc_168_132,ring_1km,0.8492,105.0,25.5,311.76,,
 2025-04-30,total_a_plus_b,hcmc_168_131,rest,1.1088,115.0,29.5,289.83,,
 2025-04-30,total_a_plus_b,hcmc_170_132,ring_1km,0.831,214.0,55.75,283.86,,
 2025-04-30,total_a_plus_b,hcmc_167_132,ring_1km,0.9828,76.0,25.0,204.0,,
-2025-04-30,total_a_plus_b,hcmc_171_132,ring_1km,0.9359,215.0,74.5,188.59,,
+2025-04-30,total_a_plus_b,hcmc_171_132,ring_1km,0.9359,215.0,74.5,188.59,Hẻm 252 Lý Chính Thắng,Phường Nhiêu Lộc
 2025-04-30,total_a_plus_b,hcmc_166_134,ring_1km,0.8259,125.0,43.5,187.36,,
 2025-04-30,total_a_plus_b,hcmc_161_134,rest,1.9944,72.0,26.25,174.29,,
 2025-04-30,total_a_plus_b,hcmc_172_133,ring_1km,0.7939,155.0,56.75,173.13,,
@@ -684,11 +684,11 @@ event_date,effect_attribution,cell_id,zone,dist_to_polygon_km,treat_avg_passes,c
 2025-04-30,total_a_plus_b,hcmc_156_135,rest,3.2686,41.0,22.0,86.36,,
 2025-04-30,total_a_plus_b,hcmc_166_140,ring_1km,0.5473,46.0,25.25,82.18,,
 2025-04-30,total_a_plus_b,hcmc_167_129,rest,1.7144,137.0,75.75,80.86,,
-2025-04-30,total_a_plus_b,hcmc_167_134,ring_1km,0.6085,169.0,93.5,80.75,,
+2025-04-30,total_a_plus_b,hcmc_167_134,ring_1km,0.6085,169.0,93.5,80.75,Hẻm 162 Bùi Thị Xuân,Phường Bến Thành
 2025-04-30,total_a_plus_b,hcmc_165_132,rest,1.3813,70.0,39.0,79.49,,
 2025-04-30,total_a_plus_b,hcmc_165_138,ring_1km,0.7749,39.0,21.75,79.31,,
 2025-04-30,total_a_plus_b,hcmc_158_135,rest,2.7223,39.0,22.0,77.27,,
-2025-04-30,total_a_plus_b,hcmc_167_133,ring_1km,0.7791,142.0,80.25,76.95,,
+2025-04-30,total_a_plus_b,hcmc_167_133,ring_1km,0.7791,142.0,80.25,76.95,Đường Cao Thắng,Phường Bàn Cờ
 2025-04-30,total_a_plus_b,hcmc_171_133,ring_1km,0.6847,101.0,57.25,76.42,,
 2025-04-30,total_a_plus_b,hcmc_159_135,rest,2.4503,39.0,22.25,75.28,,
 2025-04-30,total_a_plus_b,hcmc_160_135,rest,2.1794,38.0,21.75,74.71,,
