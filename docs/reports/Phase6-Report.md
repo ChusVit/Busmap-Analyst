@@ -1,7 +1,7 @@
 # Phase 6 Report — RQ2 Short-Term Traffic Congestion Forecasting
 
 **Phạm vi:** S6.1b (`pipelines/batch/08_features.py`), S6.2 (`tests/test_no_leakage.py`), S6.3b (`pipelines/batch/09_rq2_forecast.py`).  
-**Nguồn số liệu duy nhất:** `results/rq2/features_summary.json` (`git_sha = 3bb993f`), `results/rq2/metrics.json` (`git_sha = 672441a`), `results/rq2/feature_importance.json` (`config_hash = 0cbf5948ed8c`).  
+**Nguồn số liệu duy nhất:** `results/rq2/features_summary.json` (`git_sha = 3bb993f`), `results/rq2/metrics.json` (`git_sha = f6a8ff1`), `results/rq2/feature_importance.json` (`config_hash = 0cbf5948ed8c`).  
 *Báo cáo này được sinh tự động bằng `scripts/generate_phase6_report.py` đọc trực tiếp từ JSON.*
 
 ---
@@ -29,6 +29,7 @@
 ### +15 phút (`h1_15m`) — `n = 1,359,062`, base rate congested (`r < 0.6`) = `17.07%`
 - Lưới tuning VAL (`MAE_r`): LR `{'0.001': 0.11, '0.01': 0.1102, '0.1': 0.1126}` (chọn `regParam=0.001`); GBT `{'d4_i30': 0.1103, 'd6_i40': 0.1093, 'd6_i80': 0.109, 'd8_i60': 0.1091}` (chọn `maxDepth=6, maxIter=80`).
 - So sánh GBT (`MAE_r`): chênh `-0.0366` (`+24.14%`) so với Persistence; chênh `-0.0099` (`+7.93%`) so với **Historical đặt đúng slot đích**.
+- Độ vững theo từng ngày test (`per_day_robustness`): trên `23` ngày test, GBT có `MAE_r` thấp hơn `Historical (slot đích)` ở **`23/23` ngày** và thấp hơn `Persistence` ở **`23/23` ngày**.
 
 | Mô hình | `MAE_r` | `RMSE_r` | `MAE_kmh` | `F1 (τ = 0.6)` | `P / R (τ = 0.6)` | `τ_opt (val)` | `F1 (τ_opt)` | `P / R (τ_opt)` |
 |---|---:|---:|---:|---:|---|---:|---:|---|
@@ -41,6 +42,7 @@
 ### +30 phút (`h2_30m`) — `n = 1,337,025`, base rate congested (`r < 0.6`) = `17.26%`
 - Lưới tuning VAL (`MAE_r`): LR `{'0.001': 0.111, '0.01': 0.1114, '0.1': 0.1146}` (chọn `regParam=0.001`); GBT `{'d4_i30': 0.1112, 'd6_i40': 0.1102, 'd6_i80': 0.1099, 'd8_i60': 0.1101}` (chọn `maxDepth=6, maxIter=80`).
 - So sánh GBT (`MAE_r`): chênh `-0.0387` (`+24.94%`) so với Persistence; chênh `-0.0083` (`+6.65%`) so với **Historical đặt đúng slot đích**.
+- Độ vững theo từng ngày test (`per_day_robustness`): trên `23` ngày test, GBT có `MAE_r` thấp hơn `Historical (slot đích)` ở **`23/23` ngày** và thấp hơn `Persistence` ở **`23/23` ngày**.
 
 | Mô hình | `MAE_r` | `RMSE_r` | `MAE_kmh` | `F1 (τ = 0.6)` | `P / R (τ = 0.6)` | `τ_opt (val)` | `F1 (τ_opt)` | `P / R (τ_opt)` |
 |---|---:|---:|---:|---:|---|---:|---:|---|
@@ -107,7 +109,7 @@
 | +30m | `ring_1km` | `0.1514` (`13,119`) | `0.1303` (`23,709`) | `0.1064` (`24,138`) | `0.045` | `0.0239` |
 | +30m | `rest` | `0.1177` (`227,367`) | `0.1151` (`416,378`) | `0.1167` (`359,263`) | `0.001` | `-0.0016` |
 
-- Ở vùng `rest`, sai số `MAE_r` gần như không đổi giữa các ngày chế độ (không cấm) và `05–10/05`; ngược lại ở **`polygon` và `ring_1km`**, sai số dự báo tăng rõ rệt trong suốt chế độ phân luồng `18–30/04` (đặc biệt trên các ngày cấm đường), phản ánh sự dịch chuyển phân phối lưu lượng mà tập train (`20/03–13/04`) chưa từng chứng kiến.
+- Ở vùng `rest`, sai số `MAE_r` gần như không đổi giữa trong chế độ và `05–10/05`. Ngược lại ở **`polygon` và `ring_1km`**, sai số tăng rõ rệt trong chế độ `18–30/04` so với `05–10/05`; riêng ở **`ring_1km`**, sai số tăng thêm rõ rệt trên các ngày cấm đường so với ngày không cấm (`+15m`: `0.1398` vs `0.126`; `+30m`: `0.1514` vs `0.1303`), trong khi ở **`polygon`**, ngày cấm và ngày không cấm gần như ngang nhau (`+15m`: `0.1339` vs `0.1336`; `+30m`: `0.141` vs `0.1399`).
 
 ---
 
