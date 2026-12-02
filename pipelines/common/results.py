@@ -46,6 +46,7 @@ def write_result(
     rows_in: Optional[int] = None,
     runtime_s: Optional[float] = None,
     subdir: Optional[str] = None,
+    git_sha: Optional[str] = None,
 ) -> Path:
     results_root = REPO_ROOT / "results"
     if subdir:
@@ -58,7 +59,7 @@ def write_result(
     payload: Dict[str, Any] = {
         "_meta": {
             "script": script,
-            "git_sha": _git_sha(),
+            "git_sha": git_sha if git_sha is not None else _git_sha(),
             "generated_at": datetime.now(VN_TZ).isoformat(timespec="seconds"),
             "input": input_ref,
             "date_range": date_range,
