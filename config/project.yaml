@@ -47,7 +47,7 @@ cleaning:
   near_stop_radius_m: 30
   vehicle_day_max_outside_bbox_pct: 50
   dup_fix_window_sec: 30
-  aux_stream_vehday_short_dt_pct: 20
+  aux_stream_vehday_r1_pct: 10
   near_dup_max_dt_sec: 9
   near_dup_round_decimals: 5
   near_dup_max_dist_m: 5.0
@@ -55,6 +55,8 @@ cleaning:
 etl_validation:
   reference_normal_date: "2025-03-22"
   aux_check_dates: ["2025-03-26", "2025-03-29", "2025-04-18"]
+  aux_day_min_flagged_vd: 20
+  max_speed_gt85_pct_after: 0.15
 
 profiling:
   outage_relative_ratio: 0.50

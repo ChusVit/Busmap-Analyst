@@ -208,7 +208,11 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
   - **R2 – ping lặp khi đứng yên:** áp dụng quy tắc cũ trên phần còn lại. Bỏ ping i nếu `0 < dt ≤ near_dup_max_dt_sec` và vị trí trùng ping trước (làm tròn 5 chữ số) hoặc cách < `near_dup_max_dist_m`.
     - Quy tắc này không mất thông tin, vì segment ở S2.2 dựng lại từ các ping còn lại.
     - **Không** nới dt của R2 lên quá 9 s: sẽ gộp mất các chuỗi đứng yên thành đoạn > 60 s, làm mất thời gian dừng.
-  - **Cờ `is_aux_stream_vd`** cho xe-ngày có > `cleaning.aux_stream_vehday_short_dt_pct` (= 20) % cặp ping liên tiếp với dt 1–9 s, đo **trước** R1/R2. Giữ cờ này trong lake để chạy kiểm tra độ nhạy ở RQ1/RQ4.
+  - **Cờ `is_aux_stream_vd`** cho xe-ngày có > `cleaning.aux_stream_vehday_r1_pct` (= 10) % ping bị R1 bỏ. Giữ cờ này trong lake để chạy kiểm tra độ nhạy ở RQ1/RQ4.
+    - REVIEW #2-P2b đã đổi tiêu chí. Tiêu chí cũ "> 20% cặp dt 1–9 s" gắn cờ ~30 xe-ngày ở **mọi** ngày.
+    - Với tiêu chí mới: ngày thường có 7–11 xe-ngày bị cờ, ngày có aux stream có 105–107.
+    - Ngày thường cũng có ~30–50 xe mang một luồng phụ nhỏ (R1 > 5%). Đây **không phải** xe có chu kỳ gửi nhanh: median dt của các xe này vẫn là 10 s.
+  - **Ngày aux** là ngày có ≥ `etl_validation.aux_day_min_flagged_vd` (= 20) xe-ngày bị cờ. Gate R1 ≤ 2% chỉ áp cho các ngày không phải ngày aux. Nếu không có ngày nào để xét thì gate **FAIL**, không được PASS rỗng.
   - Ghi số dòng bị bỏ theo từng quy tắc (R1, R2) và theo ngày vào funnel.
   - Gate (REVIEW #2-P2a):
     - Tỷ lệ đoạn (0 < dt ≤ 60 s) > 85 km/h ngày 26/03 sau R1+R2 phải **≤ 0.15%**, so với 0.785% trước đó. Ngày 22/03 không được tăng.
@@ -429,6 +433,8 @@ Yêu cầu: chủ đề **khác 10 bài giảng**, được phép lấy từ min
 ### PHASE 10 — Đóng gói & nộp bài  (P0)
 
 **S10.1 Repo sạch**: README viết lại (goal, RQ, cách chạy từng phase, cấu trúc, cách lấy dataset); không có `.env`/secret; không có raw data; tag `v1.0-final`.
+- **Kiểm provenance:** mọi `results/*.json` phải có `_meta.config_hash` bằng hash của config hiện tại, và script không đổi kể từ `_meta.git_sha`. File nào lệch thì chạy lại. Đã biết: `01_data_profile.json` lệch hash từ S2.1b, vì khóa `near_dup_*` được chuyển sang khối `cleaning`.
+- Mọi số runtime đưa vào report phải lấy từ một lần chạy **không bị ngắt** (chạy với `caffeinate -i`).
 **S10.2 Kiểm tra trên máy sạch**: clone mới → làm theo README → `make test` + `make up` chạy được (batch có thể chạy trên sample để kiểm tra luồng).
 **S10.3 Checklist nộp:**
 - [ ] D1 `CO5135_MiniProject_Final_<Nhom>.pdf`
@@ -519,3 +525,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S1.1c | Đệm ±1 slot quanh episode outage (`outage_guard_slots`), CSV có cột `flag_reason`; ghi rõ outage trong tập train | REVIEW #2c: slot biên 21/04 10:45, 30/04 07:45, 26/03 20:15/20:45 bị suy giảm một phần nhưng không bị gắn cờ; 4 episode mới trong train đều là outage thật |
 | 02/12/2026 | S2.1 | Thêm bước loại xe-ngày > 50% ping ngoài bbox (tham số `cleaning.vehicle_day_max_outside_bbox_pct`); đổi tên điểm review Phase 2 thành REVIEW #2-P2 | REVIEW #2d: Phase 1 (S1.0–S1.2) đóng; quy tắc xe-ngày đã nằm trong facts nhưng chưa có trong S2.1 |
 | 02/12/2026 | S2.1b | Near-dup tách thành R1 (bỏ **cả hai** bản sao fix khi đang chạy, trong cửa sổ 30 s) + R2 (quy tắc cũ cho ping đứng yên); thêm cờ `is_aux_stream_vd`; thay gate ±3% số ping bằng gate tỷ lệ đoạn > 85 km/h ≤ 0.15% | REVIEW #2-P2a: bản sao lệch cả hai chiều, không field nào phân biệt hai luồng, chọn bản theo speed thì vòng vo với gate S2.2; mô phỏng 26/03 giảm từ 0.785% xuống 0.122% |
+| 02/12/2026 | S2.1c, S10.1 | Cờ `is_aux_stream_vd` đổi sang tiêu chí "% ping bị R1 bỏ > 10%"; định nghĩa ngày aux; gate không được PASS rỗng; S10.1 thêm bước kiểm provenance và runtime | REVIEW #2-P2b: G3 PASS rỗng (`non_aux_days_count = 0`); cờ cũ không đặc hiệu; giải thích "xe có chu kỳ gửi nhanh" không đúng (median dt vẫn 10 s); runtime bị tính cả thời gian máy sleep |

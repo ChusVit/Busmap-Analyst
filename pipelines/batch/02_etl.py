@@ -158,7 +158,7 @@ def main() -> None:
     max_seg_dt = int(cl["max_segment_dt_sec"])
     veh_day_max_out_pct = float(cl["vehicle_day_max_outside_bbox_pct"])
     dup_fix_window_sec = int(cl["dup_fix_window_sec"])
-    aux_vd_short_dt_pct = float(cl["aux_stream_vehday_short_dt_pct"])
+    aux_vd_r1_pct = float(cl["aux_stream_vehday_r1_pct"])
     nd_max_dt = int(cl["near_dup_max_dt_sec"])
     nd_round_dec = int(cl["near_dup_round_decimals"])
     nd_max_dist_m = float(cl["near_dup_max_dist_m"])
@@ -170,6 +170,8 @@ def main() -> None:
 
     ref_normal_date = str(ev["reference_normal_date"])
     aux_check_dates = [str(d) for d in ev["aux_check_dates"]]
+    aux_day_min_flagged_vd = int(ev["aux_day_min_flagged_vd"])
+    max_gt85_after_pct = float(ev["max_speed_gt85_pct_after"])
     gate2_dates = [ref_normal_date] + [d for d in aux_check_dates if d != ref_normal_date]
     gate2_context_dates = sorted({d for d in gate2_dates} | {_prev_date_str(d) for d in gate2_dates})
 
@@ -346,14 +348,13 @@ def main() -> None:
     pre_r1_read = spark.read.parquet(tmp_pre_r1_dir)
     timings["stage5a_r1_materialize_s"] = round(time.time() - ts_stage, 2)
 
-    # Compute is_aux_stream_vd BEFORE R1/R2 + Gate 2 BEFORE + R1 drop counts by day
+    # Compute is_aux_stream_vd (r1_dropped / pre_r1_rows > aux_stream_vehday_r1_pct) + Gate 2 BEFORE + R1 drop counts by day
     ts_stage = time.time()
     aux_vd_rows = (
-        pre_r1_read.filter(F.col("pre_dt_prev").isNotNull() & (F.col("pre_dt_prev") > 0))
-        .groupBy("vehicle", "date_vn")
+        pre_r1_read.groupBy("vehicle", "date_vn")
         .agg(
-            F.count("*").alias("total_pairs"),
-            F.sum(F.when((F.col("pre_dt_prev") >= 1) & (F.col("pre_dt_prev") <= nd_max_dt), 1).otherwise(0)).alias("short_pairs"),
+            F.count("*").alias("pre_r1_rows"),
+            F.sum(F.when(F.col("is_r1_dup_fix"), 1).otherwise(0)).alias("r1_dropped"),
         )
         .collect()
     )
@@ -362,10 +363,10 @@ def main() -> None:
     total_vd_count_by_date: Dict[str, int] = {}
     for r in aux_vd_rows:
         d = str(r["date_vn"])
-        tot_p = int(r["total_pairs"])
-        sh_p = int(r["short_pairs"])
+        pre_c = int(r["pre_r1_rows"])
+        r1_c = int(r["r1_dropped"])
         total_vd_count_by_date[d] = total_vd_count_by_date.get(d, 0) + 1
-        if tot_p > 0 and (100.0 * sh_p / tot_p) > aux_vd_short_dt_pct:
+        if pre_c > 0 and (100.0 * r1_c / pre_c) > aux_vd_r1_pct:
             aux_vd_keys.append(f"{r['vehicle']}|{d}")
             aux_vd_count_by_date[d] = aux_vd_count_by_date.get(d, 0) + 1
 
@@ -577,6 +578,7 @@ def main() -> None:
     total_aux_vd_pings = 0
 
     non_aux_r1_pcts: List[Tuple[str, float]] = []
+    aux_days: List[str] = []
     for r in daily_disk_rows:
         d = str(r["date_vn"])
         c_out = int(r["rows_out"])
@@ -593,8 +595,11 @@ def main() -> None:
         r2_pct = round(100.0 * r2_drop_c / pre_r2_c, 4) if pre_r2_c else 0.0
         n_aux_vd = aux_vd_count_by_date.get(d, 0)
         n_tot_vd = total_vd_count_by_date.get(d, c_veh)
+        is_aux_day = n_aux_vd >= aux_day_min_flagged_vd
 
-        if n_aux_vd == 0:
+        if is_aux_day:
+            aux_days.append(d)
+        else:
             non_aux_r1_pcts.append((d, r1_pct))
 
         r1_r2_by_day.append({
@@ -607,7 +612,7 @@ def main() -> None:
             "r2_dropped_pct": r2_pct,
             "aux_stream_vehicle_days": n_aux_vd,
             "total_vehicle_days": n_tot_vd,
-            "has_aux_stream_vd": n_aux_vd > 0,
+            "is_aux_day": is_aux_day,
         })
         aux_vd_by_day.append({
             "date_vn": d,
@@ -712,17 +717,19 @@ def main() -> None:
     accounting_ok = (rows_in - total_dropped == rows_out) and (rows_out == rows_out_on_disk)
     assert accounting_ok, f"Funnel accounting failed: {rows_in} - {total_dropped} != {rows_out} (disk={rows_out_on_disk})"
 
-    # Gate 2 pass evaluation
+    # Gate 2 pass evaluation (ALL aux_check_dates <= max_speed_gt85_pct_after & ref not increased)
     ref_before_pct = gate2_before[ref_normal_date]["pct_dt_1_60s_speed_gt_85"]
     ref_after_pct = gate2_after[ref_normal_date]["pct_dt_1_60s_speed_gt_85"]
-    first_aux_date = aux_check_dates[0]
-    first_aux_after_pct = gate2_after[first_aux_date]["pct_dt_1_60s_speed_gt_85"]
-    gate2_pass = (first_aux_after_pct <= 0.15) and (ref_after_pct <= ref_before_pct)
+    aux_checks_by_date = {
+        d: gate2_after[d]["pct_dt_1_60s_speed_gt_85"] <= max_gt85_after_pct for d in aux_check_dates
+    }
+    all_aux_le_max = bool(aux_check_dates) and all(aux_checks_by_date.values())
+    gate2_pass = (ref_after_pct <= ref_before_pct) and all_aux_le_max
 
-    # Gate 3 pass evaluation
+    # Gate 3 pass evaluation (non-aux days must be non-empty AND all have R1 <= 2%)
     max_non_aux_r1 = max((p for _, p in non_aux_r1_pcts), default=0.0)
     non_aux_exceeding_2pct = [{"date_vn": d, "r1_dropped_pct": p} for d, p in non_aux_r1_pcts if p > 2.0]
-    gate3_pass = len(non_aux_exceeding_2pct) == 0
+    gate3_pass = (len(non_aux_r1_pcts) > 0) and (len(non_aux_exceeding_2pct) == 0)
 
     result_data: Dict[str, Any] = {
         "funnel": funnel_steps,
@@ -752,18 +759,20 @@ def main() -> None:
         "gate_2_speed_gt85_before_after": {
             "reference_normal_date": ref_normal_date,
             "aux_check_dates": aux_check_dates,
+            "max_speed_gt85_pct_after_threshold": max_gt85_after_pct,
             "before_r1_r2": gate2_before,
             "after_r1_r2": gate2_after,
             "checks": {
                 "ref_date_not_increased": ref_after_pct <= ref_before_pct,
-                f"{first_aux_date}_after_le_0_15pct": first_aux_after_pct <= 0.15,
-                "all_aux_check_dates_le_0_15pct": all(
-                    gate2_after[d]["pct_dt_1_60s_speed_gt_85"] <= 0.15 for d in aux_check_dates
-                ),
+                "aux_check_dates_le_threshold": aux_checks_by_date,
+                "all_aux_check_dates_le_threshold": all_aux_le_max,
                 "gate_2_pass": gate2_pass,
             },
         },
         "gate_3_r1_drop_pct_by_date": {
+            "aux_day_min_flagged_vd": aux_day_min_flagged_vd,
+            "aux_days_count": len(aux_days),
+            "aux_days": aux_days,
             "non_aux_days_count": len(non_aux_r1_pcts),
             "max_r1_pct_on_non_aux_days": max_non_aux_r1,
             "non_aux_days_exceeding_2pct": non_aux_exceeding_2pct,
@@ -777,11 +786,13 @@ def main() -> None:
             "by_date_vn": outage_pings_by_day,
         },
         "aux_stream_vehicle_days": {
-            "short_dt_threshold_pct": aux_vd_short_dt_pct,
+            "r1_drop_threshold_pct": aux_vd_r1_pct,
+            "aux_day_min_flagged_vd": aux_day_min_flagged_vd,
             "total_flagged_vehicle_days": len(aux_vd_keys),
             "total_flagged_pings_out": total_aux_vd_pings,
             "total_flagged_pings_pct_of_out": round(100.0 * total_aux_vd_pings / rows_out, 4) if rows_out else 0.0,
-            "days_with_flagged_vd": sum(1 for x in aux_vd_by_day if x["aux_stream_vehicle_days"] > 0),
+            "aux_days_count": len(aux_days),
+            "aux_days": aux_days,
             "by_date_vn": aux_vd_by_day,
         },
         "dropped_vehicle_days_outside_bbox": {
