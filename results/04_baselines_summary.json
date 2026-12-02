@@ -1,0 +1,138 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/04_baselines.py",
+    "git_sha": "ab2c3cf",
+    "generated_at": "2026-12-02T12:45:15+07:00",
+    "input": "data/lake/cell_slot (date_vn <= 2025-04-13)",
+    "date_range": [
+      "2025-03-20",
+      "2025-04-13"
+    ],
+    "filters": "TRAIN ONLY (date_vn <= 2025-04-13), NOT is_outage_slot, total_dt_sec >= 60s",
+    "rows_in": 2606547,
+    "runtime_s": 14.85,
+    "config_hash": "09a6b413c39c"
+  },
+  "data": {
+    "train_leakage_check": {
+      "train_start_config": "2025-03-20",
+      "train_end_config": "2025-04-13",
+      "min_date_used": "2025-03-20",
+      "max_date_used": "2025-04-13",
+      "train_days_used": 25,
+      "assert_max_date_le_train_end": true,
+      "train_cell_slot_rows_in": 2606547
+    },
+    "free_flow_summary": {
+      "min_cell_slot_dt_sec": 60,
+      "min_ff_cell_slots": 20,
+      "free_flow_hours": [
+        5,
+        6
+      ],
+      "free_flow_fallback_hours": [
+        5,
+        6,
+        21,
+        22
+      ],
+      "free_flow_percentile": 0.85,
+      "total_train_cells": 4097,
+      "cells_with_v_ff": 1565,
+      "milestone_1_cells_reference": 1894,
+      "cells_by_ff_source": {
+        "free_flow_hours": 1443,
+        "fallback_hours": 122,
+        "none": 2532
+      },
+      "v_ff_kmh_percentiles": {
+        "p5": 15.094,
+        "p25": 21.296,
+        "p50": 26.785,
+        "p75": 33.541,
+        "p95": 45.642,
+        "mean": 27.919
+      },
+      "by_ff_source": {
+        "free_flow_hours": {
+          "n_cells": 1443,
+          "p5_kmh": 15.588,
+          "p50_kmh": 26.587,
+          "p95_kmh": 45.644
+        },
+        "fallback_hours": {
+          "n_cells": 122,
+          "p5_kmh": 10.186,
+          "p50_kmh": 30.642,
+          "p95_kmh": 44.741
+        }
+      }
+    },
+    "hist_profile_summary": {
+      "min_profile_days": 3,
+      "total_groups": 311245,
+      "valid_groups_ge_min_days": 229202,
+      "null_groups_lt_min_days": 82043,
+      "distinct_cells_with_valid_profile": 1956,
+      "v_hist_median_kmh_percentiles": {
+        "p5": 8.911,
+        "p50": 20.53,
+        "p95": 39.483
+      }
+    },
+    "sensitivity_min_cell_slot_dt_sec": [
+      {
+        "min_cell_slot_dt_sec": 0,
+        "cells_with_v_ff": 2063,
+        "cells_free_flow_hours": 1889,
+        "cells_fallback_hours": 174,
+        "cells_none": 2034,
+        "v_ff_p5_kmh": 17.012,
+        "v_ff_p50_kmh": 30.193,
+        "v_ff_p95_kmh": 50.107,
+        "daytime_weekday_train_slots": 1169125,
+        "pct_r_lt_0_4": 7.5943,
+        "pct_r_lt_0_6": 24.3303,
+        "daytime_r_p50": 0.7609
+      },
+      {
+        "min_cell_slot_dt_sec": 60,
+        "cells_with_v_ff": 1565,
+        "cells_free_flow_hours": 1443,
+        "cells_fallback_hours": 122,
+        "cells_none": 2532,
+        "v_ff_p5_kmh": 15.094,
+        "v_ff_p50_kmh": 26.785,
+        "v_ff_p95_kmh": 45.642,
+        "daytime_weekday_train_slots": 833864,
+        "pct_r_lt_0_4": 6.5011,
+        "pct_r_lt_0_6": 23.0728,
+        "daytime_r_p50": 0.7641
+      },
+      {
+        "min_cell_slot_dt_sec": 120,
+        "cells_with_v_ff": 1064,
+        "cells_free_flow_hours": 955,
+        "cells_fallback_hours": 109,
+        "cells_none": 3033,
+        "v_ff_p5_kmh": 12.666,
+        "v_ff_p50_kmh": 23.878,
+        "v_ff_p95_kmh": 40.658,
+        "daytime_weekday_train_slots": 477760,
+        "pct_r_lt_0_4": 6.7509,
+        "pct_r_lt_0_6": 24.4127,
+        "daytime_r_p50": 0.7511
+      }
+    ],
+    "storage_and_runtime": {
+      "free_flow_dir": "data/lake/baselines/free_flow",
+      "hist_profile_dir": "data/lake/baselines/hist_profile",
+      "stage_timings_s": {
+        "stage1_read_train_s": 3.04,
+        "stage2_compute_write_s": 4.82,
+        "stage3_summary_sensitivity_s": 6.02
+      },
+      "total_runtime_s": 14.85
+    }
+  }
+}
