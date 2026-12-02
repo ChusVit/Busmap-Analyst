@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/05_rq1_estimation.py",
-    "git_sha": "14e0b2d",
-    "generated_at": "2026-12-02T14:05:39+07:00",
+    "git_sha": "ab7dd0c",
+    "generated_at": "2026-12-02T14:22:01+07:00",
     "input": "data/lake/cell_slot + data/lake/baselines/free_flow + data/lake/segments",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "NOT is_terminal_cell, total_dist_m >= 150m, NOT outage, NOT parade_window",
     "rows_in": 5003680,
-    "runtime_s": 22.61,
-    "config_hash": "eb188f12ef47"
+    "runtime_s": 22.68,
+    "config_hash": "7634969d4674"
   },
   "data": {
     "scope": "non-terminal cells with v_ff (1,833 of 1,934; excluded 101 terminal cells with dwell+layover share > 0.5), total_dist_m >= 150m, NOT is_outage_slot, NOT parade_closure_window",
@@ -49,6 +49,13 @@
         "pct_r_lt_0_6_slots": 10.3403,
         "pct_r_lt_0_6_bus_km": 7.6236
       }
+    },
+    "daytime_7_18h_deltas": {
+      "delta_weekend_minus_weekday_v_sm_kmh": 1.2529,
+      "delta_holiday_minus_weekday_v_sm_kmh": 2.9036,
+      "delta_weekday_r_lt_0_6_bus_km_minus_slots_pp": -2.1271,
+      "delta_weekend_r_lt_0_6_bus_km_minus_slots_pp": -2.7343,
+      "delta_holiday_r_lt_0_6_bus_km_minus_slots_pp": -2.7167
     },
     "by_day_group_and_hour": {
       "weekday": [

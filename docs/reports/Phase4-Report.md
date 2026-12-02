@@ -1,7 +1,7 @@
 # Phase 4 Report — RQ1 Congestion Estimation, Indirect Validation & Cell Naming
 
-**Phạm vi:** S4.1b (`pipelines/batch/05_rq1_estimation.py`), S4.2 (kiểm chứng gián tiếp), S4.3 (`pipelines/enrichment/geocode_top_cells.py`).  
-**Nguồn số liệu duy nhất:** `results/rq1/time_of_day_profile.json`, `results/rq1/sensitivity_threshold.json`, `results/rq1/dwell_filter_effect.json`, `results/rq1/validation_s42.json`, `results/rq1/congestion_by_cell.csv`, `results/rq1/top20_congested_cells.csv`, `results/cell_names.csv`, `results/02_speed_validation.json` (tất cả JSON sinh từ commit `14e0b2d`, `config_hash = eb188f12ef47`).
+**Phạm vi:** S4.1b/S4.1c (`pipelines/batch/05_rq1_estimation.py`), S4.2 (kiểm chứng gián tiếp), S4.3 (`pipelines/enrichment/geocode_top_cells.py`).  
+**Nguồn số liệu duy nhất:** `results/rq1/time_of_day_profile.json`, `results/rq1/sensitivity_threshold.json`, `results/rq1/dwell_filter_effect.json`, `results/rq1/validation_s42.json`, `results/rq1/congestion_by_cell.csv`, `results/rq1/top20_congested_cells.csv`, `results/rq1/top20_congested_cells_primary_ff.csv`, `results/cell_names.csv`, `results/02_speed_validation.json` (tất cả JSON sinh từ commit `ab7dd0c`, `config_hash = 68466524b9c1`, bao gồm mọi hiệu số `delta_*`).
 
 ---
 
@@ -106,10 +106,10 @@ Nguồn: `results/rq1/sensitivity_threshold.json` (miền cơ sở: ngày thư�
 | | Bỏ `101` ô terminal (chính) | `1,999,750` | `1,565,608.90` | `18.2017` | `22.4590%` | `20.3319%` | `5.8457%` | `4.5851%` |
 
 **Nhận xét trung thực về từng trục:**
-- **Trục 2 (`0 m` vs `150 m`):** lọc `>= 150 m` làm `% r < 0.4` theo slot giảm rõ (`7.2882%` → `5.8457%`), trong khi theo `bus-km` hầu như ổn định (`4.7258%` → `4.5851%`). Như đã chứng minh ở `results/03_method_evidence.json`, slot `< 150 m` thiên chậm hơn trên cùng ô và khung giờ (median tỷ số `0.8617`, `r < 0.4` là `26.86%`).
-- **Trục 3 (luồng aux):** loại toàn bộ cell-slot có segment từ xe-ngày `is_aux_stream_vd` chỉ làm đổi `network_v_sm_kmh` `+0.0331 km/h` và `% r < 0.6` bus-km `+0.4257` điểm % → kết quả RQ1 bền vững sau làm sạch R1/R2.
-- **Trục 4 (`n_buses >= 2`):** giữ `92.94%` bus-km (`1,455,148.07 / 1,565,608.90`), `network_v_sm_kmh` giảm nhẹ `-0.2113 km/h` (`18.2017` → `17.9904`) và `% r < 0.6` bus-km tăng `+0.1108` điểm %. Giả thuyết (CHƯA KIỂM trực tiếp): ô có `>= 2` xe tập trung nhiều hơn ở trục trung tâm đông tuyến hơn vùng ven.
-- **Trục 5 (ô terminal):** loại `101` ô terminal (`7.07%` bus-km ban ngày) làm `network_v_sm_kmh` tăng `+0.7766 km/h` (`17.4251` → `18.2017`), trong khi tỷ lệ `% r < 0.6` theo slot chỉ đổi `+0.0699` điểm % (`22.3891%` → `22.4590%`) và theo bus-km đổi `+0.3602` điểm % (`19.9717%` → `20.3319%`).
+- **Trục 2 (`0 m` vs `150 m`):** lọc `>= 150 m` làm `% r < 0.4` theo slot giảm rõ (`7.2882%` → `5.8457%`, `delta = -1.4425` điểm %), trong khi theo `bus-km` hầu như ổn định (`4.7258%` → `4.5851%`, `delta = -0.1407` điểm %). Như đã chứng minh ở `results/03_method_evidence.json`, slot `< 150 m` thiên chậm hơn trên cùng ô và khung giờ (median tỷ số `0.8617`, `r < 0.4` là `26.86%`).
+- **Trục 3 (luồng aux):** loại toàn bộ cell-slot có segment từ xe-ngày `is_aux_stream_vd` chỉ làm đổi `network_v_sm_kmh` `+0.0331 km/h` và `% r < 0.6` bus-km `+0.4257` điểm % (`deltas_without_aux_minus_with_aux`) → kết quả RQ1 bền vững sau làm sạch R1/R2.
+- **Trục 4 (`n_buses >= 2`):** giữ `92.9445%` bus-km (`retained_bus_km_pct`), `network_v_sm_kmh` giảm nhẹ `-0.2113 km/h` (`18.2017` → `17.9904`) và `% r < 0.6` bus-km tăng `+0.1108` điểm % (`deltas_ge2_minus_all`). Giả thuyết (CHƯA KIỂM trực tiếp): ô có `>= 2` xe tập trung nhiều hơn ở trục trung tâm đông tuyến hơn vùng ven.
+- **Trục 5 (ô terminal):** loại `101` ô terminal (`removed_bus_km_pct = 7.0651%`) làm `network_v_sm_kmh` tăng `+0.7766 km/h` (`17.4251` → `18.2017`), trong khi tỷ lệ `% r < 0.6` theo slot chỉ đổi `+0.0699` điểm % (`22.3891%` → `22.4590%`) và theo bus-km đổi `+0.3602` điểm % (`19.9717%` → `20.3319%`, `deltas_without_term_minus_with_term`).
 
 ---
 
@@ -147,31 +147,35 @@ Vì dataset không có ground-truth tốc độ từ cảm biến đường bộ
 
 ---
 
-## 6. Top-20 ô ùn tắc giờ cao điểm (S4.1b + S4.3)
+## 6. Top-20 ô ùn tắc giờ cao điểm (S4.1b/c + S4.3)
 
 Tiêu chí `rank_eligible` (`config/project.yaml`): `n_peak_slots >= 50`, `peak_bus_km >= 20`, `is_terminal_cell = false` (tính trên ngày thường giờ cao điểm `7–9h` & `17–19h`, `NOT outage`, `NOT parade`). Trong `1,909` ô có dữ liệu giờ cao điểm trong `results/rq1/congestion_by_cell.csv`, có **`1,602` ô `rank_eligible = true`**. Tên đường cho top-50 ô `rank_eligible` được gắn qua OSM Nominatim (`results/cell_names.csv`, `50/50 ok`).
 
-| Hạng | `cell_id` | Tên đường / khu vực (OSM Nominatim) | `n` (peak slots) | `peak_bus_km` | `v_ff` (km/h) | `peak_v_sm` (km/h) | `% r < 0.6` (bus-km) | `% r < 0.4` (bus-km) |
-|---:|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | `hcmc_169_148` | Mai Chí Thọ, P. An Khánh | `112` | `151.37` | `50.886` | `8.611` | `99.4696%` | `99.1357%` |
-| 2 | `hcmc_175_139` | P. Tân Định (khu vực Q.1) | `384` | `221.14` | `23.640` | `6.507` | `97.5937%` | `65.1969%` |
-| 3 | `hcmc_168_146` | Mai Chí Thọ, P. An Khánh | `124` | `125.78` | `42.544` | `13.051` | `96.2208%` | `69.0713%` |
-| 4 | `hcmc_171_140` | Đường Nguyễn Du, P. Sài Gòn | `361` | `143.54` | `21.123` | `6.519` | `94.8019%` | `68.3762%` |
-| 5 | `hcmc_189_168` | Hẻm 16/3 Đỗ Xuân Hợp, P. Phước Long | `179` | `39.68` | `24.989` | `8.322` | `94.7565%` | `65.7273%` |
-| 6 | `hcmc_183_138` | Hồ Xuân Hương, P. Bình Thạnh | `442` | `221.60` | `24.429` | `8.663` | `94.3389%` | `56.5458%` |
-| 7 | `hcmc_166_139` | Hẻm 319 Nguyễn Công Trứ, P. Bến Thành | `222` | `184.31` | `28.481` | `10.000` | `94.1657%` | `44.9095%` |
-| 8 | `hcmc_176_139` | Hẻm 12 Phan Kế Bính, P. Tân Định | `491` | `499.22` | `28.895` | `12.230` | `94.0173%` | `33.1090%` |
-| 9 | `hcmc_176_160` | Nút giao An Phú, Mai Chí Thọ, P. Bình Trưng | `495` | `442.65` | `23.047` | `7.017` | `93.9645%` | `70.4129%` |
-| 10 | `hcmc_172_140` | Đường Lê Duẩn, P. Sài Gòn | `392` | `267.14` | `28.139` | `7.552` | `92.4687%` | `70.5738%` |
-| 11 | `hcmc_173_141` | Đường Tôn Đức Thắng, P. Sài Gòn | `358` | `157.59` | `29.078` | `8.445` | `92.3416%` | `71.3988%` |
-| 12 | `hcmc_174_139` | Hẻm 18Bis Nguyễn Thị Minh Khai, P. Sài Gòn | `278` | `68.00` | `28.304` | `9.576` | `92.2019%` | `65.4980%` |
-| 13 | `hcmc_166_132` | Hẻm 585 Nguyễn Đình Chiểu, P. Bàn Cờ | `499` | `968.16` | `25.281` | `11.776` | `92.0102%` | `12.8536%` |
-| 14 | `hcmc_162_134` | P. Cầu Ông Lãnh | `499` | `461.42` | `22.413` | `9.169` | `91.5914%` | `36.8201%` |
-| 15 | `hcmc_174_142` | Đường Nguyễn Bỉnh Khiêm, P. Sài Gòn | `317` | `143.90` | `32.496` | `6.777` | `89.5996%` | `73.3768%` |
-| 16 | `hcmc_158_140` | Nguyễn Hữu Thọ, P. Tân Hưng | `498` | `640.59` | `29.280` | `11.394` | `89.0509%` | `44.9802%` |
-| 17 | `hcmc_181_143` | Hẻm 76 Bạch Đằng, P. Bình Thạnh | `498` | `691.25` | `15.861` | `6.245` | `88.6022%` | `46.9649%` |
-| 18 | `hcmc_171_141` | Đường Thi Sách, P. Sài Gòn | `373` | `177.33` | `20.742` | `6.842` | `88.5075%` | `55.5713%` |
-| 19 | `hcmc_173_137` | Hẻm 206 Đường Pasteur, P. Xuân Hòa | `397` | `526.54` | `23.979` | `8.415` | `88.3138%` | `49.4471%` |
-| 20 | `hcmc_175_137` | Đường Võ Thị Sáu, P. Tân Định | `406` | `147.45` | `29.937` | `7.545` | `87.6600%` | `67.3654%` |
+**Độ vững theo nguồn `v_ff` (`top20_primary_ff_comparison` trong `results/rq1/sensitivity_threshold.json`):**
+- Trong top-20 toàn bộ (`top20_congested_cells.csv`), có `2/20` ô (`10.0%`) dùng `fallback_hours` (hạng 1 `hcmc_169_148` và hạng 3 `hcmc_168_146`), cao hơn tỷ lệ `34/1,602` (`2.12%`) trên toàn bộ tập `rank_eligible`.
+- Bản xếp hạng chỉ dùng ô `ff_source = free_flow_hours` được xuất riêng tại `results/rq1/top20_congested_cells_primary_ff.csv`; hai danh sách trùng `18/20` ô (**Jaccard = `0.8182`**).
 
-*(Ghi chú: tên đường trong bảng được reverse-geocode từ tâm ô lưới `~275 m × 275 m`, nên một số ô nằm trên trục lớn có tâm rơi vào hẻm lân cận, ví dụ Hẻm 76 Bạch Đằng, Hẻm 585 Nguyễn Đình Chiểu, Hẻm 206 Pasteur.)*
+| Hạng | `cell_id` | Tên đường / khu vực (OSM Nominatim) | `ff_source` | `n` (peak slots) | `peak_bus_km` | `v_ff` (km/h) | `peak_v_sm` (km/h) | `% r < 0.6` (bus-km) | `% r < 0.4` (bus-km) |
+|---:|---|---|---|---:|---:|---:|---:|---:|---:|
+| 1 | `hcmc_169_148` | Mai Chí Thọ, P. An Khánh | `fallback_hours` | `112` | `151.37` | `50.886` | `8.611` | `99.4696%` | `99.1357%` |
+| 2 | `hcmc_175_139` | P. Tân Định | `free_flow_hours` | `384` | `221.14` | `23.640` | `6.507` | `97.5937%` | `65.1969%` |
+| 3 | `hcmc_168_146` | Mai Chí Thọ, P. An Khánh | `fallback_hours` | `124` | `125.78` | `42.544` | `13.051` | `96.2208%` | `69.0713%` |
+| 4 | `hcmc_171_140` | Đường Nguyễn Du, P. Sài Gòn | `free_flow_hours` | `361` | `143.54` | `21.123` | `6.519` | `94.8019%` | `68.3762%` |
+| 5 | `hcmc_189_168` | Hẻm 16/3 Đỗ Xuân Hợp, P. Phước Long | `free_flow_hours` | `179` | `39.68` | `24.989` | `8.322` | `94.7565%` | `65.7273%` |
+| 6 | `hcmc_183_138` | Hồ Xuân Hương, P. Bình Thạnh | `free_flow_hours` | `442` | `221.60` | `24.429` | `8.663` | `94.3389%` | `56.5458%` |
+| 7 | `hcmc_166_139` | Hẻm 319 Nguyễn Công Trứ, P. Bến Thành | `free_flow_hours` | `222` | `184.31` | `28.481` | `10.000` | `94.1657%` | `44.9095%` |
+| 8 | `hcmc_176_139` | Hẻm 12 Phan Kế Bính, P. Tân Định | `free_flow_hours` | `491` | `499.22` | `28.895` | `12.230` | `94.0173%` | `33.1090%` |
+| 9 | `hcmc_176_160` | Nút giao An Phú, Mai Chí Thọ, P. Bình Trưng | `free_flow_hours` | `495` | `442.65` | `23.047` | `7.017` | `93.9645%` | `70.4129%` |
+| 10 | `hcmc_172_140` | Đường Lê Duẩn, P. Sài Gòn | `free_flow_hours` | `392` | `267.14` | `28.139` | `7.552` | `92.4687%` | `70.5738%` |
+| 11 | `hcmc_173_141` | Đường Tôn Đức Thắng, P. Sài Gòn | `free_flow_hours` | `358` | `157.59` | `29.078` | `8.445` | `92.3416%` | `71.3988%` |
+| 12 | `hcmc_174_139` | Hẻm 18Bis Nguyễn Thị Minh Khai, P. Sài Gòn | `free_flow_hours` | `278` | `68.00` | `28.304` | `9.576` | `92.2019%` | `65.4980%` |
+| 13 | `hcmc_166_132` | Hẻm 585 Nguyễn Đình Chiểu, P. Bàn Cờ | `free_flow_hours` | `499` | `968.16` | `25.281` | `11.776` | `92.0102%` | `12.8536%` |
+| 14 | `hcmc_162_134` | P. Cầu Ông Lãnh | `free_flow_hours` | `499` | `461.42` | `22.413` | `9.169` | `91.5914%` | `36.8201%` |
+| 15 | `hcmc_174_142` | Đường Nguyễn Bỉnh Khiêm, P. Sài Gòn | `free_flow_hours` | `317` | `143.90` | `32.496` | `6.777` | `89.5996%` | `73.3768%` |
+| 16 | `hcmc_158_140` | Nguyễn Hữu Thọ, P. Tân Hưng | `free_flow_hours` | `498` | `640.59` | `29.280` | `11.394` | `89.0509%` | `44.9802%` |
+| 17 | `hcmc_181_143` | Hẻm 76 Bạch Đằng, P. Bình Thạnh | `free_flow_hours` | `498` | `691.25` | `15.861` | `6.245` | `88.6022%` | `46.9649%` |
+| 18 | `hcmc_171_141` | Đường Thi Sách, P. Sài Gòn | `free_flow_hours` | `373` | `177.33` | `20.742` | `6.842` | `88.5075%` | `55.5713%` |
+| 19 | `hcmc_173_137` | Hẻm 206 Đường Pasteur, P. Xuân Hòa | `free_flow_hours` | `397` | `526.54` | `23.979` | `8.415` | `88.3138%` | `49.4471%` |
+| 20 | `hcmc_175_137` | Đường Võ Thị Sáu, P. Tân Định | `free_flow_hours` | `406` | `147.45` | `29.937` | `7.545` | `87.6600%` | `67.3654%` |
+
+*(Ghi chú: (1) tên đường được reverse-geocode từ tâm ô lưới `~275 m × 275 m`, nên một số ô trên trục lớn có tâm rơi vào hẻm lân cận; (2) tên phường lấy từ OSM Nominatim hiện tại sau sáp nhập đơn vị hành chính, khác với địa giới hành chính tại thời điểm thu thập dữ liệu `03–05/2025`.)*

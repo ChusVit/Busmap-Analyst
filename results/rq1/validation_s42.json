@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/05_rq1_estimation.py",
-    "git_sha": "14e0b2d",
-    "generated_at": "2026-12-02T14:06:39+07:00",
+    "git_sha": "ab7dd0c",
+    "generated_at": "2026-12-02T14:22:48+07:00",
     "input": "data/lake/cell_slot + data/lake/baselines/free_flow + data/lake/segments + results/02_speed_validation.json",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "S4.2 indirect validation (a)(b)(c)",
     "rows_in": 5003680,
-    "runtime_s": 82.71,
-    "config_hash": "eb188f12ef47"
+    "runtime_s": 69.62,
+    "config_hash": "7634969d4674"
   },
   "data": {
     "a_internal_speed_consistency_from_s22": {
@@ -118,6 +118,6 @@
       ]
     },
     "overall_gate_s42_ab_pass": true,
-    "total_runtime_s": 82.71
+    "total_runtime_s": 69.62
   }
 }
