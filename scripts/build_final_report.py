@@ -61,6 +61,12 @@ def build_final_report_md() -> str:
     hot_in_zone = rq4["rq3_top20_in_polygon_or_ring_1km"]
     det = rq4["diversion_regime_detection"]
     ev18, ev25, ev27, ev30 = rq4["verified_parade_events"]
+    did_total_vals = [
+        ev["effect_total_a_plus_b_vs_clean_pre_regime"]["did_ring_vs_rest_v_sm_kmh"]["point"]
+        for ev in rq4["verified_parade_events"]
+    ]
+    did_min_v, did_max_v = min(did_total_vals), max(did_total_vals)
+    live_snap = _load_json("08_live_snapshot.json")["data"]["fresh_summary"]
     h1 = rq2["horizons"]["h1_15m"]
     h2 = rq2["horizons"]["h2_30m"]
     n01 = s7["runs"]["normal_01_04_07_10"]["batch_vs_stream_all_non_dwell"]["filtered_ge_150m"]
@@ -189,10 +195,10 @@ def build_final_report_md() -> str:
         "",
         "![Bản đồ điểm nóng RQ3](assets/fig_03_rq3_hotspot_map.png)",
         "",
-        "**Ý nghĩa & Quyết định gợi ý (MCPT):** Tổn thất bus-hours tập trung tại một nhóm nút giao/hành lang cửa ngõ vừa có `n_passes` lớn vừa có `delay_per_pass_sec` cao; nên ưu tiên giải pháp ưu tiên đèn tín hiệu/làn rẽ tại các điểm nóng có `ff_source = free_flow_hours` và ổn định qua cả bản có lẫn bản loại chế độ phân luồng 18–30/04.",
+        "**Ý nghĩa & Quyết định gợi ý (MCPT):** Tổn thất bus-hours tập trung tại một nhóm nút giao/ô lưới vừa có `n_passes` lớn vừa có `delay_per_pass_sec` cao; nên ưu tiên giải pháp ưu tiên đèn tín hiệu/làn rẽ tại các điểm nóng có `ff_source = free_flow_hours` và ổn định qua cả bản có lẫn bản loại chế độ phân luồng 18–30/04.",
         "",
         "### 7.3. RQ4 — Ước lượng tác động (DiD) kèm placebo cho phân luồng & cấm đường Lễ 30/04",
-        f"Chuỗi tỷ trọng bus-km trong polygon Quận 1 tự động phát hiện chế độ phân luồng kéo dài `{det['detected_n_days']}` ngày liên tiếp (`{det['detected_regime_start']}`–`{det['detected_regime_end']}`), khi tỷ trọng giảm từ median toàn kỳ `{det['all_full_days_median_polygon_share_pct']:.4f}%` xuống `{det['in_regime_polygon_share_pct_min']:.4f}%–{det['in_regime_polygon_share_pct_max']:.4f}%`. Trong cả 4 sự kiện đã xác minh (`18/04`, `25/04`, `27/04`, `30/04`), phân tách `a + b = tổng` khớp tuyệt đối; kết quả chắc chắn nhất quán là **tốc độ tại vành đai 1 km giảm mạnh** (DiD âm từ `{ev30['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.2f}` đến `{ev25['effect_total_a_plus_b_vs_clean_pre_regime']['did_ring_vs_rest_v_sm_kmh']['point']:+.2f}` km/h và xếp hạng cực trị nhất `1/6` hoặc `1/5` trên tập placebo). Ngược lại, biến động số lượt xe buýt tại vành đai đổi dấu giữa các sự kiện (`+14.85% / -11.41% / +19.13% / +6.55%`), phụ thuộc vào lịch hủy/điều chỉnh tuyến riêng từng ngày.",
+        f"Chuỗi tỷ trọng bus-km trong polygon Quận 1 tự động phát hiện chế độ phân luồng kéo dài `{det['detected_n_days']}` ngày liên tiếp (`{det['detected_regime_start']}`–`{det['detected_regime_end']}`), khi tỷ trọng giảm từ median toàn kỳ `{det['all_full_days_median_polygon_share_pct']:.4f}%` xuống `{det['in_regime_polygon_share_pct_min']:.4f}%–{det['in_regime_polygon_share_pct_max']:.4f}%`. Trong cả 4 sự kiện đã xác minh (`18/04`, `25/04`, `27/04`, `30/04`), phân tách `a + b = tổng` khớp tuyệt đối; kết quả chắc chắn nhất quán là **tốc độ tại vành đai 1 km giảm mạnh** (DiD âm từ `{did_min_v:+.2f}` đến `{did_max_v:+.2f}` km/h và xếp hạng cực trị nhất `1/6` hoặc `1/5` trên tập placebo). Ngược lại, biến động số lượt xe buýt tại vành đai đổi dấu giữa các sự kiện (`+14.85% / -11.41% / +19.13% / +6.55%`).",
         "",
         t4,
         "",
@@ -218,7 +224,7 @@ def build_final_report_md() -> str:
         f"- **Batch ETL & Analytics:** Thời gian chạy ETL làm sạch toàn bộ `{summ['rows_in']:,}` pings (`02_etl_funnel.json`) là `{etl_meta['runtime_s']:.2f}` giây trên Spark local mode.",
         f"- **Thông lượng & Độ trễ Speed Layer:** Đạt cực đại `{max_pr['throughput_msgs_per_sec']:,.1f}` msgs/s ở Kafka producer (`speed=0`) và `{max_sp['max_processed_rows_per_sec']:,.2f}` rows/s ở Spark Structured Streaming. Độ trễ `ingest → serving` đo sau `conn.commit()` đạt p50 = `{soak_sp['ingest_to_serving_latency_post_commit_ms']['p50_ms']:,.1f}` ms (lượt soak).",
         f"- **Ổn định dài hạn (Wall-Clock Gate ≥ 30 phút):** Lượt soak 05:00–22:00 ICT (`1,633,936` pings, 32x) chạy liên tục `{soak_sp['wall_runtime_s']:.2f}` giây (`{soak_sp['n_non_empty_microbatches']}` micro-batch, 0 crash), khớp 100% số dòng đầu vào, bộ nhớ state store tự giải phóng theo watermark `{wm_min}` phút (đỉnh `{soak_sp['state_store_telemetry']['memory_mb_max']:.2f}` MB, cuối `{soak_sp['state_store_telemetry']['memory_mb_end']:.2f}` MB).",
-        f"- **Nhất quán Batch–Stream & Serving Live:** Giữ ping `speed = 0` trong `all_non_dwell` giảm `MAE_r` từ `{n01_pos['mae_r']:.4f}` xuống `{n01['mae_r']:.4f}` và tăng `Cohen's kappa` nhị phân từ `{n01_pos['cohens_kappa_binary']:.4f}` lên `{n01['cohens_kappa_binary']:.4f}` (01/04 07–10h). Serving Layer lọc độ mới `<= {stale_min}` phút và tính tốc độ trung bình có trọng số theo ping trên ô mới.",
+        f"- **Nhất quán Batch–Stream & Serving Live:** Giữ ping `speed = 0` trong `all_non_dwell` giảm `MAE_r` từ `{n01_pos['mae_r']:.4f}` xuống `{n01['mae_r']:.4f}` và tăng `Cohen's kappa` nhị phân từ `{n01_pos['cohens_kappa_binary']:.4f}` lên `{n01['cohens_kappa_binary']:.4f}` (01/04 07–10h). Serving Layer lọc độ mới `<= {stale_min}` phút và tính tốc độ trung bình có trọng số theo ping trên ô mới: tại snapshot ảnh chụp ngày 27/04 (`results/08_live_snapshot.json`), hệ thống hiển thị `{live_snap['n_cells_fresh']:,}` ô mới (`{live_snap['n_cells_excluded_stale']}` ô cũ bị loại, `{live_snap['n_cells_other_date']}` ô khác ngày), tốc độ trọng số ping = `{live_snap['ping_weighted_speed_kmh']:.2f}` km/h, `{live_snap['n_congested_or_severe']}` ô ùn/nặng.",
         "",
         t6,
         "",

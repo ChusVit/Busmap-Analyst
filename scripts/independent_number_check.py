@@ -91,9 +91,7 @@ def _matches_pool(val: float, decimals: int, pool: Set[float]) -> bool:
     return False
 
 
-def check_file(path: Path, pool: Set[float], allow_live_pg: bool = False) -> List[str]:
-    # S8.1b live PG snapshot numbers (verified against Postgres in REVIEW #7b, not stored in batch JSON)
-    live_pg_verified = {1413.0, 201.0, 19.56, 315.0, 67.0, 317.0, 1029.0, 1614.0, 5119.0, 147.0}
+def check_file(path: Path, pool: Set[float]) -> List[str]:
     cleaned = _strip_non_metric_context(path.read_text(encoding="utf-8"))
     unmatched: List[str] = []
     checked = 0
@@ -103,8 +101,6 @@ def check_file(path: Path, pool: Set[float], allow_live_pg: bool = False) -> Lis
         decimals = len(num_str.split(".")[1]) if "." in num_str else 0
         val = float(num_str)
         checked += 1
-        if allow_live_pg and val in live_pg_verified:
-            continue
         if not _matches_pool(val, decimals, pool):
             unmatched.append(tok)
     print(f"[independent-check] {path.name:<34} | checked={checked:<4} | unmatched={len(unmatched)} {sorted(set(unmatched))}")
@@ -114,18 +110,18 @@ def check_file(path: Path, pool: Set[float], allow_live_pg: bool = False) -> Lis
 def main() -> None:
     pool = build_ground_truth_pool()
     targets = [
-        (REPO_ROOT / "docs" / "reports" / "Phase7-Report.md", False),
-        (REPO_ROOT / "docs" / "reports" / "Phase8-Report.md", True),
-        (REPO_ROOT / "report" / "final_report.md", True),
-        (REPO_ROOT / "report" / "slides.md", True),
+        REPO_ROOT / "docs" / "reports" / "Phase7-Report.md",
+        REPO_ROOT / "docs" / "reports" / "Phase8-Report.md",
+        REPO_ROOT / "report" / "final_report.md",
+        REPO_ROOT / "report" / "slides.md",
     ]
     for tf in sorted((REPO_ROOT / "report" / "assets").glob("table_*.md")):
-        targets.append((tf, False))
+        targets.append(tf)
 
     total_unmatched = 0
-    for path, allow_pg in targets:
+    for path in targets:
         if path.exists():
-            total_unmatched += len(check_file(path, pool, allow_live_pg=allow_pg))
+            total_unmatched += len(check_file(path, pool))
 
     if total_unmatched > 0:
         print(f"\nINDEPENDENT CHECK: FAIL ({total_unmatched} unmatched numeric tokens)")

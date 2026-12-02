@@ -44,6 +44,7 @@ def main() -> None:
     rq3 = _load_json("rq3/rq3_summary.json")["data"]
     rq4 = _load_json("rq4/rq4_summary.json")["data"]
     s7 = _load_json("07_streaming_metrics.json")["data"]
+    live_snap = _load_json("08_live_snapshot.json")["data"]["fresh_summary"]
 
     ov = prof["overview"]
     dups = prof["duplicates"]
@@ -202,11 +203,11 @@ def main() -> None:
             "subtitle": "make up + make replay DAY=2025-04-27 (PostgreSQL + MapLibre Grid Polygons)",
             "bullets": [
                 "Lõi cấm đường Quận 1 (polygon tím nét đứt) trống hẳn ô xe buýt, bao quanh bởi vành đai ùn tắc đỏ/cam.",
-                f"Lọc độ mới ≤ {stale_min} phút: hiển thị 1,413 ô mới (201 ô cũ bị loại, 0 ô khác ngày), tốc độ trọng số ping = 19.56 km/h.",
+                f"Lọc độ mới ≤ {stale_min} phút: hiển thị {live_snap['n_cells_fresh']:,} ô mới ({live_snap['n_cells_excluded_stale']} ô cũ bị loại, {live_snap['n_cells_other_date']} ô khác ngày), tốc độ trọng số ping = {live_snap['ping_weighted_speed_kmh']:.2f} km/h ({live_snap['n_congested_or_severe']} ô ùn/nặng).",
                 "Ngưỡng phân mức & độ tin cậy đọc động từ config/project.yaml qua /api/meta/thresholds.",
             ],
             "img": "fig_07_dashboard_live_replay_20250427.png",
-            "source": "results/figures/08_dashboard_live_replay_20250427.png",
+            "source": "results/08_live_snapshot.json & results/figures/08_dashboard_live_replay_20250427.png",
         },
         {
             "title": "11. Limitations & Honest Findings",

@@ -205,29 +205,37 @@ def build_table_and_fig_02_rq1() -> None:
     fig.savefig(ASSETS_DIR / "fig_02_rq1_hourly_r_speed.png", dpi=200)
     plt.close(fig)
 
-    # Figure 2b: Spatial cell map of peak congestion rate (RQ1)
-    xs, ys, cs = [], [], []
+    # Figure 2b: Spatial cell map of peak congestion rate (RQ1: rank_eligible vivid, non-eligible dimmed)
+    el_x, el_y, el_c = [], [], []
+    ne_x, ne_y = [], []
     for r in all_cbc:
         if str(r.get("is_terminal_cell", "")).lower() == "true":
             continue
         if not r.get("pct_congested_r_lt_0_6_slots"):
             continue
-        xs.append(float(r["center_lng"]))
-        ys.append(float(r["center_lat"]))
-        cs.append(float(r["pct_congested_r_lt_0_6_slots"]))
+        if str(r.get("rank_eligible", "")).lower() == "true":
+            el_x.append(float(r["center_lng"]))
+            el_y.append(float(r["center_lat"]))
+            el_c.append(float(r["pct_congested_r_lt_0_6_slots"]))
+        else:
+            ne_x.append(float(r["center_lng"]))
+            ne_y.append(float(r["center_lat"]))
 
     fig, ax = plt.subplots(figsize=(8.0, 6.2))
-    sc = ax.scatter(xs, ys, c=cs, cmap="RdYlGn_r", vmin=0, vmax=100, s=16, marker="s", alpha=0.88)
+    if ne_x:
+        ax.scatter(ne_x, ne_y, color="#cbd5e1", s=10, marker="s", alpha=0.35, label="Ô chưa đủ mẫu xếp hạng (làm mờ)")
+    sc = ax.scatter(el_x, el_y, c=el_c, cmap="RdYlGn_r", vmin=0, vmax=100, s=18, marker="s", alpha=0.9, label="Ô rank_eligible (≥50 peak slots & ≥20 bus-km)")
     cb = plt.colorbar(sc, ax=ax, shrink=0.82)
     cb.set_label("% cell-slots ùn tắc giờ cao điểm (r < 0.6)", fontsize=9)
     ax.set_xlim(106.56, 106.84)
     ax.set_ylim(10.68, 10.90)
     ax.set_xlabel("Kinh độ (Longitude)")
     ax.set_ylabel("Vĩ độ (Latitude)")
-    ax.set_title("Bản đồ ô lưới tỷ lệ ùn tắc giờ cao điểm TP.HCM (RQ1, phi-terminal)", fontsize=10.5, fontweight="bold")
+    ax.set_title("Bản đồ ô lưới tỷ lệ ùn tắc giờ cao điểm (RQ1, tô màu ô rank_eligible)", fontsize=10.2, fontweight="bold")
     ax.grid(True, linestyle="--", alpha=0.3)
+    ax.legend(fontsize=8, loc="upper left")
     plt.tight_layout(rect=[0, 0.04, 1, 1])
-    _add_footer(fig, f"results/rq1/congestion_by_cell.csv & time_of_day_profile.json (git_sha={tod['_meta']['git_sha']})")
+    _add_footer(fig, f"results/rq1/congestion_by_cell.csv (git_sha={tod['_meta']['git_sha']}; ô chưa đủ mẫu được làm mờ)")
     fig.savefig(ASSETS_DIR / "fig_02b_rq1_peak_congestion_map.png", dpi=200)
     plt.close(fig)
 
