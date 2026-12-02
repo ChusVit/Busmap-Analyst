@@ -1,118 +1,122 @@
 export type CongestionLevel = 'free_flow' | 'moderate' | 'congested' | 'severe';
-export type HorizonType = 'now' | '15m' | '30m';
-export type ScenarioType = 'weekday_rush' | 'parade_apr27' | 'heavy_rain';
+export type ConfidenceLevel = 'high' | 'medium' | 'low';
 
-export interface BusProbe {
-  vehicle_id: string;
-  route_no: string;
-  corridor_id: string;
-  lat: number;
-  lng: number;
-  speed_kmh: number;
-  heading: number;
-  is_dwell: boolean;
+export interface SourceMeta {
+  file: string;
+  git_sha: string;
+  config_hash: string;
 }
 
-export interface CorridorMetric {
-  corridor_id: string;
-  name: string;
-  district: string;
-  bus_routes: string[];
-  free_flow_speed: number;
-  length_km: number;
-  center_lat: number;
-  center_lng: number;
-  is_parade_zone: boolean;
-  is_metro_feeder: boolean;
-  current_speed_kmh: number;
-  speed_ratio: number;
+export interface ApiMeta {
+  source: SourceMeta;
+  row_count?: number;
+  generated_at?: string;
+}
+
+export interface ThresholdsConfig {
+  free_flow_min: number;
+  moderate_min: number;
+  congested_min: number;
+  confidence_high_min_buses: number;
+  confidence_medium_min_buses: number;
+  min_cell_slot_dist_m?: number;
+  terminal_cell_dwell_share?: number;
+  min_rank_peak_slots?: number;
+  min_rank_peak_bus_km?: number;
+}
+
+export interface GridConfig {
+  lat_min: number;
+  lat_max: number;
+  lng_min: number;
+  lng_max: number;
+  grid_deg_step: number;
+  parade_polygon?: Array<[number, number]>;
+  parade_ring_buffer_m?: number;
+}
+
+export interface LiveCell {
+  cell_id: string;
+  cell_label: string;
+  date_vn: string;
+  window_start: string;
+  window_end: string;
+  window_start_epoch: number;
+  window_end_epoch: number;
+  stream_v_kmh: number;
+  v_ff_kmh: number;
+  r_stream: number;
   congestion_level: CongestionLevel;
-  active_bus_count: number;
-  confidence: 'high' | 'medium' | 'low';
-  forecast_15m_speed: number;
-  forecast_15m_level: CongestionLevel;
-  forecast_30m_speed: number;
-  forecast_30m_level: CongestionLevel;
-  dwell_filtered_cnt: number;
-  advisory: string;
+  n_buses: number;
+  n_pings: number;
+  confidence: ConfidenceLevel;
+  ingested_at: string;
+  e2e_latency_ms: number | null;
 }
 
-export interface CorridorGeoJSON {
+export interface LiveTrafficSummary {
+  n_cells: number;
+  avg_speed_kmh: number;
+  sum_cell_buses: number;
+  by_level: Record<string, number>;
+  by_confidence: Record<string, number>;
+  latest_window_start: string | null;
+  latest_window_start_epoch: number | null;
+  latest_ingested_at: string | null;
+  replay_date_vn: string;
+}
+
+export interface LiveTrafficResponse {
+  _meta: ApiMeta;
+  summary: LiveTrafficSummary;
+  cells: LiveCell[];
+}
+
+export interface GridCellFeatureProperties {
+  cell_id: string;
+  label: string;
+  display_color: string;
+  display_opacity: number;
+  level: CongestionLevel;
+  confidence: ConfidenceLevel;
+  speed_kmh: number;
+  v_ff_kmh: number;
+  r_value: number;
+  n_buses: number;
+  n_pings: number;
+  window_start: string;
+  extra_metric?: string;
+}
+
+export interface GridGeoJSON {
   type: 'FeatureCollection';
   features: Array<{
     type: 'Feature';
     id: string;
     geometry: {
-      type: 'LineString';
-      coordinates: number[][];
+      type: 'Polygon';
+      coordinates: number[][][];
     };
-    properties: CorridorMetric;
+    properties: GridCellFeatureProperties;
   }>;
-}
-
-export interface ReplayStatus {
-  is_playing: boolean;
-  speed_multiplier: number;
-  scenario: ScenarioType;
-  sim_time_vn: string;
-  sim_hour: number;
-  records_processed: number;
-  throughput_rps: number;
-  dwell_filtered_total: number;
-  swapped_coords_fixed: number;
-  active_buses_total: number;
-  congested_corridors: number;
-  severe_corridors: number;
-  avg_city_speed_kmh: number;
-}
-
-export interface TrendPoint {
-  time_label: string;
-  actual_speed: number | null;
-  historical_baseline: number;
-  forecast_speed: number | null;
-}
-
-export interface CorridorDetail {
-  corridor: CorridorMetric;
-  trend: TrendPoint[];
-  nearby_alternatives: Array<{
-    corridor_id: string;
-    name: string;
-    current_speed_kmh: number;
-    congestion_level: CongestionLevel;
-    speed_ratio: number;
-  }>;
-}
-
-export interface LiveFramePayload {
-  type: string;
-  replay: ReplayStatus;
-  geojson: CorridorGeoJSON;
-  buses: BusProbe[];
-}
-
-export interface ActiveTripOverlay {
-  route_no: string;
-  route_name: string;
-  congestion_level: CongestionLevel;
-  origin: { name: string; lat: number; lng: number };
-  destination: { name: string; lat: number; lng: number };
-  path_coordinates: number[][];
-  walk_origin_coords: number[][];
-  walk_dest_coords: number[][];
 }
 
 export const CONGESTION_COLORS: Record<CongestionLevel, string> = {
-  free_flow: '#10b981', // Emerald Green
-  moderate: '#f59e0b',  // Amber Yellow
-  congested: '#f97316', // Orange (< 0.6x)
-  severe: '#ef4444',    // Red (< 0.4x)
+  free_flow: '#10b981',
+  moderate: '#f59e0b',
+  congested: '#f97316',
+  severe: '#ef4444',
 };
 
 export const CONGESTION_LABELS: Record<CongestionLevel, string> = {
   free_flow: 'Thông thoáng',
   moderate: 'Di chuyển chậm',
-  congested: 'Ùn ứ / Kẹt xe',
+  congested: 'Ùn tắc',
   severe: 'Kẹt nghiêm trọng',
+};
+
+export const CONFIDENCE_BADGE_CLASSES: Record<ConfidenceLevel, string> = {
+  high: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  medium: 'bg-amber-100 text-amber-800 border-amber-200',
+  low: 'bg-slate-100 text-slate-700 border-slate-200',
 };

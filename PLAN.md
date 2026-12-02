@@ -490,6 +490,13 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - **Insights**: các tab Data quality (funnel thật) · RQ1 · RQ3 hotspots (top-N + bản đồ) · RQ4 parade (DiD + ô detour) · RQ2 benchmark · System performance (số đo thật).
 - (P2) Overlay corridor: tính từ ô dọc polyline, không gõ tay free-flow.
 
+**(REVIEW #6b) Lưu ý cho S8.1/S8.2 từ code hiện tại:**
+- Backend đang mặc định `sqlite:///./hcmc_traffic_demo.db`. Live phải đọc Postgres `live_cell_state` (schema ở `pipelines/streaming/schema.sql`); thời gian trả về dạng ISO có offset hoặc epoch.
+- Ngưỡng mức kẹt (0.8 / 0.6 / 0.4) đang gõ cứng trong `TrafficLegend.tsx` và `types/traffic.ts`. Đây là tham số phân tích, không phải hằng UI, nên phải lấy từ `config/project.yaml` qua một endpoint `/api/meta/thresholds`.
+- Chuỗi "34 GB" trong `App.tsx` chưa có nguồn trong `results/`. Phải lấy từ `01_data_profile.json`; nếu không có thì bỏ.
+- Bản đồ hiện vẽ theo corridor (polyline). Live map và RQ1/RQ3 phải vẽ theo **ô lưới** (polygon dựng từ `cell_id` bằng `spatial.lat_min/lng_min/grid_deg_step`). Corridor là P2.
+- Insights RQ2 phải hiển thị đúng câu chuyện đã chốt: GBT tốt nhất về MAE, Historical đặt đúng slot thắng ở onset. RQ4 hiển thị chế độ phân luồng 18–30/04 và placebo kèm giới hạn.
+
 **S8.3 Audit "không bịa số"**
 - Script `scripts/audit_results.py`: duyệt mọi file `results/*.json`, kiểm tra có `_meta` hợp lệ, liệt kê file nào được dashboard/report dùng.
 - Review thủ công: `grep` các literal số trong `backend/app` và `frontend/src/components` → mỗi số còn lại phải là hằng UI (màu, kích thước), không phải kết quả.
@@ -651,3 +658,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S6.1, S6.3 | Thêm `hist_r_target` (hist tại slot đích); hist leave-one-day-out cho dòng train; ngưỡng phân loại chọn trên val; bỏ precision ở tập onset-only; mở rộng lưới tuning khi tối ưu nằm ở biên; vùng × chế độ tách ngày cấm và ngày lễ | REVIEW #5: Historical dùng hist ở slot t nên bị yếu đi (GBT hơn Historical 7.05% → chỉ 2.9% ở +30 phút khi đặt đúng slot); hist in-sample (train 0.1051 so với val 0.1159); Persistence có F1 0.494, cao hơn GBT 0.473 |
 | 02/12/2026 | S7.1, S7.3 | Ngày replay: 01/04 (thường) và 27/04 (cấm đường, không phải ngày aux), phát từ `pings` đã làm sạch; so batch và stream chỉ trên cửa sổ trùng ranh giới slot, cùng tập ô, báo cả bias | REVIEW #5b: Phase 6 đóng; 18/04 và 25/04 là ngày aux stream mà streaming không lọc được R1/R2 |
 | 02/12/2026 | S7.2, S7.3 | Tốc độ stream lấy trên mọi ping không dwell (kể cả speed = 0); truyền thời gian bằng epoch và assert khung giờ; input đếm bằng `recentProgress` và phải bằng số gửi; latency đo sau commit; gate 30 phút tính theo wall-clock; trùng nhị phân báo kèm kappa và baseline tầm thường | REVIEW #6: `window_start` trong PG lệch +7 h (13:50–16:55 thay vì 06:50–09:55), nên S7.3 so stream 07–10h với batch 14–17h (MAE_r 0.182; sửa giờ thì 0.109); trùng 74.6% thấp hơn baseline tầm thường 76.1% |
+| 02/12/2026 | S8.1, S8.2 | Live đọc Postgres (bỏ SQLite demo); ngưỡng mức kẹt lấy từ config qua API; bỏ hoặc dẫn nguồn chuỗi "34 GB"; bản đồ vẽ theo ô lưới | REVIEW #6b: Phase 7 đóng (lệch giờ đã sửa, tái lập khớp tuyệt đối từ PG); quét frontend/backend thấy ngưỡng gõ cứng và số không có nguồn |

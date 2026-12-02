@@ -72,6 +72,7 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 47. **Số đo bị sai do cách thu thập** (poll `lastProgress` mỗi 2 giây nên sót batch: tổng input 280,063 trong khi producer gửi 301,776 và stream thực tế đã xử lý đủ; latency lấy mốc trước khi ghi PG). → Dùng `recentProgress` hoặc listener, assert tổng input bằng số đã gửi; đo latency sau `commit`.
 48. **Hiểu gate theo chữ thay vì theo ý** ("≥ 30 phút replay" được làm thành 30 giây chạy thật ở tốc độ 360x). → Gate về độ ổn định phải đo bằng đồng hồ thật (wall-clock). Khi không chắc ý của một gate, hỏi lại.
 49. ✅ **Nên tiếp tục làm:** logic tổng hợp của stream đúng (sau khi lùi 7 h, khớp tuyệt đối bản giả lập offline: 15,682 cặp, MAE_r 0.1091); chọn đúng ngày replay và đúng lớp `pings`; dùng chung `cell_id_expr`; S6.3c đủ (GBT thắng 23/23 ngày).
+50. ✅ **Nên tiếp tục làm:** S7.2b/S7.3b sửa đủ cả 8 mục. Reviewer tự tính lại từ Postgres cho 3 lượt chạy và khớp tuyệt đối (n, MAE, độ trùng, kappa, recall); số input bằng đúng số đã gửi ở cả 4/4 lượt; lượt soak 32.8 phút wall-clock có số liệu bộ nhớ state. *(Lưu ý nhỏ: `_meta.runtime_s` của `07_streaming_metrics.json` đang là `None`. Bản stream gồm speed = 0 hơi báo kẹt quá tay (tỷ lệ nền 30.1% so với 23.9% của batch, bias −0.77 km/h). Giả thuyết là các lần đứng lâu kiểu layover có trong stream nhưng bị batch loại; khi viết report phải ghi rõ đây là giả thuyết CHƯA KIỂM.)*
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.

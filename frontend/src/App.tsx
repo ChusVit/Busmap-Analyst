@@ -1,13 +1,77 @@
-import React, { useState } from 'react';
-import { BarChart3, Database, Map as MapIcon } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Activity, BarChart3, Clock, Map as MapIcon, RefreshCw, ShieldAlert } from 'lucide-react';
 import { TrafficMap } from './components/TrafficMap';
+import { TrafficLegend } from './components/TrafficLegend';
+import { InsightsView } from './components/InsightsView';
+import {
+  buildLiveCellsGeoJSON,
+  fetchGridConfig,
+  fetchLiveTraffic,
+  fetchThresholds,
+} from './services/api';
+import {
+  CONFIDENCE_BADGE_CLASSES,
+  CONGESTION_LABELS,
+  GridCellFeatureProperties,
+  GridConfig,
+  LiveTrafficResponse,
+  ThresholdsConfig,
+} from './types/traffic';
+
+const LIVE_POLL_INTERVAL_MS = 4000;
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'map' | 'insights'>('map');
+  const [thresholds, setThresholds] = useState<ThresholdsConfig | null>(null);
+  const [grid, setGrid] = useState<GridConfig | null>(null);
+  const [liveData, setLiveData] = useState<LiveTrafficResponse | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [selectedCell, setSelectedCell] = useState<GridCellFeatureProperties | null>(null);
+  const [showParadeZone, setShowParadeZone] = useState<boolean>(true);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<string>('');
+
+  useEffect(() => {
+    Promise.all([fetchThresholds(), fetchGridConfig()])
+      .then(([thRes, gridRes]) => {
+        setThresholds(thRes.data);
+        setGrid(gridRes.data);
+      })
+      .catch((err) => setLiveError(String(err.message || err)));
+  }, []);
+
+  const loadLive = useCallback(() => {
+    fetchLiveTraffic()
+      .then((res) => {
+        setLiveData(res);
+        setLiveError(null);
+        setLastRefreshedAt(new Date().toLocaleTimeString('vi-VN'));
+      })
+      .catch((err) => {
+        setLiveError(String(err.message || err));
+      });
+  }, []);
+
+  useEffect(() => {
+    loadLive();
+    if (activeTab !== 'map') return;
+    const timer = window.setInterval(loadLive, LIVE_POLL_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [activeTab, loadLive]);
+
+  const liveGeoJSON = useMemo(() => {
+    if (!liveData || !grid) return null;
+    return buildLiveCellsGeoJSON(liveData.cells, grid);
+  }, [liveData, grid]);
+
+  const congestedCount = useMemo(() => {
+    if (!liveData) return 0;
+    const by = liveData.summary.by_level || {};
+    return (by.congested || 0) + (by.severe || 0);
+  }, [liveData]);
 
   return (
     <div className="relative w-screen h-screen bg-[#F7F8FA] overflow-hidden">
-      <header className="fixed top-4 left-4 right-4 z-20 flex items-center justify-between gap-3 pointer-events-none">
+      <header className="fixed top-4 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
         <div className="frosted-panel flex items-center gap-2.5 rounded-2xl px-4 py-2.5 pointer-events-auto">
           <div className="w-8 h-8 rounded-xl bg-teal-600 flex items-center justify-center text-white font-bold text-xs">
             BK
@@ -16,8 +80,13 @@ export default function App() {
             <div className="text-sm font-extrabold text-slate-900 leading-tight">
               HCMC Traffic Analytics (CO5135)
             </div>
-            <div className="text-[11px] text-amber-700 font-semibold">
-              Phase 0 — Đang chờ dữ liệu thật từ Batch & Streaming Pipeline
+            <div className="text-[11px] text-teal-700 font-semibold flex items-center gap-1.5">
+              <Activity className="w-3 h-3" />
+              <span>
+                {liveData
+                  ? `Live Postgres · Ngày ${liveData.summary.replay_date_vn} · ${liveData.summary.n_cells} ô lưới`
+                  : 'Lambda Architecture · Batch + Spark Streaming'}
+              </span>
             </div>
           </div>
         </div>
@@ -51,34 +120,143 @@ export default function App() {
       {activeTab === 'map' ? (
         <>
           <TrafficMap
-            geojson={null}
-            horizon="now"
-            selectedCorridorId={null}
-            flyToCoords={null}
-            tripOverlay={null}
-            onSelectCorridor={() => {}}
+            geojson={liveGeoJSON}
+            paradePolygon={grid?.parade_polygon}
+            showParadePolygon={showParadeZone}
+            onSelectCell={setSelectedCell}
           />
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 frosted-panel rounded-2xl px-5 py-3 flex items-center gap-3 text-xs text-slate-700">
-            <Database className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
-              <b>Chưa có dữ liệu streaming thật (HTTP 503):</b> Bản đồ sẽ hiển thị lưới ô thật sau khi hoàn thành Phase 1–7.
-            </span>
-          </div>
+
+          {liveData && (
+            <div className="fixed top-20 left-4 z-20 frosted-panel rounded-2xl p-3.5 w-80 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-teal-600" />
+                  Cửa sổ mới nhất (ICT)
+                </span>
+                <button
+                  onClick={loadLive}
+                  className="text-slate-500 hover:text-teal-700 p-1 rounded-lg hover:bg-slate-100"
+                  title="Làm mới"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="font-mono text-[11px] bg-slate-100 rounded-lg px-2.5 py-1 text-slate-700">
+                {liveData.summary.latest_window_start || '—'}
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="bg-white/80 rounded-xl p-2 border border-slate-100">
+                  <div className="text-[10px] text-slate-500">Số ô</div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    {liveData.summary.n_cells}
+                  </div>
+                </div>
+                <div className="bg-white/80 rounded-xl p-2 border border-slate-100">
+                  <div className="text-[10px] text-slate-500">TB km/h</div>
+                  <div className="text-sm font-extrabold text-teal-700">
+                    {liveData.summary.avg_speed_kmh.toFixed(1)}
+                  </div>
+                </div>
+                <div className="bg-white/80 rounded-xl p-2 border border-slate-100">
+                  <div className="text-[10px] text-slate-500">Ùn/Nặng</div>
+                  <div className="text-sm font-extrabold text-red-600">{congestedCount}</div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-600 pt-1 border-t border-slate-200/70">
+                <span>
+                  Tin cậy: Cao <b>{liveData.summary.by_confidence?.high || 0}</b> · TB{' '}
+                  <b>{liveData.summary.by_confidence?.medium || 0}</b> · Thấp{' '}
+                  <b>{liveData.summary.by_confidence?.low || 0}</b>
+                </span>
+              </div>
+
+              <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={showParadeZone}
+                  onChange={(e) => setShowParadeZone(e.target.checked)}
+                  className="rounded text-violet-600"
+                />
+                <span>Hiện vùng cấm đường lễ 30/04 (polygon)</span>
+              </label>
+
+              <div className="text-[10px] text-slate-400">
+                Nguồn: <code>{liveData._meta.source.file}</code> · Cập nhật {lastRefreshedAt}
+              </div>
+            </div>
+          )}
+
+          {selectedCell && (
+            <div className="fixed top-20 right-4 z-20 frosted-panel rounded-2xl p-4 w-80 space-y-2 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-bold text-slate-900">{selectedCell.label}</div>
+                  <div className="font-mono text-[10px] text-slate-500">{selectedCell.cell_id}</div>
+                </div>
+                <button
+                  onClick={() => setSelectedCell(null)}
+                  className="text-slate-400 hover:text-slate-700 text-xs font-bold px-1.5"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <span
+                  className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold ${
+                    CONFIDENCE_BADGE_CLASSES[selectedCell.confidence]
+                  }`}
+                >
+                  Tin cậy: {selectedCell.confidence}
+                </span>
+                <span className="text-[11px] font-semibold text-slate-700">
+                  {CONGESTION_LABELS[selectedCell.level]}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="bg-white/80 rounded-lg p-2">
+                  <div className="text-[10px] text-slate-500">Tốc độ stream</div>
+                  <div className="font-bold text-slate-900">
+                    {Number(selectedCell.speed_kmh).toFixed(2)} km/h
+                  </div>
+                </div>
+                <div className="bg-white/80 rounded-lg p-2">
+                  <div className="text-[10px] text-slate-500">Free-flow v_ff</div>
+                  <div className="font-bold text-slate-900">
+                    {Number(selectedCell.v_ff_kmh).toFixed(2)} km/h
+                  </div>
+                </div>
+                <div className="bg-white/80 rounded-lg p-2">
+                  <div className="text-[10px] text-slate-500">Chỉ số r</div>
+                  <div className="font-bold text-slate-900">
+                    {Number(selectedCell.r_value).toFixed(3)}
+                  </div>
+                </div>
+                <div className="bg-white/80 rounded-lg p-2">
+                  <div className="text-[10px] text-slate-500">Xe / Pings</div>
+                  <div className="font-bold text-slate-900">
+                    {selectedCell.n_buses} / {selectedCell.n_pings}
+                  </div>
+                </div>
+              </div>
+              <div className="text-[10px] font-mono text-slate-500">
+                Cửa sổ: {selectedCell.window_start}
+              </div>
+            </div>
+          )}
+
+          {liveError && !liveData && (
+            <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-20 frosted-panel rounded-2xl px-5 py-3 flex items-center gap-3 text-xs text-amber-800">
+              <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>{liveError}</span>
+            </div>
+          )}
+
+          <TrafficLegend thresholds={thresholds} />
         </>
       ) : (
-        <div className="w-full h-full flex items-center justify-center px-6">
-          <div className="bento-card max-w-lg rounded-2xl p-8 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
-              <Database className="w-6 h-6" />
-            </div>
-            <h1 className="text-lg font-extrabold text-slate-900">
-              Chưa có kết quả phân tích (results not generated yet)
-            </h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Toàn bộ dữ liệu giả lập đã được gỡ bỏ ở <b>S0.5</b>. Các biểu đồ và bảng số liệu cho RQ1–RQ4 sẽ được nạp tự động từ thư mục <code>results/*.json</code> sau khi chạy Spark Batch Pipeline trên tập dữ liệu thật 34 GB.
-            </p>
-          </div>
-        </div>
+        <InsightsView grid={grid} />
       )}
     </div>
   );

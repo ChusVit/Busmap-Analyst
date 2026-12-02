@@ -1,83 +1,52 @@
 import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
-  ActiveTripOverlay,
-  CONGESTION_COLORS,
   CONGESTION_LABELS,
   CongestionLevel,
-  CorridorGeoJSON,
-  HorizonType,
+  GridCellFeatureProperties,
+  GridGeoJSON,
 } from '../types/traffic';
 
 interface TrafficMapProps {
-  geojson: CorridorGeoJSON | null;
-  horizon: HorizonType;
-  selectedCorridorId: string | null;
-  flyToCoords: [number, number] | null;
-  tripOverlay: ActiveTripOverlay | null;
-  onSelectCorridor: (corridorId: string) => void;
+  geojson: GridGeoJSON | null;
+  paradePolygon?: Array<[number, number]>;
+  showParadePolygon?: boolean;
+  heightClass?: string;
+  onSelectCell?: (props: GridCellFeatureProperties) => void;
 }
 
-// 100% free, no API key required vector basemap (Google Maps-like with HCMC street names & rivers)
 const BASEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-
-function enrichGeoJSONForHorizon(geojson: CorridorGeoJSON, horizon: HorizonType): any {
-  return {
-    type: 'FeatureCollection',
-    features: geojson.features.map((f) => {
-      const p = f.properties;
-      const activeLevel: CongestionLevel =
-        horizon === '15m'
-          ? p.forecast_15m_level
-          : horizon === '30m'
-          ? p.forecast_30m_level
-          : p.congestion_level;
-      const activeSpeed =
-        horizon === '15m'
-          ? p.forecast_15m_speed
-          : horizon === '30m'
-          ? p.forecast_30m_speed
-          : p.current_speed_kmh;
-
-      return {
-        ...f,
-        properties: {
-          ...p,
-          display_color: CONGESTION_COLORS[activeLevel],
-          display_level: activeLevel,
-          display_speed: activeSpeed,
-          display_opacity: p.confidence === 'low' ? 0.65 : 0.95,
-          bus_routes_label: Array.isArray(p.bus_routes) ? p.bus_routes.join(', ') : String(p.bus_routes || ''),
-        },
-      };
-    }),
-  };
-}
+const DEFAULT_CENTER_LNG = 106.6952;
+const DEFAULT_CENTER_LAT = 10.7828;
+const DEFAULT_ZOOM = 12.2;
+const EMPTY_FC = { type: 'FeatureCollection' as const, features: [] };
 
 export const TrafficMap: React.FC<TrafficMapProps> = ({
   geojson,
-  horizon,
-  selectedCorridorId,
-  flyToCoords,
-  tripOverlay,
-  onSelectCorridor,
+  paradePolygon,
+  showParadePolygon = true,
+  heightClass = 'w-full h-full',
+  onSelectCell,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const popupRef = useRef<maplibregl.Popup | null>(null);
-  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const onSelectRef = useRef(onSelectCell);
+  onSelectRef.current = onSelectCell;
+  const geojsonRef = useRef(geojson);
+  geojsonRef.current = geojson;
+  const paradeRef = useRef(paradePolygon);
+  paradeRef.current = paradePolygon;
   const [mapLoaded, setMapLoaded] = useState(false);
 
-  // Initialize MapLibre instance
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: BASEMAP_STYLE,
-      center: [106.6952, 10.7828], // Ho Chi Minh City center
-      zoom: 12.4,
-      pitch: 25,
+      center: [DEFAULT_CENTER_LNG, DEFAULT_CENTER_LAT],
+      zoom: DEFAULT_ZOOM,
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
@@ -85,178 +54,86 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
     const popup = new maplibregl.Popup({
       closeButton: false,
       closeOnClick: false,
-      offset: 12,
+      offset: 10,
     });
     popupRef.current = popup;
 
     map.on('load', () => {
-      // Register a crisp vector-like Canvas directional arrow icon (zero external glyph dependency!)
-      const size = 28;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.clearRect(0, 0, size, size);
-        ctx.beginPath();
-        ctx.moveTo(6, 5);
-        ctx.lineTo(23, 14);
-        ctx.lineTo(6, 23);
-        ctx.lineTo(10.5, 14);
-        ctx.closePath();
-        ctx.fillStyle = '#ffffff';
-        ctx.fill();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = '#0f172a';
-        ctx.stroke();
-        const imgData = ctx.getImageData(0, 0, size, size);
-        if (!map.hasImage('trip-arrow')) {
-          map.addImage('trip-arrow', {
-            width: size,
-            height: size,
-            data: new Uint8Array(imgData.data.buffer),
-          });
-        }
-      }
-
-      map.addSource('corridors', {
+      map.addSource('traffic-cells', {
         type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
+        data: (geojsonRef.current as any) || EMPTY_FC,
       });
 
-      // Dark outline casing so traffic colors pop clearly over the street map (Google Maps style)
       map.addLayer({
-        id: 'corridors-glow',
+        id: 'traffic-cells-fill',
+        type: 'fill',
+        source: 'traffic-cells',
+        paint: {
+          'fill-color': ['get', 'display_color'],
+          'fill-opacity': ['get', 'display_opacity'],
+        },
+      });
+
+      map.addLayer({
+        id: 'traffic-cells-outline',
         type: 'line',
-        source: 'corridors',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        source: 'traffic-cells',
         paint: {
           'line-color': '#0f172a',
-          'line-width': 9.5,
-          'line-opacity': 0.55,
+          'line-width': 0.5,
+          'line-opacity': 0.25,
         },
       });
 
-      // Main colored road traffic line
-      map.addLayer({
-        id: 'corridors-line',
-        type: 'line',
-        source: 'corridors',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': ['get', 'display_color'],
-          'line-width': [
-            'case',
-            ['==', ['get', 'corridor_id'], selectedCorridorId || ''],
-            8,
-            5.5,
-          ],
-          'line-opacity': ['get', 'display_opacity'],
-        },
-      });
-
-      // Trip Planner Overlay: Dashed walking legs + directed bus segment + directional arrows
-      map.addSource('trip-walk', {
+      map.addSource('parade-zone', {
         type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
+        data: EMPTY_FC,
       });
+
       map.addLayer({
-        id: 'trip-walk-line',
+        id: 'parade-zone-outline',
         type: 'line',
-        source: 'trip-walk',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        source: 'parade-zone',
         paint: {
-          'line-color': '#475569',
-          'line-width': 3.5,
-          'line-dasharray': [1.5, 2],
+          'line-color': '#7c3aed',
+          'line-width': 2.2,
+          'line-dasharray': [3, 2],
         },
       });
 
-      map.addSource('trip-route', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [] },
-      });
-      map.addLayer({
-        id: 'trip-route-casing',
-        type: 'line',
-        source: 'trip-route',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': '#0f172a',
-          'line-width': 12,
-          'line-opacity': 0.8,
-        },
-      });
-      map.addLayer({
-        id: 'trip-route-line',
-        type: 'line',
-        source: 'trip-route',
-        layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': ['get', 'color'],
-          'line-width': 7.5,
-          'line-opacity': 1,
-        },
-      });
-      map.addLayer({
-        id: 'trip-route-arrows',
-        type: 'symbol',
-        source: 'trip-route',
-        layout: {
-          'symbol-placement': 'line',
-          'symbol-spacing': 55,
-          'icon-image': 'trip-arrow',
-          'icon-size': 0.72,
-          'icon-rotation-alignment': 'map',
-          'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-        },
-      });
-
-      // Interactive hover tooltip for road corridors (includes bus routes & forecast)
-      map.on('mouseenter', 'corridors-line', () => {
+      map.on('mousemove', 'traffic-cells-fill', (e) => {
         map.getCanvas().style.cursor = 'pointer';
+        const feat = e.features?.[0];
+        if (!feat || !feat.properties) return;
+        const p = feat.properties as Record<string, any>;
+        const lvl = String(p.level || 'moderate') as CongestionLevel;
+        const lvlLabel = CONGESTION_LABELS[lvl] || lvl;
+        const extra = p.extra_metric
+          ? `<div style="margin-top:3px;font-weight:600;color:#b91c1c">${p.extra_metric}</div>`
+          : '';
+        const html = `
+          <div style="font-family:system-ui,sans-serif;font-size:12px;line-height:1.4;min-width:190px">
+            <div style="font-weight:700;color:#0f172a">${p.label || p.cell_id}</div>
+            <div style="font-size:10px;color:#64748b;margin-bottom:4px">${p.cell_id}</div>
+            <div><b>${Number(p.speed_kmh).toFixed(1)} km/h</b> / v_ff ${Number(p.v_ff_kmh).toFixed(1)} km/h (r=${Number(p.r_value).toFixed(2)})</div>
+            <div>Mức: <b>${lvlLabel}</b> · Tin cậy: <b>${p.confidence}</b></div>
+            <div>Xe: <b>${p.n_buses}</b> · Pings: <b>${p.n_pings}</b></div>
+            ${p.window_start ? `<div style="font-size:10px;color:#475569;margin-top:2px">${p.window_start}</div>` : ''}
+            ${extra}
+          </div>
+        `;
+        popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
       });
-      map.on('mouseleave', 'corridors-line', () => {
+
+      map.on('mouseleave', 'traffic-cells-fill', () => {
         map.getCanvas().style.cursor = '';
         popup.remove();
       });
-      map.on('mousemove', 'corridors-line', (e) => {
-        const feat = e.features?.[0];
-        if (!feat || !feat.properties) return;
-        const p = feat.properties;
-        const lvl = p.display_level as CongestionLevel;
-        const badgeColor = CONGESTION_COLORS[lvl] || '#94a3b8';
-        popup
-          .setLngLat(e.lngLat)
-          .setHTML(`
-            <div style="min-width:245px">
-              <div style="font-weight:700;font-size:13px;color:#0f172a;margin-bottom:2px">${p.name}</div>
-              <div style="font-size:11px;color:#64748b;margin-bottom:6px">${p.district} • Dài ${p.length_km} km</div>
-              <div style="display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;background:${badgeColor}18;margin-bottom:6px">
-                <span style="width:8px;height:8px;border-radius:99px;background:${badgeColor};display:inline-block"></span>
-                <span style="font-size:11px;font-weight:700;color:${badgeColor}">${CONGESTION_LABELS[lvl]}</span>
-              </div>
-              <div style="font-size:12px;color:#1e293b;margin-bottom:3px">
-                Tốc độ: <b>${p.display_speed} km/h</b> <span style="color:#64748b">/ ${p.free_flow_speed} km/h chuẩn</span>
-              </div>
-              <div style="font-size:11px;color:#0f766e;margin-bottom:4px;font-weight:600">
-                🚌 Tuyến buýt: ${p.bus_routes_label}
-              </div>
-              <div style="font-size:11px;color:#475569;margin-bottom:4px">
-                Dự báo: <b>+15p: ${p.forecast_15m_speed} km/h</b> • <b>+30p: ${p.forecast_30m_speed} km/h</b>
-              </div>
-              <div style="font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:5px;margin-top:4px">
-                ${p.active_bus_count} xe cảm biến đang đo • Click để xem biểu đồ chi tiết
-              </div>
-            </div>
-          `)
-          .addTo(map);
-      });
 
-      map.on('click', 'corridors-line', (e) => {
-        const cid = e.features?.[0]?.properties?.corridor_id;
-        if (cid) onSelectCorridor(cid);
+      map.on('click', 'traffic-cells-fill', (e) => {
+        const feat = e.features?.[0];
+        if (!feat || !feat.properties || !onSelectRef.current) return;
+        onSelectRef.current(feat.properties as unknown as GridCellFeatureProperties);
       });
 
       setMapLoaded(true);
@@ -264,150 +141,48 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
 
     mapRef.current = map;
     return () => {
-      markersRef.current.forEach((m) => m.remove());
-      markersRef.current = [];
+      popup.remove();
       map.remove();
       mapRef.current = null;
       setMapLoaded(false);
     };
   }, []);
 
-  // Update corridor GeoJSON & colors when data or horizon changes
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !mapLoaded || !geojson) return;
-
-    const src = map.getSource('corridors') as maplibregl.GeoJSONSource | undefined;
-    if (src) {
-      src.setData(enrichGeoJSONForHorizon(geojson, horizon));
-    }
-
-    if (map.getLayer('corridors-line')) {
-      map.setPaintProperty('corridors-line', 'line-width', [
-        'case',
-        ['==', ['get', 'corridor_id'], selectedCorridorId || ''],
-        8.5,
-        5.5,
-      ]);
-    }
-  }, [geojson, horizon, selectedCorridorId, mapLoaded]);
-
-  // Fly to searched corridor
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map || !flyToCoords) return;
-    map.flyTo({ center: flyToCoords, zoom: 14.2, speed: 1.4 });
-  }, [flyToCoords]);
-
-  // Render Trip Planner Overlay (walking legs, directed bus path with arrows, Origin & Destination labeled pins)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
-
-    // Clear previous markers
-    markersRef.current.forEach((m) => m.remove());
-    markersRef.current = [];
-
-    const walkSrc = map.getSource('trip-walk') as maplibregl.GeoJSONSource | undefined;
-    const routeSrc = map.getSource('trip-route') as maplibregl.GeoJSONSource | undefined;
-
-    if (!tripOverlay) {
-      walkSrc?.setData({ type: 'FeatureCollection', features: [] });
-      routeSrc?.setData({ type: 'FeatureCollection', features: [] });
-      return;
+    const src = map.getSource('traffic-cells') as maplibregl.GeoJSONSource | undefined;
+    if (src) {
+      src.setData((geojson as any) || EMPTY_FC);
     }
+  }, [geojson, mapLoaded]);
 
-    const lineColor = CONGESTION_COLORS[tripOverlay.congestion_level] || '#0d9488';
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    const src = map.getSource('parade-zone') as maplibregl.GeoJSONSource | undefined;
+    if (!src) return;
+    if (showParadePolygon && paradePolygon && paradePolygon.length >= 3) {
+      const ring = paradePolygon.map(([lng, lat]) => [lng, lat]);
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      if (first[0] !== last[0] || first[1] !== last[1]) {
+        ring.push(first);
+      }
+      src.setData({
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [ring] },
+            properties: {},
+          },
+        ],
+      } as any);
+    } else {
+      src.setData(EMPTY_FC as any);
+    }
+  }, [paradePolygon, showParadePolygon, mapLoaded]);
 
-    walkSrc?.setData({
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          geometry: { type: 'LineString', coordinates: tripOverlay.walk_origin_coords },
-          properties: {},
-        },
-        {
-          type: 'Feature',
-          geometry: { type: 'LineString', coordinates: tripOverlay.walk_dest_coords },
-          properties: {},
-        },
-      ],
-    });
-
-    routeSrc?.setData({
-      type: 'FeatureCollection',
-      features: [
-        {
-          type: 'Feature',
-          geometry: { type: 'LineString', coordinates: tripOverlay.path_coordinates },
-          properties: { color: lineColor },
-        },
-      ],
-    });
-
-    // Helper to build crisp Daylight Cartography labeled pin markers
-    const createPin = (tag: string, title: string, accent: string) => {
-      const wrap = document.createElement('div');
-      wrap.style.display = 'flex';
-      wrap.style.flexDirection = 'column';
-      wrap.style.alignItems = 'center';
-      wrap.style.pointerEvents = 'none';
-
-      const pill = document.createElement('div');
-      pill.style.background = 'rgba(255,255,255,0.96)';
-      pill.style.border = `2px solid ${accent}`;
-      pill.style.borderRadius = '10px';
-      pill.style.padding = '4px 9px';
-      pill.style.boxShadow = '0 6px 18px rgba(15,23,42,0.18)';
-      pill.style.fontFamily = "'Plus Jakarta Sans', sans-serif";
-      pill.style.fontSize = '11px';
-      pill.style.fontWeight = '700';
-      pill.style.color = '#0f172a';
-      pill.style.whiteSpace = 'nowrap';
-      pill.style.marginBottom = '4px';
-      pill.innerHTML = `<span style="color:${accent};font-weight:800;margin-right:4px">${tag}:</span>${title.split('(')[0].trim()}`;
-
-      const dot = document.createElement('div');
-      dot.style.width = '16px';
-      dot.style.height = '16px';
-      dot.style.borderRadius = '9999px';
-      dot.style.background = accent;
-      dot.style.border = '3px solid #ffffff';
-      dot.style.boxShadow = '0 3px 10px rgba(15,23,42,0.35)';
-
-      wrap.appendChild(pill);
-      wrap.appendChild(dot);
-      return wrap;
-    };
-
-    const originMarker = new maplibregl.Marker({
-      element: createPin('Điểm đi', tripOverlay.origin.name, '#0d9488'),
-      anchor: 'bottom',
-    })
-      .setLngLat([tripOverlay.origin.lng, tripOverlay.origin.lat])
-      .addTo(map);
-
-    const destMarker = new maplibregl.Marker({
-      element: createPin('Điểm đến', tripOverlay.destination.name, '#e11d48'),
-      anchor: 'bottom',
-    })
-      .setLngLat([tripOverlay.destination.lng, tripOverlay.destination.lat])
-      .addTo(map);
-
-    markersRef.current = [originMarker, destMarker];
-
-    // Auto-frame the entire trip cleanly to the right of the Trip Planner panel
-    const bounds = new maplibregl.LngLatBounds();
-    bounds.extend([tripOverlay.origin.lng, tripOverlay.origin.lat]);
-    bounds.extend([tripOverlay.destination.lng, tripOverlay.destination.lat]);
-    tripOverlay.path_coordinates.forEach((pt) => bounds.extend([pt[0], pt[1]]));
-    map.fitBounds(bounds, {
-      padding: { top: 100, bottom: 130, left: 450, right: 80 },
-      maxZoom: 14.5,
-      duration: 900,
-    });
-  }, [tripOverlay, mapLoaded]);
-
-  return <div ref={containerRef} className="w-full h-full" />;
+  return <div ref={containerRef} className={heightClass} />;
 };
