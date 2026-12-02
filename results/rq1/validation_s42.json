@@ -1,17 +1,17 @@
 {
   "_meta": {
     "script": "pipelines/batch/05_rq1_estimation.py",
-    "git_sha": "dd954e2",
-    "generated_at": "2026-12-02T13:44:23+07:00",
-    "input": "data/lake/cell_slot + data/lake/baselines/free_flow + results/02_speed_validation.json",
+    "git_sha": "14e0b2d",
+    "generated_at": "2026-12-02T14:06:39+07:00",
+    "input": "data/lake/cell_slot + data/lake/baselines/free_flow + data/lake/segments + results/02_speed_validation.json",
     "date_range": [
       "2025-03-20",
       "2025-05-11"
     ],
     "filters": "S4.2 indirect validation (a)(b)(c)",
     "rows_in": 5003680,
-    "runtime_s": 70.72,
-    "config_hash": "a319f051131a"
+    "runtime_s": 82.71,
+    "config_hash": "eb188f12ef47"
   },
   "data": {
     "a_internal_speed_consistency_from_s22": {
@@ -23,19 +23,44 @@
       "pass": true
     },
     "b_temporal_plausibility": {
+      "scope": "non-terminal cells with v_ff, total_dist_m >= 150m, NOT outage, NOT parade_window",
       "weekday_am_trough_hour_5_to_11": 7,
-      "weekday_am_trough_v_sm_kmh": 17.316,
+      "weekday_am_trough_v_sm_kmh": 18.012,
+      "weekday_am_second_slowest_hour_5_to_11": 9,
+      "weekday_am_second_slowest_v_sm_kmh": 18.134,
+      "weekday_am_margin_vs_second_kmh": 0.122,
       "weekday_am_trough_in_7_9h": true,
+      "weekday_am_per_day_slowest_hour_5_to_11": {
+        "n_full_window_weekdays": 30,
+        "counts_by_hour": {
+          "7": 18,
+          "8": 1,
+          "9": 5,
+          "10": 5,
+          "11": 1
+        }
+      },
       "weekday_pm_trough_hour_14_to_21": 17,
-      "weekday_pm_trough_v_sm_kmh": 15.675,
+      "weekday_pm_trough_v_sm_kmh": 16.152,
+      "weekday_pm_second_slowest_hour_14_to_21": 18,
+      "weekday_pm_second_slowest_v_sm_kmh": 16.916,
+      "weekday_pm_margin_vs_second_kmh": 0.764,
       "weekday_pm_trough_in_17_19h": true,
-      "daytime_weekday_v_sm_kmh": 17.4251,
-      "daytime_weekend_v_sm_kmh": 18.5158,
-      "daytime_holiday_v_sm_kmh": 19.8855,
+      "weekday_pm_per_day_slowest_hour_14_to_21": {
+        "n_full_window_weekdays": 29,
+        "counts_by_hour": {
+          "17": 28,
+          "18": 1
+        }
+      },
+      "daytime_weekday_v_sm_kmh": 18.2017,
+      "daytime_weekend_v_sm_kmh": 19.4546,
+      "daytime_holiday_v_sm_kmh": 21.1053,
       "holiday_faster_than_weekday": true,
       "pass": true
     },
     "c_parade_polygon_event_check": {
+      "speed_interpretation_note": "event_v_sm_kmh of remaining buses inside the closed parade polygon is NOT general traffic speed (may reflect buses idling/maneuvering near terminals inside the zone). Only cell_slots and bus_km drops are used as event-closure evidence.",
       "polygon_cells_with_v_ff_count": 42,
       "verified_events": [
         {
@@ -93,6 +118,6 @@
       ]
     },
     "overall_gate_s42_ab_pass": true,
-    "total_runtime_s": 70.72
+    "total_runtime_s": 82.71
   }
 }
