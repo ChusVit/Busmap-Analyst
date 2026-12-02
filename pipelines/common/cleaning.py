@@ -14,6 +14,7 @@ Verified Phase 1 rules:
 """
 from __future__ import annotations
 
+import math
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Tuple
 
@@ -149,6 +150,16 @@ def clean_gps_record(raw: Dict[str, Any], near_bus_stop: bool = False) -> Option
     }
 
 
+def haversine_m(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Pure-Python Haversine distance in meters (Earth radius = 6,371,000 m)."""
+    r_lat1 = math.radians(lat1)
+    r_lat2 = math.radians(lat2)
+    dlat = r_lat2 - r_lat1
+    dlng = math.radians(lng2 - lng1)
+    a = math.sin(dlat / 2.0) ** 2 + math.cos(r_lat1) * math.cos(r_lat2) * (math.sin(dlng / 2.0) ** 2)
+    return 6371000.0 * 2.0 * math.asin(math.sqrt(min(1.0, max(0.0, a))))
+
+
 def haversine_m_expr(lat1_col, lng1_col, lat2_col, lng2_col):
     """Haversine distance in meters as a pure Spark SQL Column expression (no Python UDF)."""
     from pyspark.sql import functions as F
@@ -159,6 +170,53 @@ def haversine_m_expr(lat1_col, lng1_col, lat2_col, lng2_col):
     dlng = F.radians(lng2_col - lng1_col)
     a = F.pow(F.sin(dlat / 2.0), 2) + F.cos(lat1) * F.cos(lat2) * F.pow(F.sin(dlng / 2.0), 2)
     return F.lit(6371000.0) * F.lit(2.0) * F.asin(F.sqrt(F.least(F.lit(1.0), F.greatest(F.lit(0.0), a))))
+
+
+def flag_r1_moving_dup_fix(df, dup_fix_window_sec: int = 30, round_decimals: int = 5):
+    """
+    R1 (`PLAN.md` S2.1b): flag ALL copies of moving duplicate fixes (`speed_kmh > 0`)
+    grouped by `(vehicle, round(lat, 5), round(lng, 5), speed_kmh)` within `<= dup_fix_window_sec`.
+    Does not touch stationary pings (`speed_kmh == 0`).
+    """
+    from pyspark.sql import Window, functions as F
+
+    r1_lat = F.round(F.col("lat"), round_decimals)
+    r1_lng = F.round(F.col("lng"), round_decimals)
+    r1_zero_guard = F.when(F.col("speed_kmh") > F.lit(0.0), F.lit(0)).otherwise(F.col("datetime"))
+    w_r1 = Window.partitionBy("vehicle", r1_lat, r1_lng, "speed_kmh", r1_zero_guard).orderBy("datetime")
+    r1_prev_dt = F.lag("datetime").over(w_r1)
+    r1_next_dt = F.lead("datetime").over(w_r1)
+    is_r1 = (F.col("speed_kmh") > F.lit(0.0)) & (
+        (r1_prev_dt.isNotNull() & ((F.col("datetime") - r1_prev_dt) <= F.lit(dup_fix_window_sec)))
+        | (r1_next_dt.isNotNull() & ((r1_next_dt - F.col("datetime")) <= F.lit(dup_fix_window_sec)))
+    )
+    return df.withColumn("is_r1_dup_fix", is_r1)
+
+
+def flag_r2_near_dup(df, max_dt_sec: int = 9, round_decimals: int = 5, max_dist_m: float = 5.0):
+    """
+    R2 (`PLAN.md` S2.1b): on pings ordered by `(vehicle, datetime)`, flag ping i if
+    `0 < dt <= max_dt_sec` AND (`round(lat, lng, round_decimals)` equal OR `haversine < max_dist_m`).
+    """
+    from pyspark.sql import Window, functions as F
+
+    w_veh = Window.partitionBy("vehicle").orderBy("datetime")
+    prev_dt = F.lag("datetime").over(w_veh)
+    prev_lat = F.lag("lat").over(w_veh)
+    prev_lng = F.lag("lng").over(w_veh)
+    dt_prev = F.col("datetime") - prev_dt
+    dist_prev_m = haversine_m_expr(F.col("lat"), F.col("lng"), prev_lat, prev_lng)
+    same_pos = (
+        (F.round(F.col("lat"), round_decimals) == F.round(prev_lat, round_decimals))
+        & (F.round(F.col("lng"), round_decimals) == F.round(prev_lng, round_decimals))
+    )
+    is_r2 = (
+        prev_dt.isNotNull()
+        & (dt_prev > F.lit(0))
+        & (dt_prev <= F.lit(max_dt_sec))
+        & (same_pos | (dist_prev_m < F.lit(max_dist_m)))
+    )
+    return df.withColumn("is_r2_near_dup", is_r2)
 
 
 def dedup_exact_global(df, coord_round_decimals: int = 6):
