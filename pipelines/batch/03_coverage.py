@@ -213,16 +213,24 @@ def main() -> None:
         entry = {
             "window_minutes": w_min,
             "runtime_s": round(time.time() - ts_w, 2),
-            "denom_i_observed_cell_windows": {
-                "definition": "all non-outage cell-windows with >= 1 moving segment",
+            "denom_i_observed_all_domain": {
+                "domain": f"all cells, all hours (00:00-24:00), all {len(all_dates)} dates (incl. 2 boundary days), NOT outage; >= 1 moving segment",
                 "total_observed_windows": obs_total,
                 "windows_ge_2_buses": obs_ge2,
                 "pct_ge_2_buses": round(100.0 * obs_ge2 / obs_total, 4),
                 "windows_ge_3_buses": obs_ge3,
                 "pct_ge_3_buses": round(100.0 * obs_ge3 / obs_total, 4),
             },
+            "denom_i_prime_observed_vff_service_domain": {
+                "domain": f"cells_with_v_ff ({n_vff_cells}), service hours ({svc_start_h:02d}:00-{svc_end_h:02d}:00), {len(full_dates)} full VN days, NOT outage; >= 1 moving segment (same domain as denom_ii)",
+                "observed_ge_1_seg_windows": grid_obs_ge1,
+                "windows_ge_2_buses": grid_ge2,
+                "pct_ge_2_buses": round(100.0 * grid_ge2 / grid_obs_ge1, 4) if grid_obs_ge1 else None,
+                "windows_ge_3_buses": grid_ge3,
+                "pct_ge_3_buses": round(100.0 * grid_ge3 / grid_obs_ge1, 4) if grid_obs_ge1 else None,
+            },
             "denom_ii_vff_service_grid": {
-                "definition": f"cells_with_v_ff ({n_vff_cells}) x non-outage service windows ({svc_start_h:02d}:00-{svc_end_h:02d}:00) across {len(full_dates)} full VN days",
+                "domain": f"cells_with_v_ff ({n_vff_cells}) x non-outage service windows ({svc_start_h:02d}:00-{svc_end_h:02d}:00) across {len(full_dates)} full VN days",
                 "full_days_count": len(full_dates),
                 "non_outage_service_date_windows": non_outage_date_win_count,
                 "total_grid_cell_windows": denom_vff_service_grid,
@@ -243,6 +251,7 @@ def main() -> None:
                 "std_diff_kmh": round(float(adj_row["std_diff"]), 4),
             },
             "weighted_coverage_bus_km": {
+                "domain": f"all cells, all hours, all {len(all_dates)} dates, moving & NOT outage",
                 "total_moving_non_outage_bus_km": round(tot_dist_m / 1000.0, 2),
                 "bus_km_in_ge_2_buses": round(dist_ge2 / 1000.0, 2),
                 "pct_bus_km_ge_2_buses": round(100.0 * dist_ge2 / tot_dist_m, 4),
@@ -252,8 +261,9 @@ def main() -> None:
         }
         results_by_window.append(entry)
         print(
-            f"  [W={w_min:2d}m] obs>=2: {entry['denom_i_observed_cell_windows']['pct_ge_2_buses']}% | "
-            f"grid>=2: {entry['denom_ii_vff_service_grid']['pct_ge_2_buses']}% | "
+            f"  [W={w_min:2d}m] (i)obs_all>=2: {entry['denom_i_observed_all_domain']['pct_ge_2_buses']}% | "
+            f"(i')obs_svc>=2: {entry['denom_i_prime_observed_vff_service_domain']['pct_ge_2_buses']}% | "
+            f"(ii)grid>=2: {entry['denom_ii_vff_service_grid']['pct_ge_2_buses']}% | "
             f"bus_km>=2: {entry['weighted_coverage_bus_km']['pct_bus_km_ge_2_buses']}% | "
             f"median|dv|: {entry['noise_adjacent_windows']['median_abs_diff_kmh']} km/h [{entry['runtime_s']}s]"
         )
@@ -275,7 +285,7 @@ def main() -> None:
         "milestone_1_comparison": {
             "milestone_reported_5min_pct_ge_2_buses": 24.0,
             "milestone_reported_15min_pct_ge_2_buses": 64.0,
-            "milestone_denominator_note": "khong ro (Milestone 1 chi ghi 24% cho 5 phut va 64% cho 15 phut, khong neu ro mau so la cell-window quan sat hay toan luoi dich vu)",
+            "milestone_denominator_note": "mẫu số của Milestone: không rõ",
         },
         "total_runtime_s": total_runtime_s,
     }

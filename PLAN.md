@@ -288,8 +288,26 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 
 ### PHASE 4 — RQ1: Estimation + EDA cốt lõi  (P0)
 
+> **Facts Phase 3** (REVIEW #2-P3b, đã tự tính lại từ lake):
+> - Có 1,934 ô có `v_ff` (P85 `v_sm`, train, ngưỡng ≥ 150 m), chiếm 99.3% bus-km ban ngày.
+> - Ở cửa sổ 15 phút: 54.8% cell-slot của lưới (ô có `v_ff` × giờ phục vụ) có ≥ 2 xe. Tính trên các cell-slot **có quan sát** cùng miền đó thì là 74.6%.
+> - Cửa sổ 15 phút được chọn vì bus-km có ≥ 2 xe tăng từ 61% (5 phút) lên 90%, và nhiễu giữa hai cửa sổ liền kề giảm từ 4.7 xuống 3.4 km/h.
+> - **Slot mỏng (< 150 m) thiên chậm, không chỉ nhiễu.**
+>   - r < 0.4 ở slot mỏng là 26.8%, so với 6.0% ở slot dày; đuôi nhanh (r > 1.2) chỉ 2.4% so với 1.4%.
+>   - So cặp trong cùng ô và cùng khung giờ, slot mỏng chậm hơn 14%.
+>   - Giả thuyết (chưa kiểm trực tiếp): slot mỏng chỉ chứa một đoạn đi ngang ô (trung bình 2 segment, 28 s), thường là lúc xe vào hoặc rời điểm dừng.
+>   - Lọc ≥ 150 m làm % kẹt (r < 0.4) ban ngày giảm từ 7.6% xuống 6.0%. Report phải nêu rõ điều này.
+
 **S4.1 Congestion index** `pipelines/batch/05_rq1_estimation.py`
 - `r = v_sm / v_ff`; mức: free (≥0.8) / moderate / congested (<0.6) / severe (<0.4); confidence theo `n_buses`.
+- Đầu vào: cell-slot có `total_dist_m ≥ min_cell_slot_dist_m`, NOT outage, ô có `v_ff`.
+  - Profile "điển hình" phải **loại các khung cấm đường** (`parade_closure_events`) và tách riêng ngày lễ.
+  - Mọi tỷ lệ % phải có hai phiên bản: theo số cell-slot và theo bus-km.
+- Độ nhạy bắt buộc:
+  - ngưỡng r (0.5 / 0.6 / 0.7);
+  - lọc slot mỏng (0 m so với 150 m);
+  - có và không có xe-ngày `is_aux_stream_vd`;
+  - có và không có confidence `n_buses ≥ 2`.
 - Output `results/rq1/`:
   - `time_of_day_profile.json`: median tốc độ & % ô congested theo giờ, tách weekday / weekend / holiday.
   - `congestion_by_cell.parquet|csv` (nhỏ): % thời gian congested ở giờ cao điểm cho mỗi ô.
@@ -551,3 +569,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S2.3b | Test phải gọi đúng hàm mà batch job chạy; mỗi quy tắc chỉ có một bản Spark trong `common/`; refactor xong phải tái lập đúng các số cũ; thêm facts Phase 2 | REVIEW #2-P2: test R1/R2/cell/slot/dwell đang kiểm các bản sao, không phải code chạy thật; layover chưa có test |
 | 02/12/2026 | S3.2 | `v_ff` = P85 của `v_sm` cell-slot (không dùng `v_seg`); thêm `min_cell_slot_dt_sec`, `min_ff_cell_slots`; báo độ nhạy theo ngưỡng dt | REVIEW #2-P2c: hai vế của `r` khác mức tổng hợp, % kẹt 11.5% so với 7.5%; cell-slot < 60 s nhiễu gấp đôi cell-slot ≥ 300 s |
 | 02/12/2026 | S3.2b | Ngưỡng độ tin cậy cell-slot đổi từ `min_cell_slot_dt_sec` sang `min_cell_slot_dist_m` = 150 m; báo độ phủ có trọng số theo bus-km | REVIEW #2-P3a: lọc theo dt thiên vị slot chậm (giữ 83% slot chậm, chỉ 45% slot nhanh), `v_ff` giảm 3–9% trên cùng tập ô |
+| 02/12/2026 | S3.3b, S4.1 | Facts Phase 3; S4.1: lọc slot ≥ 150 m, loại khung cấm đường khỏi profile điển hình, mọi % có bản theo bus-km, thêm 4 trục độ nhạy | REVIEW #2-P3b: slot mỏng thiên chậm (cặp cùng ô chậm hơn 14%; r < 0.4 là 26.8% so với 6.0%); mẫu số (i) của S3.3 lệch miền |

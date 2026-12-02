@@ -36,6 +36,11 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 16. **Ngưỡng lọc phụ thuộc vào chính biến cần đo** (lọc `total_dt ≥ 60 s` ưu tiên slot chậm, vì xe chậm ở lâu trong ô hơn; `v_ff` bị kéo xuống 3–9%). Dấu hiệu đã có ngay trong bảng độ nhạy: `v_ff` giảm đơn điệu khi tăng ngưỡng, nhưng không được nêu ra. → Khi kết quả trôi đơn điệu theo ngưỡng, phải nghi ngờ thiên lệch chọn mẫu: so trên **cùng tập đối tượng** và kiểm tỷ lệ giữ lại theo từng dải giá trị của biến cần đo.
 17. **Chỉ đếm số ô mà không có trọng số** ("2,532 ô không có v_ff" nghe nghiêm trọng, nhưng các ô có `v_ff` chiếm 96.9% bus-km). → Mỗi số về độ phủ phải đi kèm con số có trọng số (bus-km hoặc số cell-slot).
 18. ✅ **Nên tiếp tục làm:** chống leakage đúng cách (lọc partition ngay khi đọc + assert + test chặn ngày ngoài train), và không tự điền median toàn thành phố khi thiếu dữ liệu.
+19. **Hai tỷ lệ đặt cạnh nhau nhưng khác miền** (S3.3: tỷ lệ (i) tính trên mọi giờ, mọi ô, gồm cả ngày biên; còn (ii) chỉ tính ô có `v_ff`, giờ phục vụ, ngày đủ. Cùng miền thì (i) là 74.6%, không phải 71.1%). → Tử và mẫu của mọi tỷ lệ cần so sánh phải cùng miền; ghi miền ngay cạnh con số. *(Lặp lại bài học 5.)*
+20. **Lặp lại bài học 16 và 6.**
+    - Bảng độ nhạy cho thấy % r < 0.4 giảm đều (7.6 → 6.0 → 5.3) khi tăng ngưỡng quãng đường, nhưng báo cáo không nêu. Lý do thật là slot mỏng thiên chậm 14%.
+    - Báo cáo ghi "Milestone khác do khác cách làm sạch và tập ô" mà không có số nào kiểm.
+    → Trước khi gửi STEP REPORT, rà lại từng bảng độ nhạy và từng câu "do X" theo bài học 6 và 16.
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
