@@ -101,7 +101,7 @@ def _load_batch_aligned(day: str, cfg: Dict[str, Any]) -> Dict[Tuple[str, int], 
         if vff is not None and str(cid) not in terminal_cells:
             ff_map[str(cid)] = float(vff)
 
-    min_dist_m = float(cfg["thresholds"]["min_slot_dist_m"])
+    min_dist_m = float(cfg["thresholds"]["min_cell_slot_dist_m"])
     cs_tbl = pq.read_table(
         str(cs_dir),
         columns=["cell_id", "slot_15m", "v_sm_kmh", "total_dist_m", "n_buses", "is_outage_slot"],
