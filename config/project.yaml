@@ -19,7 +19,7 @@ paths:
   lake_pings: "data/lake/pings"
   lake_segments: "data/lake/segments"
   lake_cell_slot: "data/lake/cell_slot"
-  baselines_dir: "data/baselines"
+  baselines_dir: "data/lake/baselines"
   models_dir: "data/models"
   results_dir: "results"
   figures_dir: "results/figures"
@@ -76,14 +76,17 @@ temporal:
   slide_minutes: 5
   watermark_minutes: 5
   free_flow_hours: [5, 6]
+  free_flow_fallback_hours: [5, 6, 21, 22]
   free_flow_percentile: 0.85
-  min_ff_samples: 20
+  min_ff_cell_slots: 20
+  min_profile_days: 3
 
 thresholds:
   # Congestion index r = v_space_mean / v_free_flow
   free_flow_min: 0.80
   moderate_min: 0.60
   congested_min: 0.40
+  min_cell_slot_dt_sec: 60
   # Sensitivity thresholds for S4.1
   sensitivity_congested: [0.50, 0.60, 0.70]
   confidence_high_min_buses: 3
