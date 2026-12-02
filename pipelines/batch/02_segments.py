@@ -161,98 +161,112 @@ def main() -> None:
 
     # ------------------------------------------------------------------
     # Stage 2: Valid segments + midpoint cell + dwell + contiguous layover -> write Parquet
+    # Process in batches of date_vn partitions (all windows partitionBy(vehicle, date_vn))
+    # to avoid stacked-WindowExec OOM on 90M rows in local[8] / 10g driver.
     # ------------------------------------------------------------------
     ts_stage = time.time()
-    print(f"[S2.2] Stage 2: Computing midpoint cells, dwell, layover (>{layover_min_sec}s), and writing {out_seg_dir}...")
-    valid_df = (
-        pairs_df.filter(is_valid_seg)
-        .withColumn("mid_lat", (F.col("prev_lat") + F.col("lat")) / F.lit(2.0))
-        .withColumn("mid_lng", (F.col("prev_lng") + F.col("lng")) / F.lit(2.0))
-        .withColumn(
-            "cell_id",
-            F.concat(
-                F.lit("hcmc_"),
-                F.floor((F.col("mid_lat") - F.lit(lat_min)) / F.lit(grid_step)).cast("string"),
-                F.lit("_"),
-                F.floor((F.col("mid_lng") - F.lit(lng_min)) / F.lit(grid_step)).cast("string"),
-            ),
-        )
-        .withColumn("reported_speed_end", F.col("speed_kmh"))
-        .withColumn("reported_speed_avg", (F.col("reported_speed_start") + F.col("speed_kmh")) / F.lit(2.0))
-        .withColumn(
-            "is_dwell_seg",
-            (~F.col("prev_ignition"))
-            | (~F.col("ignition"))
-            | F.col("prev_door_up")
-            | F.col("prev_door_down")
-            | F.col("door_up")
-            | F.col("door_down"),
-        )
-        .withColumn("is_outage_slot", F.col("prev_is_outage") | F.col("is_outage_slot"))
-        .withColumn("hour_vn", F.col("prev_hour_vn"))
-        .withColumn("slot_15m", F.col("prev_slot_15m"))
-        .withColumn("slot_start", F.col("prev_slot_start"))
+    all_dates = sorted(
+        p.name.split("=", 1)[1]
+        for p in pings_dir.glob("date_vn=*")
+        if p.is_dir()
     )
-
-    # Exact contiguous layover detection via islands-and-gaps:
-    # A slow run continues iff v_seg < layover_spd AND prev valid segment was slow AND start_ts == prev_end_ts
-    w_seg = Window.partitionBy("vehicle", "date_vn").orderBy("start_ts")
-    is_slow = F.col("v_seg_kmh") < F.lit(layover_spd)
-    valid_with_runs = (
-        valid_df.withColumn("_is_slow", is_slow)
-        .withColumn("_prev_is_slow", F.lag("_is_slow").over(w_seg))
-        .withColumn("_prev_end_ts", F.lag("end_ts").over(w_seg))
-        .withColumn(
-            "_new_run",
-            F.when(
-                (~F.col("_is_slow"))
-                | (~F.coalesce(F.col("_prev_is_slow"), F.lit(False)))
-                | (F.col("start_ts") != F.col("_prev_end_ts"))
-                | F.col("_prev_end_ts").isNull(),
-                F.lit(1),
-            ).otherwise(F.lit(0)),
-        )
-        .withColumn("_run_id", F.sum("_new_run").over(w_seg))
+    batch_size = 6
+    print(
+        f"[S2.2] Stage 2: Computing midpoint cells, dwell, layover (>{layover_min_sec}s) "
+        f"in batches of {batch_size} dates ({len(all_dates)} dates) -> {out_seg_dir}..."
     )
-    w_run = Window.partitionBy("vehicle", "date_vn", "_run_id")
-    final_seg_df = (
-        valid_with_runs.withColumn("_run_dur_sec", F.sum("dt_sec").over(w_run))
-        .withColumn("is_layover", F.col("_is_slow") & (F.col("_run_dur_sec") > F.lit(layover_min_sec)))
-        .select(
-            "vehicle",
-            "start_ts",
-            "end_ts",
-            "dt_sec",
-            "dist_m",
-            "v_seg_kmh",
-            "reported_speed_start",
-            "reported_speed_end",
-            "reported_speed_avg",
-            "mid_lat",
-            "mid_lng",
-            "cell_id",
-            "hour_vn",
-            "slot_15m",
-            "slot_start",
-            "day_type",
-            "is_dwell_seg",
-            "is_layover",
-            "is_outage_slot",
-            "is_aux_stream_vd",
-            "date_vn",
-        )
-    )
-
     if out_seg_dir.exists():
         shutil.rmtree(out_seg_dir)
     out_seg_dir.parent.mkdir(parents=True, exist_ok=True)
-    (
-        final_seg_df.repartition("date_vn")
-        .sortWithinPartitions("vehicle", "start_ts")
-        .write.mode("overwrite")
-        .partitionBy("date_vn")
-        .parquet(str(out_seg_dir))
-    )
+
+    w_seg = Window.partitionBy("vehicle", "date_vn").orderBy("start_ts")
+    w_run = Window.partitionBy("vehicle", "date_vn", "_run_id")
+
+    for i in range(0, len(all_dates), batch_size):
+        chunk = all_dates[i : i + batch_size]
+        chunk_pairs = pairs_df.filter(F.col("date_vn").isin(chunk))
+        valid_df = (
+            chunk_pairs.filter(is_valid_seg)
+            .withColumn("mid_lat", (F.col("prev_lat") + F.col("lat")) / F.lit(2.0))
+            .withColumn("mid_lng", (F.col("prev_lng") + F.col("lng")) / F.lit(2.0))
+            .withColumn(
+                "cell_id",
+                F.concat(
+                    F.lit("hcmc_"),
+                    F.floor((F.col("mid_lat") - F.lit(lat_min)) / F.lit(grid_step)).cast("string"),
+                    F.lit("_"),
+                    F.floor((F.col("mid_lng") - F.lit(lng_min)) / F.lit(grid_step)).cast("string"),
+                ),
+            )
+            .withColumn("reported_speed_end", F.col("speed_kmh"))
+            .withColumn("reported_speed_avg", (F.col("reported_speed_start") + F.col("speed_kmh")) / F.lit(2.0))
+            .withColumn(
+                "is_dwell_seg",
+                (~F.col("prev_ignition"))
+                | (~F.col("ignition"))
+                | F.col("prev_door_up")
+                | F.col("prev_door_down")
+                | F.col("door_up")
+                | F.col("door_down"),
+            )
+            .withColumn("is_outage_slot", F.col("prev_is_outage") | F.col("is_outage_slot"))
+            .withColumn("hour_vn", F.col("prev_hour_vn"))
+            .withColumn("slot_15m", F.col("prev_slot_15m"))
+            .withColumn("slot_start", F.col("prev_slot_start"))
+        )
+
+        is_slow = F.col("v_seg_kmh") < F.lit(layover_spd)
+        valid_with_runs = (
+            valid_df.withColumn("_is_slow", is_slow)
+            .withColumn("_prev_is_slow", F.lag("_is_slow").over(w_seg))
+            .withColumn("_prev_end_ts", F.lag("end_ts").over(w_seg))
+            .withColumn(
+                "_new_run",
+                F.when(
+                    (~F.col("_is_slow"))
+                    | (~F.coalesce(F.col("_prev_is_slow"), F.lit(False)))
+                    | (F.col("start_ts") != F.col("_prev_end_ts"))
+                    | F.col("_prev_end_ts").isNull(),
+                    F.lit(1),
+                ).otherwise(F.lit(0)),
+            )
+            .withColumn("_run_id", F.sum("_new_run").over(w_seg))
+        )
+        chunk_seg_df = (
+            valid_with_runs.withColumn("_run_dur_sec", F.sum("dt_sec").over(w_run))
+            .withColumn("is_layover", F.col("_is_slow") & (F.col("_run_dur_sec") > F.lit(layover_min_sec)))
+            .select(
+                "vehicle",
+                "start_ts",
+                "end_ts",
+                "dt_sec",
+                "dist_m",
+                "v_seg_kmh",
+                "reported_speed_start",
+                "reported_speed_end",
+                "reported_speed_avg",
+                "mid_lat",
+                "mid_lng",
+                "cell_id",
+                "hour_vn",
+                "slot_15m",
+                "slot_start",
+                "day_type",
+                "is_dwell_seg",
+                "is_layover",
+                "is_outage_slot",
+                "is_aux_stream_vd",
+                "date_vn",
+            )
+        )
+        (
+            chunk_seg_df.repartition("date_vn")
+            .sortWithinPartitions("vehicle", "start_ts")
+            .write.mode("append")
+            .partitionBy("date_vn")
+            .parquet(str(out_seg_dir))
+        )
+        print(f"  Written batch {i // batch_size + 1}/{(len(all_dates) + batch_size - 1) // batch_size}: {chunk[0]}..{chunk[-1]}")
     timings["stage2_write_segments_s"] = round(time.time() - ts_stage, 2)
 
     # ------------------------------------------------------------------
