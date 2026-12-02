@@ -460,9 +460,12 @@ def main() -> None:
     # 7. Weekly stability (typical weekdays grouped by ISO week)
     # ------------------------------------------------------------------
     print("[S5.1] Computing weekly stability (Spearman & Jaccard top-20 across weekday ISO weeks)...")
+    iso_week_expr = F.concat(
+        F.year(F.to_date("date_vn")), F.lit("-W"), F.lpad(F.weekofyear(F.to_date("date_vn")), 2, "0")
+    )
     wk_rows = (
         passes_typ.filter(F.col("day_group") == F.lit("weekday"))
-        .withColumn("iso_week", F.date_format(F.to_date("date_vn"), "YYYY-'W'ww"))
+        .withColumn("iso_week", iso_week_expr)
         .groupBy("iso_week", "cell_id")
         .agg(
             F.count("*").alias("n_p"),
@@ -486,7 +489,7 @@ def main() -> None:
     wk_day_counts = {
         str(r["iso_week"]): int(r["n_d"])
         for r in passes_typ.filter(F.col("day_group") == F.lit("weekday"))
-        .withColumn("iso_week", F.date_format(F.to_date("date_vn"), "YYYY-'W'ww"))
+        .withColumn("iso_week", iso_week_expr)
         .groupBy("iso_week")
         .agg(F.countDistinct("date_vn").alias("n_d"))
         .collect()
