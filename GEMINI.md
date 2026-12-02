@@ -14,6 +14,23 @@
 8. **Kết thúc mỗi Step bằng STEP REPORT** theo mẫu `PLAN.md` §6: dán lệnh đã chạy và output thật (trích log), không diễn giải lại bằng lời. Nếu gate fail, ghi rõ FAIL.
 9. Không commit `data/raw`, `data/lake`, `.env`, model lớn.
 
+## Bài học từ các lần review (đọc trước mỗi Step, reviewer bổ sung sau mỗi lần FAIL)
+
+Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải làm từ nay.
+
+1. **Số không có nguồn** (Phase 1: "~52 ngày", bbox 107.05/11.20). Phát hiện bằng cách so tự động từng số trong báo cáo với JSON. → Mọi số trong báo cáo phải copy từ output; không có nguồn thì ghi "—".
+2. **Khái quát từ mẫu nhỏ** (`.limit(20)` lấy trúng 2 xe, rồi kết luận "toàn bộ ở Lào Cai"). Phát hiện bằng cách quét toàn bộ dữ liệu theo từng xe. → Thống kê trên toàn bộ dữ liệu; nếu phải lấy mẫu thì lấy phân tầng (theo xe, theo ngày).
+3. **So sánh số thực sau khi ép kiểu sang chuỗi** (ra "30% xung đột" giả). Phát hiện bằng cách xem vài cặp cụ thể. → Làm tròn trước khi so sánh; luôn in ra vài ví dụ thật cho mỗi bất thường.
+4. **Ngưỡng tuyệt đối và làm tròn theo giờ** (`< 1000` sót outage 21/04; mask theo giờ sót các slot biên). Phát hiện bằng cách soi theo phút. → Dùng ngưỡng tương đối so với baseline; xét cả số ping lẫn số xe; mask theo slot phân tích, có đệm guard.
+5. **Mẫu số không nhất quán** (polygon tính trên dữ liệu dedup, toàn TP tính trên raw). → Tử số và mẫu số phải cùng một tập dữ liệu và cùng một bộ lọc.
+6. **Giải thích nguyên nhân mà không kiểm** ("do shard chồng thời gian" nhưng 94% là cùng shard; "xe có chu kỳ gửi nhanh" nhưng median dt vẫn 10 s). Phát hiện bằng cách tự đo lại đúng giả thuyết đó. → Mọi câu "do X" phải kèm một con số kiểm chứng X; chưa kiểm thì ghi "giả thuyết".
+7. **Gate PASS rỗng** (G3 xét 0 ngày mà vẫn trả `True`). → Gate nào có tập xét rỗng thì phải FAIL; luôn in ra số phần tử đã được xét.
+8. **Test kiểm bản sao, không kiểm code chạy thật** (R1/R2, cell, slot, dwell viết inline trong batch job). Phát hiện bằng grep xem batch job import hàm nào. → Mỗi quy tắc chỉ có một bản cài đặt trong `pipelines/common/`; batch job và test cùng gọi hàm đó.
+9. **Chọn con số đẹp** (chỉ nêu r = 0.9504 trên tập lọc nhiều nhất, bỏ qua r = 0.9298). → Nêu mọi biến thể đã tính, ghi rõ tập dữ liệu của từng con số.
+10. **Viết "đã kiểm / giống hệt 100%" khi chưa so sánh thật.** → Chỉ dùng chữ "đã kiểm" khi có output so sánh; còn lại ghi "tương đương về logic".
+11. **Runtime bị tính cả thời gian máy sleep.** → Chạy với `caffeinate -i`; chỉ báo runtime của lần chạy không bị ngắt.
+12. ✅ **Nên tiếp tục làm:** báo FAIL trung thực kèm trace thật, và dừng lại hỏi khi quy tắc chưa rõ (S1.1b, S2.1). Đây là cách làm đúng.
+
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
 - Raw data: `data/raw/` · Lake: `data/lake/` · Kết quả nhỏ: `results/` (được commit).
