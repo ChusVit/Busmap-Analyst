@@ -39,7 +39,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from pipelines.common.config import build_meta, load_config
+from pipelines.common.config import load_config
+from pipelines.common.results import write_result
 
 ICT = timezone(timedelta(hours=7))
 
@@ -393,16 +394,6 @@ def main() -> None:
 
     wall_clock_30m_pass = max_wall_runtime_s >= 1800.0
     payload = {
-        "_meta": build_meta(
-            script="pipelines/streaming/verify_lambda_consistency.py",
-            inputs=[
-                "postgres://localhost:5432/hcmc_traffic/cell_state_history",
-                "data/lake/cell_slot",
-                "data/lake/baselines/free_flow",
-                "results/02_speed_validation.json",
-            ],
-            config=cfg,
-        ),
         "architecture_notes": {
             "kafka_broker": "Apache Kafka 4.4.0 (native Homebrew KRaft)",
             "postgres": "PostgreSQL 16.16 (native Homebrew)",
@@ -436,8 +427,17 @@ def main() -> None:
     }
 
     out_path = Path(args.out) if args.out else (REPO_ROOT / "results" / "07_streaming_metrics.json")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    write_result(
+        out_path,
+        payload,
+        script="pipelines/streaming/verify_lambda_consistency.py",
+        inputs=[
+            "postgres://localhost:5432/hcmc_traffic/cell_state_history",
+            "data/lake/cell_slot",
+            "data/lake/baselines/free_flow",
+            "results/02_speed_validation.json",
+        ],
+    )
     print(f"[S7.3b] Wrote {out_path} (overall_pass={payload['gates']['overall_pass']})")
 
 
