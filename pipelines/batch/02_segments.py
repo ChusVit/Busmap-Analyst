@@ -30,7 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from pipelines.common.cleaning import cell_id_expr, flag_dwell_seg, flag_layover, haversine_m_expr
+from pipelines.common.cleaning import build_segments, cell_id_expr, flag_dwell_seg, flag_layover
 from pipelines.common.config import load_config
 from pipelines.common.results import write_result
 
@@ -108,32 +108,7 @@ def main() -> None:
     pings_df = spark.read.parquet(str(pings_dir))
     rows_in = int(pings_df.count())
 
-    w_vd = Window.partitionBy("vehicle", "date_vn").orderBy("datetime")
-    pairs_df = (
-        pings_df.withColumn("start_ts", F.lag("datetime").over(w_vd))
-        .withColumn("prev_lat", F.lag("lat").over(w_vd))
-        .withColumn("prev_lng", F.lag("lng").over(w_vd))
-        .withColumn("reported_speed_start", F.lag("speed_kmh").over(w_vd))
-        .withColumn("prev_ignition", F.lag("ignition").over(w_vd))
-        .withColumn("prev_door_up", F.lag("door_up").over(w_vd))
-        .withColumn("prev_door_down", F.lag("door_down").over(w_vd))
-        .withColumn("prev_hour_vn", F.lag("hour_vn").over(w_vd))
-        .withColumn("prev_slot_15m", F.lag("slot_15m").over(w_vd))
-        .withColumn("prev_slot_start", F.lag("slot_start").over(w_vd))
-        .withColumn("prev_is_outage", F.lag("is_outage_slot").over(w_vd))
-        .filter(F.col("start_ts").isNotNull())
-        .withColumn("end_ts", F.col("datetime"))
-        .withColumn("dt_sec", (F.col("end_ts") - F.col("start_ts")).cast("int"))
-        .withColumn("dist_m", haversine_m_expr(F.col("prev_lat"), F.col("prev_lng"), F.col("lat"), F.col("lng")))
-        .withColumn(
-            "v_seg_kmh",
-            F.when(F.col("dt_sec") > 0, (F.col("dist_m") / F.col("dt_sec")) * F.lit(3.6)),
-        )
-    )
-
-    is_valid_dt = (F.col("dt_sec") > 0) & (F.col("dt_sec") <= F.lit(max_seg_dt))
-    is_valid_v = F.col("v_seg_kmh") <= F.lit(max_spd)
-    is_valid_seg = is_valid_dt & is_valid_v
+    pairs_df = build_segments(pings_df, cfg)
 
     # Compute raw pair validity counts in one pass
     pair_stats = (
@@ -141,8 +116,8 @@ def main() -> None:
             F.count("*").alias("total_raw_pairs"),
             F.sum(F.when(F.col("dt_sec") <= 0, 1).otherwise(0)).alias("invalid_dt_le_0"),
             F.sum(F.when(F.col("dt_sec") > F.lit(max_seg_dt), 1).otherwise(0)).alias("invalid_dt_gt_max"),
-            F.sum(F.when(is_valid_dt & (~is_valid_v), 1).otherwise(0)).alias("invalid_v_gt_max"),
-            F.sum(F.when(is_valid_seg, 1).otherwise(0)).alias("valid_segments"),
+            F.sum(F.when(F.col("is_valid_dt") & (~F.col("is_valid_v")), 1).otherwise(0)).alias("invalid_v_gt_max"),
+            F.sum(F.when(F.col("is_valid_seg"), 1).otherwise(0)).alias("valid_segments"),
         )
         .collect()[0]
     )
@@ -183,7 +158,7 @@ def main() -> None:
         chunk = all_dates[i : i + batch_size]
         chunk_pairs = pairs_df.filter(F.col("date_vn").isin(chunk))
         valid_df = (
-            chunk_pairs.filter(is_valid_seg)
+            chunk_pairs.filter(F.col("is_valid_seg"))
             .withColumn("mid_lat", (F.col("prev_lat") + F.col("lat")) / F.lit(2.0))
             .withColumn("mid_lng", (F.col("prev_lng") + F.col("lng")) / F.lit(2.0))
             .withColumn("cell_id", cell_id_expr(F.col("mid_lat"), F.col("mid_lng"), cfg))

@@ -28,6 +28,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from pipelines.common.cleaning import (  # noqa: E402
     add_vn_time_cols,
+    build_segments,
     cell_id_expr,
     dedup_exact_global,
     flag_dwell_seg,
@@ -319,3 +320,45 @@ def test_r2_near_dup_stationary_rules(spark, cfg):
     assert res[1013] is True
     assert res[1023] is False
     assert res[1028] is False
+
+
+# ------------------------------------------------------------------
+# 10. Segment builder (`build_segments`): 3 pings -> 2 segs, dt>60, v>85
+# ------------------------------------------------------------------
+def test_build_segments_validity_and_filtering(spark, cfg):
+    # 0.001 deg lat = 111.1949 m:
+    #   - 20 s -> 20.015 km/h (valid)
+    #   - 65 s -> dt > 60 (invalid_dt)
+    #   - 0.003 deg lat = 333.58 m in 10 s -> 120.09 km/h > 85 (invalid_v)
+    cols = [
+        "vehicle", "date_vn", "datetime", "lat", "lng", "speed_kmh",
+        "ignition", "door_up", "door_down", "hour_vn", "slot_15m", "slot_start", "is_outage_slot",
+    ]
+    rows = [
+        # V1: 3 pings -> 2 valid segments (each 20s, ~20.015 km/h)
+        ("V1", "2025-04-01", 1000, 10.7700, 106.7000, 20.0, True, False, False, 8, 32, "08:00", False),
+        ("V1", "2025-04-01", 1020, 10.7710, 106.7000, 20.0, True, False, False, 8, 32, "08:00", False),
+        ("V1", "2025-04-01", 1040, 10.7720, 106.7000, 20.0, True, False, False, 8, 32, "08:00", False),
+        # V2: 1 pair with dt=65s > 60 -> dropped (is_valid_dt=False, is_valid_seg=False)
+        ("V2", "2025-04-01", 2000, 10.7700, 106.7000, 10.0, True, False, False, 8, 32, "08:00", False),
+        ("V2", "2025-04-01", 2065, 10.7710, 106.7000, 10.0, True, False, False, 8, 32, "08:00", False),
+        # V3: 1 pair with dt=10s, dist=333.58m -> v=120.09 km/h > 85 -> dropped (is_valid_v=False, is_valid_seg=False)
+        ("V3", "2025-04-01", 3000, 10.7700, 106.7000, 30.0, True, False, False, 8, 32, "08:00", False),
+        ("V3", "2025-04-01", 3010, 10.7730, 106.7000, 30.0, True, False, False, 8, 32, "08:00", False),
+    ]
+    df = spark.createDataFrame(rows, cols)
+    segs = build_segments(df, cfg).orderBy("vehicle", "start_ts").collect()
+
+    assert len(segs) == 4  # 2 from V1 + 1 from V2 + 1 from V3
+    v1_segs = [s for s in segs if s["vehicle"] == "V1"]
+    assert len(v1_segs) == 2
+    assert all(s["is_valid_seg"] for s in v1_segs)
+    assert v1_segs[0]["dt_sec"] == 20 and v1_segs[0]["v_seg_kmh"] == pytest.approx(20.015, abs=0.05)
+
+    v2_seg = [s for s in segs if s["vehicle"] == "V2"][0]
+    assert v2_seg["dt_sec"] == 65 and v2_seg["is_valid_dt"] is False and v2_seg["is_valid_seg"] is False
+
+    v3_seg = [s for s in segs if s["vehicle"] == "V3"][0]
+    assert v3_seg["dt_sec"] == 10 and v3_seg["is_valid_dt"] is True
+    assert v3_seg["v_seg_kmh"] > 85.0 and v3_seg["is_valid_v"] is False and v3_seg["is_valid_seg"] is False
+

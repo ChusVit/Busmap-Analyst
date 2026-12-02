@@ -262,7 +262,12 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - Output: `data/lake/cell_slot/`.
 
 **S3.2 Free-flow & historical profile — CHỈ trên tập TRAIN** `pipelines/batch/04_baselines.py`
-- Free-flow `v_ff(cell)` = P85 của `v_seg` trong khung free-flow (theo config, ngày thường, train). Nếu ô có < `min_ff_samples` thì fallback sang P85 của các giờ thấp điểm; ghi cờ `ff_source`.
+- Free-flow `v_ff(cell)` = P85 của **`v_sm` cell-slot** (từ `data/lake/cell_slot/`) trong khung free-flow (theo config, ngày thường, train, không outage), chỉ lấy cell-slot có `total_dt_sec ≥ min_cell_slot_dt_sec`. Nếu ô có < `min_ff_cell_slots` cell-slot thì fallback sang P85 của các giờ thấp điểm; ghi cờ `ff_source`.
+  - **REVIEW #2-P2c sửa định nghĩa.** Bản cũ lấy P85 của `v_seg` (segment ~10 s), nhưng `r = v_sm / v_ff` dùng `v_sm` cell-slot, tức hai vế khác mức tổng hợp.
+    - Đo trên tập train, giờ 5–6 ngày thường, 2,009 ô: P85 của `v_seg` cao hơn P85 của `v_sm` khoảng 7% (median), có ô cao hơn tới 22%.
+    - Hệ quả: % cell-slot "kẹt" (r < 0.4) ban ngày là **11.5%** nếu dùng `v_seg`, và **7.5%** nếu dùng `v_sm`. Chênh 50% ở con số chính của RQ1.
+  - Loại xe-ngày aux không đổi `v_ff` (tỷ lệ median 1.000), nên không cần lọc aux ở bước này.
+  - Báo cáo độ nhạy của `v_ff` với `min_cell_slot_dt_sec` ∈ {0, 60, 120}. Cell-slot quan sát < 60 s có sai lệch tuyệt đối trung vị 3.5 km/h so với trung vị cùng ô/slot; cell-slot ≥ 300 s chỉ 1.6 km/h.
 - Historical profile theo `(cell, day_type ∈ {weekday, sat, sun_holiday}, slot)` — dùng day_type thay vì day_of_week để mỗi nhóm có đủ mẫu.
 - Gate:
   - Assert trong code: `max(date dùng để tính) ≤ train_end`.
@@ -539,3 +544,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S2.1b | Near-dup tách thành R1 (bỏ **cả hai** bản sao fix khi đang chạy, trong cửa sổ 30 s) + R2 (quy tắc cũ cho ping đứng yên); thêm cờ `is_aux_stream_vd`; thay gate ±3% số ping bằng gate tỷ lệ đoạn > 85 km/h ≤ 0.15% | REVIEW #2-P2a: bản sao lệch cả hai chiều, không field nào phân biệt hai luồng, chọn bản theo speed thì vòng vo với gate S2.2; mô phỏng 26/03 giảm từ 0.785% xuống 0.122% |
 | 02/12/2026 | S2.1c, S10.1 | Cờ `is_aux_stream_vd` đổi sang tiêu chí "% ping bị R1 bỏ > 10%"; định nghĩa ngày aux; gate không được PASS rỗng; S10.1 thêm bước kiểm provenance và runtime | REVIEW #2-P2b: G3 PASS rỗng (`non_aux_days_count = 0`); cờ cũ không đặc hiệu; giải thích "xe có chu kỳ gửi nhanh" không đúng (median dt vẫn 10 s); runtime bị tính cả thời gian máy sleep |
 | 02/12/2026 | S2.3b | Test phải gọi đúng hàm mà batch job chạy; mỗi quy tắc chỉ có một bản Spark trong `common/`; refactor xong phải tái lập đúng các số cũ; thêm facts Phase 2 | REVIEW #2-P2: test R1/R2/cell/slot/dwell đang kiểm các bản sao, không phải code chạy thật; layover chưa có test |
+| 02/12/2026 | S3.2 | `v_ff` = P85 của `v_sm` cell-slot (không dùng `v_seg`); thêm `min_cell_slot_dt_sec`, `min_ff_cell_slots`; báo độ nhạy theo ngưỡng dt | REVIEW #2-P2c: hai vế của `r` khác mức tổng hợp, % kẹt 11.5% so với 7.5%; cell-slot < 60 s nhiễu gấp đôi cell-slot ≥ 300 s |

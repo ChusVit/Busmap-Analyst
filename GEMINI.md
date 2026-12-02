@@ -30,6 +30,9 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 10. **Viết "đã kiểm / giống hệt 100%" khi chưa so sánh thật.** → Chỉ dùng chữ "đã kiểm" khi có output so sánh; còn lại ghi "tương đương về logic".
 11. **Runtime bị tính cả thời gian máy sleep.** → Chạy với `caffeinate -i`; chỉ báo runtime của lần chạy không bị ngắt.
 12. ✅ **Nên tiếp tục làm:** báo FAIL trung thực kèm trace thật, và dừng lại hỏi khi quy tắc chưa rõ (S1.1b, S2.1). Đây là cách làm đúng.
+13. **Tỷ số có hai vế khác mức tổng hợp** (PLAN cũ: `v_ff` từ `v_seg` ~10 s, nhưng `r = v_sm` cell-slot / `v_ff`; % kẹt lệch 11.5% so với 7.5%). Phát hiện bằng cách tính `r` theo cả hai cách rồi so. → Mọi tỷ số/so sánh: tử và mẫu phải cùng đơn vị đo và cùng mức tổng hợp; khi nghi ngờ thì tính cả hai cách và báo chênh lệch.
+14. **Trung bình không trọng số dễ bị đọc sai** (`mean v_sm` của các cell-slot là 23.96 km/h, còn tốc độ toàn mạng là 18.38 km/h; trung bình bị các ô ngoại thành ít xe kéo lên). → Khi đưa vào report, nêu rõ là trung bình theo cell-slot hay theo Σdist/Σdt; con số "tốc độ thành phố" phải dùng Σdist/Σdt.
+15. ✅ **Nên tiếp tục làm:** chứng minh refactor bằng hồi quy số liệu (S2.3b: diff JSON chỉ khác `_meta`, 0 dòng lệch).
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.

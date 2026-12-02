@@ -195,6 +195,51 @@ def flag_r2_near_dup(df, cfg: Dict[str, Any]):
     return df.withColumn("is_r2_near_dup", is_r2)
 
 
+def build_segments(pings_df, cfg: Dict[str, Any]):
+    """
+    S2.2 consecutive-ping segment builder (`Window.partitionBy(vehicle, date_vn).orderBy(datetime)`):
+    Computes `start_ts`, `end_ts`, `dt_sec`, `dist_m`, `v_seg_kmh`, `is_valid_dt`, `is_valid_v`,
+    `is_valid_seg` (`0 < dt <= cleaning.max_segment_dt_sec` and `v_seg_kmh <= cleaning.max_valid_speed_kmh`),
+    plus start-ping attributes (`prev_lat`, `prev_lng`, `reported_speed_start`, `prev_ignition`,
+    `prev_door_up`, `prev_door_down`, `prev_hour_vn`, `prev_slot_15m`, `prev_slot_start`, `prev_is_outage`).
+    """
+    from pyspark.sql import Window, functions as F
+
+    cl = cfg["cleaning"]
+    max_seg_dt = int(cl["max_segment_dt_sec"])
+    max_spd = float(cl["max_valid_speed_kmh"])
+
+    w_vd = Window.partitionBy("vehicle", "date_vn").orderBy("datetime")
+    pairs = (
+        pings_df.withColumn("start_ts", F.lag("datetime").over(w_vd))
+        .withColumn("prev_lat", F.lag("lat").over(w_vd))
+        .withColumn("prev_lng", F.lag("lng").over(w_vd))
+        .withColumn("reported_speed_start", F.lag("speed_kmh").over(w_vd))
+        .withColumn("prev_ignition", F.lag("ignition").over(w_vd))
+        .withColumn("prev_door_up", F.lag("door_up").over(w_vd))
+        .withColumn("prev_door_down", F.lag("door_down").over(w_vd))
+        .withColumn("prev_hour_vn", F.lag("hour_vn").over(w_vd))
+        .withColumn("prev_slot_15m", F.lag("slot_15m").over(w_vd))
+        .withColumn("prev_slot_start", F.lag("slot_start").over(w_vd))
+        .withColumn("prev_is_outage", F.lag("is_outage_slot").over(w_vd))
+        .filter(F.col("start_ts").isNotNull())
+        .withColumn("end_ts", F.col("datetime"))
+        .withColumn("dt_sec", (F.col("end_ts") - F.col("start_ts")).cast("int"))
+        .withColumn("dist_m", haversine_m_expr(F.col("prev_lat"), F.col("prev_lng"), F.col("lat"), F.col("lng")))
+        .withColumn(
+            "v_seg_kmh",
+            F.when(F.col("dt_sec") > 0, (F.col("dist_m") / F.col("dt_sec")) * F.lit(3.6)),
+        )
+    )
+    is_valid_dt = (F.col("dt_sec") > 0) & (F.col("dt_sec") <= F.lit(max_seg_dt))
+    is_valid_v = F.col("v_seg_kmh") <= F.lit(max_spd)
+    return (
+        pairs.withColumn("is_valid_dt", is_valid_dt)
+        .withColumn("is_valid_v", is_valid_v)
+        .withColumn("is_valid_seg", is_valid_dt & is_valid_v)
+    )
+
+
 def flag_dwell_seg(df):
     """
     S2.2 dwell flag on consecutive ping pairs:
