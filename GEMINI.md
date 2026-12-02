@@ -76,6 +76,7 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 51. **View "live" hiển thị cả dữ liệu cũ và của ngày khác** (bản đồ "27/04 09:50" có 207 ô của ngày 01/04 còn sót từ lượt chạy trước, và 212 ô của 27/04 cũ hơn 15 phút; chỉ 1,406/1,825 ô là mới). Phát hiện bằng cách truy vấn `date_vn` và tuổi của từng dòng trong `live_cell_state`. → Mọi view "live" phải lọc theo độ mới (tham số trong config) và theo phiên/ngày; xoá state cũ khi bắt đầu replay; hiển thị số ô bị loại.
 52. **KPI là trung bình không trọng số theo ô** ("TB 24.9 km/h" tính trên mọi ô, kể cả ô cũ; trọng số theo ping trên ô mới thì là 18.9). → KPI tốc độ phải có trọng số, và ghi rõ cách tính ngay trên UI. *(Lặp lại bài học 14.)*
 53. ✅ **Nên tiếp tục làm:** tab Insights lấy 100% số từ API, kể cả trong câu tóm tắt; ngưỡng lấy từ config qua `/api/meta`; bỏ SQLite demo; audit `_meta` 19/19; `make test` 21/21; ảnh chụp dashboard được đưa vào `results/figures/`.
+54. ✅ **Nên tiếp tục làm:** S8.1b sửa đủ cả 5 mục. Reviewer truy vấn PG khớp tuyệt đối với report (1,413 ô mới / 201 ô cũ / 0 ô khác ngày / 19.56 km/h / 315 ô ùn-nặng); test chèn ô cũ và ô khác ngày rồi assert API loại đúng; trong STEP REPORT có kết quả truy vấn kiểm chứng ngay tại thời điểm chụp ảnh. *(Cách báo cáo này nên giữ cho mọi Step sau.)*
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.

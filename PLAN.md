@@ -534,6 +534,12 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 **S9.4 Video Mini-project**: theo slides + demo live (replay ngày cấm đường trên bản đồ). Mỗi thành viên trình bày phần mình. Upload YouTube *unlisted* hoặc Drive "anyone with link"; **mở thử link bằng cửa sổ ẩn danh**.
 
 - Gate Phase 9: mỗi số trong report/slides có trong `results/` (kiểm tra chéo bằng S9.1); một thành viên chưa viết phần đó đọc soát toàn bộ report.
+- **(REVIEW #7b) Rủi ro riêng của Phase 9:**
+  - **Trích dẫn:** chỉ dùng tài liệu có DOI hoặc URL kiểm được. Mỗi mục ghi rõ "đã mở và đọc tóm tắt". Tuyệt đối không bịa tác giả, năm hay tên bài. Không chắc thì để `[CẦN NHÓM BỔ SUNG]`.
+  - **Số mô tả dữ liệu** (số ngày, số xe, số tuyến, dung lượng) phải lấy từ `01_data_profile.json` / `02_etl_funnel.json`. Câu "31 tuyến/50 ngày" ở phần Limitations trong PLAN **chưa được kiểm**, phải thay bằng số thật.
+  - **Nội dung cần nhóm cung cấp:** phân công thành viên, "Thay đổi so với Milestone 1" (tài liệu Milestone 1 không có trong repo), ngôn ngữ của report. Để placeholder, không tự viết.
+  - **Limitations** tổng hợp từ các review: không có ground truth; độ phủ (i') 74.6% và khoảng 70% ô live chỉ có 1 xe; luồng aux và các outage; giả định free-flow (P85 05–06h, ô fallback, loại ô terminal); RQ4 chỉ có 1 ngày treatment mỗi giai đoạn, 22/04 bị outage, chế độ phân luồng phát hiện từ dữ liệu, placebo có p_min = 1/6; Jaccard top-20 theo tuần khoảng 0.44–0.49; GBT chỉ hơn Historical đặt đúng slot khoảng 7–8% và thua ở onset; stream báo kẹt quá tay (giả thuyết layover CHƯA KIỂM); tên phường từ OSM là tên sau sáp nhập.
+  - Phase 7 và Phase 8 chưa có PhaseN-Report: sinh từ JSON như Phase 6.
 
 **🔍 REVIEW #8** — gửi: report PDF + slides.
 
@@ -665,3 +671,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S7.2, S7.3 | Tốc độ stream lấy trên mọi ping không dwell (kể cả speed = 0); truyền thời gian bằng epoch và assert khung giờ; input đếm bằng `recentProgress` và phải bằng số gửi; latency đo sau commit; gate 30 phút tính theo wall-clock; trùng nhị phân báo kèm kappa và baseline tầm thường | REVIEW #6: `window_start` trong PG lệch +7 h (13:50–16:55 thay vì 06:50–09:55), nên S7.3 so stream 07–10h với batch 14–17h (MAE_r 0.182; sửa giờ thì 0.109); trùng 74.6% thấp hơn baseline tầm thường 76.1% |
 | 02/12/2026 | S8.1, S8.2 | Live đọc Postgres (bỏ SQLite demo); ngưỡng mức kẹt lấy từ config qua API; bỏ hoặc dẫn nguồn chuỗi "34 GB"; bản đồ vẽ theo ô lưới | REVIEW #6b: Phase 7 đóng (lệch giờ đã sửa, tái lập khớp tuyệt đối từ PG); quét frontend/backend thấy ngưỡng gõ cứng và số không có nguồn |
 | 02/12/2026 | S8.1 | Live lọc theo độ mới (`serving.live_staleness_minutes`) và theo ngày/run; replay xoá state cũ; KPI tốc độ trọng số theo ping, chỉ trên ô mới | REVIEW #7: ảnh live "27/04 09:50" có 207 ô của ngày 01/04 và 212 ô khác cũ hơn 15 phút (chỉ 1,406/1,825 ô mới); KPI 24.9 km/h không trọng số, trong khi trọng số theo ping trên ô mới là 18.9 |
+| 02/12/2026 | S9 | Thêm rủi ro riêng của Phase 9: trích dẫn phải kiểm được, số mô tả dữ liệu lấy từ JSON, placeholder cho nội dung nhóm cung cấp, danh sách Limitations tổng hợp từ các review | REVIEW #7b: Phase 8 đóng (live lọc độ mới; PG khớp tuyệt đối 1,413 / 19.56 / 315); không có tài liệu Milestone 1 trong repo |
