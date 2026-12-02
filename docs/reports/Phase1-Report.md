@@ -1,8 +1,8 @@
-# Phase 1 Report — S1.0 & S1.1 (Bản sửa gửi REVIEW #2b)
+# Phase 1 Report — S1.0 & S1.1b (Bản vá gửi REVIEW #2b)
 
 - **Dự án:** CO5135 Big Data — Short-Term Traffic Congestion Estimation and Forecasting in HCMC Using Bus GPS Trajectories
 - **Repo:** `hcmc-traffic-platform` (nhánh `main`)
-- **Trạng thái:** S1.0 ĐẠT (đã chạy lại resume trên tree sạch để lấy `git_sha` sạch); S1.1 đã sửa đủ 11/11 mục từ REVIEW #2 và chạy lại toàn bộ trên 103,022,631 bản ghi. Dừng tại **🔍 REVIEW #2b** (chưa sửa `pipelines/common/cleaning.py`, chưa làm S2.1).
+- **Trạng thái:** S1.0 ĐẠT; S1.1b đã chuyển phát hiện outage & mask parade sang mức **slot 15 phút** (`results/01_outage_slots.csv`), xóa `01_outage_hours.csv` & `parade_apr30_clean_window_ict`, chạy lại trên tree sạch (`git_sha = e4b8420`). Dừng chờ xác nhận trước khi sang **S1.2** và **S2.1**.
 
 ---
 
@@ -31,16 +31,16 @@ $ JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
 
 ---
 
-## STEP REPORT — S1.1 (Bản sửa theo REVIEW #2)
+## STEP REPORT — S1.1b (Bản vá mức slot 15 phút theo REVIEW #2b)
 
-- **STATUS:** PASS (chờ REVIEW #2b xác nhận)
+- **STATUS:** PASS (chờ xác nhận S1.1b)
 - **COMMITS:**
-  - `12fbf71` — cập nhật `PLAN.md`, thêm khối `profiling:` vào `config/project.yaml`, sửa URL bài viết cấm đường ngày `22/04` (`muctim.tuoitre.vn`), chuyển `Phase*-Report.md` vào `docs/reports/`
-  - `2f8645b`, `6469837`, `8078909` — cập nhật `pipelines/batch/01_profile_raw.py` (đủ 8/8 mục code REVIEW #2, không hardcode, sửa cột `route_no`, ghi JSON trước CSV để `git_sha` sạch)
-  - `2846986` — cập nhật `results/01_data_profile.json`, `results/01_outage_hours.csv`, `results/01_shard_time_ranges.csv`
+  - `12fbf71`, `2f8645b`, `6469837`, `8078909`, `2846986` — bản sửa S1.1 theo REVIEW #2
+  - `e4b8420` — `S1.1b: switch outage detection & parade mask to 15-min slots (pings & active_vehicles), remove 01_outage_hours.csv & apr30 clean window`
+  - `e2e9eaa` — `S1.1b: update 01_data_profile.json and add 01_outage_slots.csv (214 outage slots, 9 episodes)`
 - **FILE KẾT QUẢ:**
-  - `results/01_data_profile.json` (`_meta.git_sha = 8078909`, `_meta.config_hash = ddca2f8491ef`, `_meta.runtime_s = 1200.95`)
-  - `results/01_outage_hours.csv` (`49` giờ outage)
+  - `results/01_data_profile.json` (`_meta.git_sha = e4b8420`, `_meta.config_hash = 1f0d5debf015`, `_meta.runtime_s = 1195.51`)
+  - `results/01_outage_slots.csv` (`214` slot outage, `9` episode; đã xóa `results/01_outage_hours.csv`)
   - `results/01_shard_time_ranges.csv` (`517` shard)
 
 ### Lệnh đã chạy & Output thật
@@ -58,8 +58,8 @@ $ JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
 [S1.1] Pass 4: Vehicle mapping cross-check...
 [S1.1] Materializing deterministic global exact-deduped staging to temp Parquet...
 [S1.1] Pass 5: dt, speed-missing movement (5 & 10 km/h / 30m), and near-duplicate measurement...
-[S1.1] Pass 6: Deduped minute-level citywide & polygon counts (outage + parade verification)...
-[S1.1] Done in 1200.95s -> /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/results/01_data_profile.json, /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/results/01_outage_hours.csv, /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/results/01_shard_time_ranges.csv
+[S1.1] Pass 6: Deduped 15-min slot outage detection & minute-level parade verification...
+[S1.1] Done in 1195.51s -> /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/results/01_data_profile.json, /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/results/01_outage_slots.csv, /Users/huynhxuanquocviet/Documents/Assigment/BigData/hcmc-traffic-platform/results/01_shard_time_ranges.csv
 ```
 
 ---
@@ -106,16 +106,12 @@ $ JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
 ### 4. Đo lường Near-duplicate (CHỈ ĐO, chưa lọc)
 
 - Định nghĩa (từ `config/project.yaml`): sau dedup exact toàn cục, cùng `vehicle`, `0 < dt <= 9s`, và (`round(x,5), round(y,5)` trùng nhau HOẶC khoảng cách `< 5.0 m`).
-- Tổng số ping near-duplicate: `3,056,363` (`3.108%` trên `98,339,279` dòng dedup), gồm `2,865,721` trong cùng shard và `190,642` xuyên shard.
-- Biến động mạnh theo ngày (`near_duplicates_measurement_only.by_date_vn`):
+- Tổng số ping near-duplicate: `3,056,363` (`3.108%` trên `98,339,279` dòng dedup), trong đó **`93.76%` (~94%) nằm trong cùng shard** (`2,865,721 / 3,056,363`), chỉ `190,642` (`6.24%`) là xuyên shard.
+- **Nguyên nhân (theo `PLAN.md` facts REVIEW #2b):** Không phải do shard chồng thời gian, mà do một **luồng ping phụ báo lại vị trí cũ với timestamp mới** (xe đỗ ping đều 20s nhưng xen thêm các ping ở `:29` và `:59` cùng vị trí).
+- Biến động theo ngày (`near_duplicates_measurement_only.by_date_vn`):
   - Ngày bình thường: khoảng `1.00%`–`1.67%` (vd. `2025-04-01`: `1.4249%`, `2025-04-15`: `1.3272%`).
-  - Các ngày có shard chồng thời gian lớn tăng vọt: `2025-03-25` (`10.5155%`), `2025-03-26` (`11.0692%`), `2025-03-27` (`10.7371%`), `2025-03-28` (`10.8488%`), `2025-03-29` (`10.7389%`), `2025-03-30` (`10.7741%`), `2025-04-14` (`6.5732%`), `2025-04-18` (`7.0058%`), `2025-04-25` (`5.854%`), `2025-04-21` (`5.3903%`).
-- Top 5 cặp shard chồng thời gian có nhiều near-duplicate xuyên shard nhất (`top_20_cross_shard_pairs`):
-  - `sub_raw_384`–`sub_raw_413`: `8,391`
-  - `sub_raw_411`–`sub_raw_414`: `7,717`
-  - `sub_raw_436`–`sub_raw_454`: `5,461`
-  - `sub_raw_438`–`sub_raw_454`: `5,453`
-  - `sub_raw_339`–`sub_raw_344`: `5,400`
+  - Các ngày xuất hiện luồng ping phụ ở mức cao: `2025-03-25` (`10.5155%`), `2025-03-26` (`11.0692%`), `2025-03-27` (`10.7371%`), `2025-03-28` (`10.8488%`), `2025-03-29` (`10.7389%`), `2025-03-30` (`10.7741%`), `2025-04-14` (`6.5732%`), `2025-04-18` (`7.0058%`), `2025-04-21` (`5.3903%`), `2025-04-25` (`5.854%`).
+- **Quy tắc xử lý:** Gộp (drop) các ping near-duplicate ở **S2.1** theo `PLAN.md` (bỏ ping `i` nếu `0 < dt <= near_dup_max_dt_sec` và vị trí trùng làm tròn 5 chữ số hoặc cách `< near_dup_max_dist_m`).
 
 ### 5. Ngữ nghĩa trường Protobuf & Kiểm tra chuyển động khi thiếu `speed`
 
@@ -149,36 +145,48 @@ $ JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
 - `vehicle_route_mapping_audit`: `csv_rows = 1547`, `distinct_vehicles_in_csv = 967`, `vehicles_with_multiple_routes_raw = 264`, `vehicles_with_multiple_routes_normalized = 258`, `distinct_route_codes_raw = 33`, `distinct_route_codes_normalized = 31`, `leading_zero_route_variants = ["01", "03"]`, `pings_with_vehicle_in_mapping_pct = 100.0%`.
 - `shard_time_summary` (`results/01_shard_time_ranges.csv`): `517` shard, `51` shard kéo dài `> 24h` (dài nhất `sub_raw_764`: `547.05` giờ).
 
-### 8. Phát hiện Outage tương đối (`results/01_outage_hours.csv` — `49` giờ outage)
+### 8. Phát hiện Outage mức slot 15 phút (`results/01_outage_slots.csv` — `214` slot, `9` episode)
 
-Quy tắc từ `config/project.yaml`: `pings_dedup(date_vn, hour_vn) < 0.50 * median(cùng hour_vn & day_type trên các ngày sạch train/val)`. Đã bắt đầy đủ các đợt gián đoạn:
-- **`2025-04-21` từ 11h đến 23h** (13 giờ: `ratio_to_median` từ `0.359` lúc 11h giảm xuống `0.2221`–`0.234` trong khung 12h–20h) và kéo sang **`2025-04-22` 00h–01h, 04h–07h** (6 giờ: `0.2349`–`0.4737`).
-- **`2025-04-22` 17h–23h** (7 giờ: `0.0012`–`0.0085`) và **`2025-04-23` 00h–01h** (2 giờ: `0.0076`, `0.3091`).
-- **`2025-04-24` 12h–22h** (11 giờ: `0.2108` lúc 12h, `0.0012`–`0.0056` lúc 13h–21h, `0.4926` lúc 22h).
-- **`2025-04-30` 08h–16h** (9 giờ: `0.1351` lúc 08h, `0.0018`–`0.0021` lúc 09h–16h).
-- **`2025-05-05` 11h** (1 giờ: `500` vs `104,612.0`, `ratio = 0.0048`).
+Quy tắc từ `config/project.yaml` (`temporal.window_minutes = 15`, `profiling.outage_relative_ratio = 0.50`): đánh dấu slot `(date_vn, slot_start)` nếu `pings_dedup < 0.50 * med_pings` **HOẶC** `active_vehicles < 0.50 * med_veh` (median cùng slot-of-day & `day_type` trên các ngày sạch `train/val`).
 
-### 9. Kiểm chứng ngày cấm đường diễu binh (chỉ số tỷ trọng trên dữ liệu dedup, lọc theo phút, loại giờ outage)
+**Bảng `outage_episodes` (copy nguyên văn từ `results/01_data_profile.json`):**
 
-Công thức: `share_ratio_drop_pct = 100 * (1 - (poly_ev / city_ev) / (poly_ctrl / city_ctrl))` sau khi loại các giờ outage khỏi cả event và control (đối chứng: cùng thứ trong tuần trên tập `train+val` sạch từ `config/project.yaml`).
+| # | `start` | `last_slot_start` | `end` | `slot_count` | `min_ratio_pings` | `min_ratio_veh` |
+|---|---|---|---|---|---|---|
+| 1 | `2025-03-20 12:15` | `2025-03-20 12:15` | `2025-03-20 12:30` | `1` | `0.4` | `0.9885` |
+| 2 | `2025-03-26 18:30` | `2025-03-26 19:15` | `2025-03-26 19:30` | `4` | `0.5516` | `0.4434` |
+| 3 | `2025-03-26 20:30` | `2025-03-26 20:30` | `2025-03-26 20:45` | `1` | `0.5512` | `0.4444` |
+| 4 | `2025-04-13 14:00` | `2025-04-13 14:15` | `2025-04-13 14:30` | `2` | `0.0102` | `0.287` |
+| 5 | `2025-04-21 11:00` | `2025-04-22 08:00` | `2025-04-22 08:15` | `85` | `0.2183` | `0.2795` |
+| 6 | `2025-04-22 16:30` | `2025-04-23 01:30` | `2025-04-23 01:45` | `37` | `0.0012` | `0.0023` |
+| 7 | `2025-04-24 12:15` | `2025-04-24 22:15` | `2025-04-24 22:30` | `41` | `0.0012` | `0.0023` |
+| 8 | `2025-04-30 08:00` | `2025-04-30 17:00` | `2025-04-30 17:15` | `37` | `0.0012` | `0.0023` |
+| 9 | `2025-05-05 10:45` | `2025-05-05 12:00` | `2025-05-05 12:15` | `6` | `0.0033` | `0.0069` |
 
-| Ngày | Giai đoạn | Khung ICT | Giờ outage đã loại | Độ phủ toàn TP (`citywide_completeness_ratio`) | Tỷ trọng polygon (Sự kiện vs Đối chứng) | `share_ratio_drop_pct` | `status` |
-|---|---|---|---|---|---|---|---|
-| `2025-04-18` | Hợp luyện lần 1 | `18:00`–`23:59` | `[]` | `0.999` | `0.842%` vs `3.1427%` | `73.21%` | `verified_by_data` |
-| `2025-04-22` | Hợp luyện lần 2 | `17:30`–`23:59` | `[17, 18, 19, 20, 21, 22, 23]` | `0.0024` | `null` vs `null` | `null` | `unverifiable_data_outage` |
-| `2025-04-25` | Sơ duyệt cấp Nhà nước | `15:30`–`23:59` | `[]` | `1.0039` | `0.7067%` vs `3.9182%` | `81.96%` | `verified_by_data` |
-| `2025-04-27` | Tổng duyệt cấp Nhà nước | `03:00`–`13:00` | `[]` | `0.9819` | `0.5202%` vs `3.5563%` | `85.37%` | `verified_by_data` |
-| `2025-04-30` | Lễ kỷ niệm & Diễu binh chính thức | `03:00`–`12:00` | `[8, 9, 10, 11, 12]` | `0.4532` | `0.0379%` vs `2.629%` | `98.56%` | `verified_by_data` |
-| `2025-04-30` | Lễ kỷ niệm & Diễu binh chính thức (khung sạch trước outage) | `03:00`–`09:00` | `[8, 9]` | `0.7333` | `0.0379%` vs `2.629%` | `98.56%` | `verified_by_data` |
+**Tự kiểm với kỳ vọng tối thiểu của REVIEW #2b:**
+- **`21/04 10:45 → 22/04 08:00` liền mạch (kể cả `02–03h`):** Bắt liền mạch `85` slot từ **`2025-04-21 11:00` → `2025-04-22 08:00`** (`end: 08:15`), trong đó các slot `02:00`–`03:30` được bắt nhờ điều kiện `ratio_veh = 0.3979..0.4029 < 0.50` (dù `ratio_pings = 0.5007..0.5216`). Riêng slot biên `2025-04-21 10:45` không bị gắn cờ vì sự cố bắt đầu giữa slot nên cả `ratio_pings` lẫn `ratio_veh` vẫn `>= 0.50`.
+- **`22/04` từ `16:30`:** Khớp chính xác — bắt từ **`2025-04-22 16:30`** (`ratio_pings = 0.2988`) đến hết slot `2025-04-23 01:30` (`37` slot).
+- **`30/04` từ `07:45` đến hết slot `17:00`:** Bắt liền mạch `37` slot từ **`2025-04-30 08:00`** (`ratio_pings = 0.4563`) đến hết slot **`2025-04-30 17:00`** (`ratio_pings = 0.2307`, `end: 17:15`). Riêng slot biên `2025-04-30 07:45` không bị gắn cờ với ngưỡng `0.50` vì sự cố xảy ra lúc `07:49` nên nửa đầu slot vẫn có đủ xe và ping `>= 50%` median.
+
+### 9. Kiểm chứng ngày cấm đường diễu binh (tỷ trọng trên dedup, lọc theo phút, mask mức slot 15 phút)
+
+Công thức: `share_ratio_drop_pct = 100 * (1 - (poly_ev / city_ev) / (poly_ctrl / city_ctrl))` sau khi loại các slot outage khỏi cả event và control (đối chứng: cùng thứ trong tuần trên tập `train+val` sạch từ `config/project.yaml`). Đã xóa `parade_apr30_clean_window_ict` và dòng 30/04 thứ hai; ngày `2025-04-30` đánh giá trên khung chính thức `03:00–12:00` để mask slot tự cắt.
+
+| Ngày | Giai đoạn | Khung ICT chính thức | Khung thực tế sau mask (`effective_window_after_slot_mask_ict`) | Số slot outage loại | `citywide_completeness_ratio` | Tỷ trọng polygon (Sự kiện vs Đối chứng) | `share_ratio_drop_pct` | `status` |
+|---|---|---|---|---|---|---|---|---|
+| `2025-04-18` | Hợp luyện lần 1 | `18:00`–`23:59` | `18:00`–`23:59` | `0` | `0.999` | `0.842%` vs `3.1427%` | `73.21%` | `verified_by_data` |
+| `2025-04-22` | Hợp luyện lần 2 | `17:30`–`23:59` | `null` | `26` | `0.0024` | `null` vs `null` | `null` | `unverifiable_data_outage` |
+| `2025-04-25` | Sơ duyệt cấp Nhà nước | `15:30`–`23:59` | `15:30`–`23:59` | `0` | `1.0039` | `0.7067%` vs `3.9182%` | `81.96%` | `verified_by_data` |
+| `2025-04-27` | Tổng duyệt cấp Nhà nước | `03:00`–`13:00` | `03:00`–`13:00` | `0` | `0.9819` | `0.5202%` vs `3.5563%` | `85.37%` | `verified_by_data` |
+| `2025-04-30` | Lễ kỷ niệm & Diễu binh chính thức | `03:00`–`12:00` | `03:00`–`07:59` | `17` | `0.4532` | `0.0379%` vs `2.629%` | `98.56%` | `verified_by_data` |
 
 ---
 
-### Gate S1.1
-- [x] Khớp Milestone 1 (`103,022,631` vs `103M`, `528` vs `528`, `31` tuyến chuẩn hóa vs `31`, giải thích `53` ngày VN / `52` ngày UTC vs `50 days`).
+### Gate S1.1b
+- [x] `103,022,631` bản ghi (Milestone: `103M`), `528` xe (Milestone: `528`), `31` tuyến chuẩn hóa (Milestone: `31`). **Milestone ghi 50 ngày; dữ liệu có 52 ngày UTC (lệch 4%, trong ±5%); report dùng 52.**
 - [x] `hour_histogram_vn` phù hợp khung giờ hoạt động xe buýt TP.HCM (~04:30–05:30 bắt đầu, thưa ban đêm).
-- [x] Đủ 8/8 chỉnh sửa code + 3/3 chỉnh sửa báo cáo/provenance của REVIEW #2 (`git_sha` sạch cho cả S1.0 `12fbf71` và S1.1 `8078909`).
-- [x] Chưa sửa `pipelines/common/cleaning.py`, chưa làm S2.1.
+- [x] Chuyển outage & parade mask sang mức slot 15 phút (`results/01_outage_slots.csv`), xóa `01_outage_hours.csv` và `parade_apr30_clean_window_ict`, `_meta.git_sha` sạch (`e4b8420`).
+- [x] Chưa làm **S1.2** / **S2.1**, chưa sửa `pipelines/common/cleaning.py`.
 
-### Vấn đề / Đề xuất mở cho REVIEW #2b
-1. **Quy tắc xử lý near-duplicate ở S2.1:** Kết quả đo cho thấy `3,056,363` ping (`3.108%`) có `0 < dt <= 9s` và trùng/cách `< 5m`, tập trung cao ở giai đoạn `25–30/03` (`10.5%–11.1%`) và các ngày `14/04`, `18/04`, `25/04` (`5.9%–7.0%`). Chờ reviewer chốt quy tắc lọc (hoặc giữ nguyên và xử lý ở tầng segment S2.2) trước khi viết S2.1.
-2. Sau khi được duyệt **REVIEW #2b**, bước tiếp theo là **S1.2** (`notebooks/01_data_profile.ipynb` vẽ hình từ `01_data_profile.json` vào `results/figures/`) rồi sang **S2.1** (`cleaning.py` + `02_etl.py`).
+### Ghi chú / Câu hỏi mở cho REVIEW #2b
+1. Hai slot chuyển tiếp `2025-04-21 10:45` và `2025-04-30 07:45` có sự cố xảy ra giữa slot (`30/04` lúc `07:49`) nên `ratio_pings` và `ratio_veh` vẫn `>= 0.50` theo đúng quy tắc `< 0.50`. Nếu cần loại cả 2 slot chuyển tiếp này ở S2.1, có thể đệm ±1 slot biên hoặc giữ nguyên quy tắc `< 0.50` hiện tại — chờ reviewer chốt trước khi sang **S1.2** và **S2.1**.
