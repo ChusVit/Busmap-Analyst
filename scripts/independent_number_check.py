@@ -110,6 +110,8 @@ def check_file(path: Path, pool: Set[float]) -> List[str]:
 def main() -> None:
     pool = build_ground_truth_pool()
     targets = [
+        REPO_ROOT / "README.md",
+        *sorted((REPO_ROOT / "docs").glob("*.md")),
         REPO_ROOT / "docs" / "reports" / "Phase7-Report.md",
         REPO_ROOT / "docs" / "reports" / "Phase8-Report.md",
         REPO_ROOT / "report" / "final_report.md",

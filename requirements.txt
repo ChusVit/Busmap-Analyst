@@ -1,0 +1,19 @@
+# Core Python dependencies for CO5135 HCMC Traffic Platform
+# (Batch PySpark + Streaming Kafka + FastAPI Serving + Tests + Report Generation)
+pyspark==3.5.3
+pyarrow==18.1.0
+pandas==2.2.3
+numpy>=1.26,<3
+PyYAML>=6.0
+kafka-python-ng==2.2.3
+psycopg2-binary>=2.9.9
+SQLAlchemy>=2.0
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.10
+pydantic-settings>=2.7
+httpx>=0.28
+pytest>=8.3
+matplotlib>=3.9
+markdown>=3.6
+requests>=2.32

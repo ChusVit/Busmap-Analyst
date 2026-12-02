@@ -24,16 +24,16 @@ REQUIRED_META_KEYS = ("script", "git_sha", "generated_at", "config_hash")
 # Heavy upstream ETL / profiling / staging / intermediate artifacts whose inputs and
 # config parameters were NOT affected by later downstream config additions
 # (e.g., Phase 4-6 analytical thresholds or Phase 8 serving.live_staleness_minutes).
-# Per project rules, _meta is NEVER hand-edited; these remain at their genuine run hash.
-UPSTREAM_CONFIG_NOTES: Dict[str, str] = {
-    "01_data_profile.json": "Raw profiling (1,947s on 32.5 GB JSON); unaffected by downstream Phase 2-8 config keys.",
-    "01_staging_counts.json": "Raw staging counts (Phase 1); unaffected by downstream Phase 2-8 config keys.",
-    "02_etl_funnel.json": "Full ETL R1-R5 (610s on 129.8M pings); unaffected by Phase 3-8 config keys.",
-    "02_speed_validation.json": "S2.2 speed audit (191s); unaffected by Phase 3-8 config keys.",
-    "03_cell_slot_summary.json": "S3.1 cell-slot aggregation; unaffected by Phase 4-8 config keys.",
-    "03_coverage.json": "S3.3 spatial/temporal coverage; unaffected by Phase 4-8 config keys.",
-    "04_baselines_summary.json": "S3.2 free-flow & historical baselines; unaffected by Phase 4-8 config keys.",
-    "rq2/features_summary.json": "S6.1b LODO feature table; only serving.live_staleness_minutes added afterwards.",
+# Per project rules, _meta is NEVER hand-edited; runtime_s and rows_in are read from _meta.
+UPSTREAM_CONFIG_REASONS: Dict[str, str] = {
+    "01_data_profile.json": "Raw profiling; unaffected by downstream Phase 2-8 config keys",
+    "01_staging_counts.json": "Raw staging counts (Phase 1); unaffected by downstream Phase 2-8 config keys",
+    "02_etl_funnel.json": "Full ETL R1-R5; unaffected by downstream Phase 3-8 config keys",
+    "02_speed_validation.json": "S2.2 speed audit; unaffected by downstream Phase 3-8 config keys",
+    "03_cell_slot_summary.json": "S3.1 cell-slot aggregation; unaffected by downstream Phase 4-8 config keys",
+    "03_coverage.json": "S3.3 spatial/temporal coverage; unaffected by downstream Phase 4-8 config keys",
+    "04_baselines_summary.json": "S3.2 free-flow & historical baselines; unaffected by downstream Phase 4-8 config keys",
+    "rq2/features_summary.json": "S6.1b LODO feature table; only serving.live_staleness_minutes added afterwards",
 }
 
 
@@ -95,8 +95,10 @@ def main() -> None:
         in_dash = "YES" if rel in dashboard_used else "no"
         flag = "" if ch == cfg_hash else " *"
         if ch != cfg_hash:
-            note = UPSTREAM_CONFIG_NOTES.get(rel, "UNEXPLAINED config_hash mismatch")
-            hash_mismatches.append(f"{rel} ({ch} != {cfg_hash}) — {note}")
+            reason = UPSTREAM_CONFIG_REASONS.get(rel, "UNEXPLAINED config_hash mismatch")
+            rows_in = (meta or {}).get("rows_in")
+            rows_str = f", rows_in={rows_in:,}" if isinstance(rows_in, int) else ""
+            hash_mismatches.append(f"{rel} ({ch} != {cfg_hash}) — {reason} (runtime={rt_str}s{rows_str})")
 
         print(f"{rel:<42} | {'OK' if ok else 'FAIL':<6} | {sha:<14} | {ch + flag:<12} | {rt_str:<9} | {in_dash}")
 

@@ -566,6 +566,8 @@ Yêu cầu: chủ đề **khác 10 bài giảng**, được phép lấy từ min
 **S10.1 Repo sạch**: README viết lại (goal, RQ, cách chạy từng phase, cấu trúc, cách lấy dataset); không có `.env`/secret; không có raw data; tag `v1.0-final`.
 - **Kiểm provenance:** mọi `results/*.json` phải có `_meta.config_hash` bằng hash của config hiện tại, và script không đổi kể từ `_meta.git_sha`. File nào lệch thì chạy lại. Đã biết: `01_data_profile.json` lệch hash từ S2.1b, vì khóa `near_dup_*` được chuyển sang khối `cleaning`.
 - Mọi số runtime đưa vào report phải lấy từ một lần chạy **không bị ngắt** (chạy với `caffeinate -i`).
+**(REVIEW #9a) README:** mọi số phải sinh từ JSON/config; có test tự động kiểm mọi đường dẫn và mọi `make <target>` mà README nhắc tới; README và `docs/` cũng phải qua bộ kiểm số.
+
 **S10.2 Kiểm tra trên máy sạch**: clone mới → làm theo README → `make test` + `make up` chạy được (batch có thể chạy trên sample để kiểm tra luồng).
 **S10.3 Checklist nộp:**
 - [ ] D1 `CO5135_MiniProject_Final_<Nhom>.pdf`
@@ -674,3 +676,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S9 | Thêm rủi ro riêng của Phase 9: trích dẫn phải kiểm được, số mô tả dữ liệu lấy từ JSON, placeholder cho nội dung nhóm cung cấp, danh sách Limitations tổng hợp từ các review | REVIEW #7b: Phase 8 đóng (live lọc độ mới; PG khớp tuyệt đối 1,413 / 19.56 / 315); không có tài liệu Milestone 1 trong repo |
 | 02/12/2026 | S9.2, S9.3 | Report bản nháp: sửa câu chữ sai sự thật (shard, hoán đổi tọa độ, "vị trí cũ", watermark), dùng lại kết luận đã chốt (Spearman delay/lượt; số lượt vành đai đổi dấu), bổ sung nội dung bắt buộc (độ nhạy RQ3 theo chế độ, lưu ý ô fallback, bản đồ RQ1), nâng lên ≥ 15 trang bằng nội dung có sẵn trong results | REVIEW #8: số liệu 100% truy được nguồn và trích dẫn thật; lỗi nằm ở câu chữ gõ tay và cách diễn giải |
 | 02/12/2026 | S9.2, S10.1 | Lưu ảnh chụp live (số ô mới/cũ, tốc độ) vào `results/08_live_snapshot.json`; khoảng giá trị trong câu chữ phải do script tính; S10.1 chạy lại provenance (git_sha `-dirty`, config_hash cũ) | REVIEW #8b: Phase 9 bản nháp đạt (17 trang, 0 cụm từ cấm, số truy được nguồn); còn khoảng DiD ghép sai và 2 câu nêu nguyên nhân chưa kiểm; reviewer đính chính nhầm lẫn "94% cùng shard" |
+| 03/12/2026 | S10.1 | README: số sinh từ JSON/config, test kiểm đường dẫn và lệnh make, README nằm trong phạm vi bộ kiểm số | REVIEW #9a: README ghi 129,828,539 pings / 55 ngày / lưới 500 m và gọi 4 script không tồn tại; provenance đã đồng bộ sạch (data không đổi) |
