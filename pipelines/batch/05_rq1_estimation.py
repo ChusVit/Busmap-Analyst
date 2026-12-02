@@ -150,6 +150,15 @@ def main() -> None:
     ]
     s22_data = json.loads(s22_json.read_text(encoding="utf-8"))["data"]
 
+    # Load outage slots per date so S4.2(c) excludes outage slots from BOTH event and control consistently
+    outage_csv = REPO_ROOT / cfg["paths"]["results_dir"] / "01_outage_slots.csv"
+    outage_slots_by_date: Dict[str, Set[int]] = {}
+    with outage_csv.open("r", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            d = row["date_vn"].strip()
+            s_idx = _hhmm_to_min(row["slot_start"].strip()) // slot_min
+            outage_slots_by_date.setdefault(d, set()).add(s_idx)
+
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
@@ -425,13 +434,16 @@ def main() -> None:
 
     for d_ev in verified_parade_dates:
         ev_dow = datetime.strptime(d_ev, "%Y-%m-%d").weekday()
-        ev_slots = sorted(parade_event_slots_map[d_ev])
+        # Exclude event-day outage slots from BOTH event and control for consistent comparison
+        ev_outage_slots = outage_slots_by_date.get(d_ev, set())
+        ev_slots = sorted(parade_event_slots_map[d_ev] - ev_outage_slots)
         ctrl_dates = [
             d for d in all_dates_in_cs
             if datetime.strptime(d, "%Y-%m-%d").weekday() == ev_dow
             and d not in parade_date_set
             and d not in holidays
             and d != d_ev
+            and len(outage_slots_by_date.get(d, set()) & set(ev_slots)) == 0
         ]
         ev_row = (
             cs_poly.filter((F.col("date_vn") == F.lit(d_ev)) & F.col("slot_15m").isin(ev_slots))
