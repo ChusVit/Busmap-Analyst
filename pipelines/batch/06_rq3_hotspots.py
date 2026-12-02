@@ -80,14 +80,14 @@ def _jaccard(a: Set[str], b: Set[str]) -> float:
 
 def _build_passes(seg_df, parade_date_slots: List[str], holidays: Set[str]):
     """Groups consecutive segments of the same vehicle in the same cell into passes."""
-    w = Window.partitionBy("vehicle", "date_vn").orderBy("datetime")
+    w = Window.partitionBy("vehicle", "date_vn").orderBy("start_ts", "end_ts")
     prev_cell = F.lag("cell_id").over(w)
-    prev_end_dt = F.lag("datetime").over(w)
-    # Consecutive segments in the same cell have prev_datetime == lag(datetime) and same cell_id
+    prev_end_ts = F.lag("end_ts").over(w)
+    # Consecutive segments in the same cell have start_ts == lag(end_ts) and same cell_id
     is_new_pass = F.when(
         prev_cell.isNull()
         | (F.col("cell_id") != prev_cell)
-        | (F.col("prev_datetime") != prev_end_dt),
+        | (F.col("start_ts") != prev_end_ts),
         F.lit(1),
     ).otherwise(F.lit(0))
 
