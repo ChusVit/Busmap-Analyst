@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/06_rq3_hotspots.py",
-    "git_sha": "8bf22c3",
-    "generated_at": "2026-12-02T14:50:12+07:00",
+    "git_sha": "6fcc6ec",
+    "generated_at": "2026-12-03T00:22:28+07:00",
     "input": "data/lake/segments + data/lake/baselines/free_flow + data/lake/cell_slot",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "moving segments, NOT outage, NOT terminal, min_rank_passes=200",
     "rows_in": 51101244,
-    "runtime_s": 97.44,
-    "config_hash": "3782a7955732"
+    "runtime_s": 107.53,
+    "config_hash": "62a0aebfbde6"
   },
   "data": {
     "scope": "moving segments (NOT is_dwell_seg, NOT is_layover), NOT is_outage_slot, non-terminal cells with v_ff, typical excludes parade_closure_events; ranking requires n_passes >= 200",
@@ -347,6 +347,6 @@
       "eligible_peak_p90_p50_speed_upper_tail_min": 1.0,
       "eligible_peak_p90_p50_speed_upper_tail_max": 2.778
     },
-    "total_runtime_s": 97.44
+    "total_runtime_s": 107.53
   }
 }
