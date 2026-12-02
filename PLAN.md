@@ -152,10 +152,16 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 >   - Outage thường bắt đầu hoặc kết thúc giữa slot (vd 21/04 10:45, 30/04 07:45), nên slot biên bị suy giảm một phần mà vẫn trên ngưỡng 0.5. → Đệm **±`outage_guard_slots` (= 1) slot** quanh mỗi episode.
 > - **Near-duplicate (REVIEW #2b xác định nguyên nhân):**
 >   - Không phải do shard chồng thời gian: 94% nằm **cùng shard**.
->   - Đây là một **luồng ping phụ báo lại vị trí cũ với timestamp mới**: xe đỗ ping đều 20 s, nhưng xen thêm các ping ở :29 và :59 với vị trí y hệt.
+>   - Đây là một **luồng ping phụ chứa bản sao của các fix GPS, mang timestamp lệch**: xe đỗ ping đều 20 s, nhưng xen thêm các ping ở :29 và :59 với vị trí y hệt.
 >   - Xuất hiện ở 24–31/03 (~10–11% ping/ngày), 14/04, 18/04, 21/04, 25/04 (5–7%).
->   - Hệ quả: trên ngày 26/03, 14.8% đoạn có dt 1–9 s vượt 85 km/h, vì đoạn ngay sau ping cũ bị nén thời gian. Tổng quãng đường / tổng thời gian không đổi, nhưng tốc độ từng đoạn và mọi chỉ số đếm ping bị méo.
->   - → **S2.1 gộp (drop) các ping này.**
+>   - Hệ quả: trên ngày 26/03, 14.8% đoạn có dt 1–9 s vượt 85 km/h, vì thời gian của đoạn bị nén. Tổng quãng đường / tổng thời gian không đổi, nhưng tốc độ từng đoạn và mọi chỉ số đếm ping bị méo.
+> - **Bổ sung REVIEW #2-P2a** (S2.1 chạy lần 1, đã kiểm độc lập trên staging):
+>   - Bản sao lệch **cả về trước lẫn về sau**, tối đa khoảng 20–30 s. Trong các cặp quyết định được, bản sớm hơn đúng 69%, bản muộn hơn đúng 31%; **26% không phân định được**. Không có field nào phân biệt hai luồng (tỷ lệ có driver/ignition/heading như nhau).
+>     → Không có quy tắc "giữ bản sớm" hay "giữ bản muộn" nào đúng.
+>   - Bản sao của fix khi xe đang chạy (cùng vị trí làm tròn 5 chữ số + cùng speed > 0, cách ≤ 30 s) có cả ở ngày thường (~11–13k cặp/ngày), tăng lên 122k ngày 26/03 và 85k ngày 18/04. Ngày 18/04 có 80% cặp là **xuyên shard**, tức là một cơ chế khác.
+>   - Quy tắc chốt cho S2.1: **bỏ cả hai bản sao**, vì timestamp nào cũng không tin được.
+>     - Mô phỏng: tỷ lệ đoạn > 85 km/h ngày 26/03 giảm từ 0.785% xuống 0.122%; ngày thường giảm từ 0.075% xuống 0.03%. Đánh đổi: dt > 60 s ở ngày 26/03 tăng từ 3.3% lên 4.0%.
+>     - Phần còn dư (~0.09% đoạn, gồm các bản sao lệch không trùng đúng fix nào) do bộ lọc `v_seg ≤ 85` ở S2.2 xử lý.
 > - Ngoài bbox: 236,474 ping của 8 xe. 3 xe nằm ngoài vùng 100% thời gian; 10 ping có tọa độ rác (~1e14). → Loại theo bbox, và loại cả **xe-ngày** có > 50% ping nằm ngoài vùng.
 > - Ngày cấm đường **xác minh được bằng dữ liệu**. Chỉ số theo tỷ trọng (ping trong polygon / ping toàn TP, so với đối chứng cùng thứ), tính trên dữ liệu dedup chính xác:
 >   - 18/04 tối: −73.2%;
@@ -197,12 +203,17 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - Loại **xe-ngày** có > `cleaning.vehicle_day_max_outside_bbox_pct` (= 50) % ping nằm ngoài bbox, tính trên toàn bộ ping của xe-ngày **trước** khi lọc bbox. Ghi danh sách xe-ngày bị loại vào funnel.
 - Làm sạch: hướng tọa độ chuẩn x=lng/y=lat (chỉ đảo khi phát hiện ngược thật), lọc bbox, coalesce theo ngữ nghĩa protobuf (thiếu `ignition` → **False**), timezone (theo kết luận S1.1), **dedup toàn cục** `(vehicle, datetime)`, lọc speed ngoài [0, 85].
 - Tie-break khi trùng khóa (phải xác định, chạy lại cho cùng kết quả): làm tròn x/y đến 6 chữ số → ưu tiên bản ghi có **nhiều field không-null nhất** → nếu vẫn hòa thì lấy `shard_id` nhỏ nhất. Không dùng tiêu chí "shard mới nhất" vì số thứ tự shard không theo thời gian.
-- **Gộp near-duplicate** (sau dedup chính xác, sắp theo `vehicle, datetime`). Bỏ ping i nếu thỏa cả hai điều kiện:
-  - `0 < dt ≤ near_dup_max_dt_sec`;
-  - vị trí trùng ping trước (làm tròn 5 chữ số) hoặc cách < `near_dup_max_dist_m`.
-
-  Segment ở S2.2 dựng lại từ các ping còn lại, nên tổng quãng đường và tổng thời gian được bảo toàn. Ghi số ping bị gộp theo ngày vào funnel.
-  - Gate: ngày 26/03 sau khi gộp phải có tỷ lệ đoạn > 85 km/h và tỷ lệ dt 1–9 s về mức ngày thường (22/03). Số ping/ngày 25–30/03 phải về khoảng ±3% so với các ngày thường cùng loại.
+- **Xử lý bản sao fix và near-duplicate.** Thực hiện sau dedup chính xác, theo đúng thứ tự:
+  - **R1 – bản sao fix khi đang chạy:** nhóm theo `(vehicle, round(lat,5), round(lng,5), speed)` với `speed > 0`, sắp theo `datetime`. Ping nào có một ping khác trong nhóm cách ≤ `cleaning.dup_fix_window_sec` (= 30 s) → **bỏ tất cả bản sao**, không chọn bản nào.
+  - **R2 – ping lặp khi đứng yên:** áp dụng quy tắc cũ trên phần còn lại. Bỏ ping i nếu `0 < dt ≤ near_dup_max_dt_sec` và vị trí trùng ping trước (làm tròn 5 chữ số) hoặc cách < `near_dup_max_dist_m`.
+    - Quy tắc này không mất thông tin, vì segment ở S2.2 dựng lại từ các ping còn lại.
+    - **Không** nới dt của R2 lên quá 9 s: sẽ gộp mất các chuỗi đứng yên thành đoạn > 60 s, làm mất thời gian dừng.
+  - **Cờ `is_aux_stream_vd`** cho xe-ngày có > `cleaning.aux_stream_vehday_short_dt_pct` (= 20) % cặp ping liên tiếp với dt 1–9 s, đo **trước** R1/R2. Giữ cờ này trong lake để chạy kiểm tra độ nhạy ở RQ1/RQ4.
+  - Ghi số dòng bị bỏ theo từng quy tắc (R1, R2) và theo ngày vào funnel.
+  - Gate (REVIEW #2-P2a):
+    - Tỷ lệ đoạn (0 < dt ≤ 60 s) > 85 km/h ngày 26/03 sau R1+R2 phải **≤ 0.15%**, so với 0.785% trước đó. Ngày 22/03 không được tăng.
+    - Các ngày thường mất ≤ 2% ping do R1.
+    - Bỏ gate "±3% số ping/ngày": R1 bỏ cả hai bản sao nên số ping các ngày bị ảnh hưởng **sẽ thấp hơn** ngày thường, và đó là kết quả đúng.
 - Gắn cờ `is_outage_slot` ở mức **slot 15 phút**, join với `results/01_outage_slots.csv` (S1.1b). Giữ cờ này trong lake; các phase sau tự lọc theo cờ.
 - Sửa `pipelines/common/cleaning.py` và `schema.py` cho khớp. Code hiện tại coi x=lat là chuẩn và mặc định `ignition=True` khi thiếu, **cả hai đều sai** với dữ liệu thật.
 - Output: `data/lake/pings/` partition theo `date_vn`, Snappy Parquet.
@@ -507,3 +518,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S1.1b, S2.1 | Outage chuyển sang mức slot 15 phút (`01_outage_slots.csv`, kết hợp tỷ lệ ping và tỷ lệ số xe); bỏ tham số riêng `parade_apr30_clean_window_ict`; S2.1 gộp near-duplicate (luồng ping phụ báo lại vị trí cũ); sửa lại facts về xung đột tọa độ | REVIEW #2b: outage không khớp ranh giới giờ (21/04 10:45, 22/04 02–03h bị sót, 30/04 07:49); near-dup là luồng cùng shard, làm méo tốc độ từng đoạn |
 | 02/12/2026 | S1.1c | Đệm ±1 slot quanh episode outage (`outage_guard_slots`), CSV có cột `flag_reason`; ghi rõ outage trong tập train | REVIEW #2c: slot biên 21/04 10:45, 30/04 07:45, 26/03 20:15/20:45 bị suy giảm một phần nhưng không bị gắn cờ; 4 episode mới trong train đều là outage thật |
 | 02/12/2026 | S2.1 | Thêm bước loại xe-ngày > 50% ping ngoài bbox (tham số `cleaning.vehicle_day_max_outside_bbox_pct`); đổi tên điểm review Phase 2 thành REVIEW #2-P2 | REVIEW #2d: Phase 1 (S1.0–S1.2) đóng; quy tắc xe-ngày đã nằm trong facts nhưng chưa có trong S2.1 |
+| 02/12/2026 | S2.1b | Near-dup tách thành R1 (bỏ **cả hai** bản sao fix khi đang chạy, trong cửa sổ 30 s) + R2 (quy tắc cũ cho ping đứng yên); thêm cờ `is_aux_stream_vd`; thay gate ±3% số ping bằng gate tỷ lệ đoạn > 85 km/h ≤ 0.15% | REVIEW #2-P2a: bản sao lệch cả hai chiều, không field nào phân biệt hai luồng, chọn bản theo speed thì vòng vo với gate S2.2; mô phỏng 26/03 giảm từ 0.785% xuống 0.122% |

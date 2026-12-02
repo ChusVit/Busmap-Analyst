@@ -141,9 +141,9 @@ def main() -> None:
     mov_high = float(prof_cfg["moving_check_speed_kmh_high"])
     mov_dist_m = float(prof_cfg["moving_check_dist_m"])
     round_dec = int(prof_cfg["coord_round_decimals"])
-    nd_max_dt = int(prof_cfg["near_dup_max_dt_sec"])
-    nd_round_dec = int(prof_cfg["near_dup_round_decimals"])
-    nd_max_dist_m = float(prof_cfg["near_dup_max_dist_m"])
+    nd_max_dt = int(cfg["cleaning"]["near_dup_max_dt_sec"])
+    nd_round_dec = int(cfg["cleaning"]["near_dup_round_decimals"])
+    nd_max_dist_m = float(cfg["cleaning"]["near_dup_max_dist_m"])
     samples_per_veh = int(prof_cfg["out_of_bbox_samples_per_vehicle"])
 
     cal = cfg["calendar"]
