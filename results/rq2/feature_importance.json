@@ -1,159 +1,151 @@
 {
   "_meta": {
     "script": "pipelines/batch/09_rq2_forecast.py",
-    "git_sha": "84dafe7",
-    "generated_at": "2026-12-02T15:25:12+07:00",
+    "git_sha": "672441a",
+    "generated_at": "2026-12-02T15:52:48+07:00",
     "input": "data/lake/features",
     "date_range": [
       "2025-03-20",
       "2025-05-10"
     ],
-    "filters": "GBTRegressor trained on train+val",
+    "filters": "GBTRegressor trained on train+val (LODO hist on train)",
     "rows_in": 3871019,
-    "runtime_s": 162.64,
+    "runtime_s": 633.32,
     "config_hash": "0cbf5948ed8c"
   },
   "data": {
-    "feature_cols": [
-      "r_t",
-      "r_lag1",
-      "r_lag2",
-      "r_t_missing",
-      "lag1_missing",
-      "lag2_missing",
-      "n_buses_t",
-      "nbr8_mean_r_t",
-      "nbr8_missing",
-      "hist_r_t",
-      "v_ff_kmh",
-      "hour_vn",
-      "day_type_idx",
-      "is_holiday",
-      "is_event"
-    ],
+    "omitted_features_note": "is_event omitted from FEATURE_COLS because train+val (2025-03-20..2025-04-17) has 0 parade events.",
     "gbt_feature_importance": {
       "h1_15m": [
         {
+          "feature": "hist_r_h1",
+          "importance": 0.540281
+        },
+        {
           "feature": "hist_r_t",
-          "importance": 0.602746
-        },
-        {
-          "feature": "hour_vn",
-          "importance": 0.079366
-        },
-        {
-          "feature": "r_lag2",
-          "importance": 0.060549
-        },
-        {
-          "feature": "r_lag1",
-          "importance": 0.055851
+          "importance": 0.107003
         },
         {
           "feature": "r_t",
-          "importance": 0.052444
+          "importance": 0.068843
         },
         {
           "feature": "nbr8_mean_r_t",
-          "importance": 0.046202
+          "importance": 0.052971
         },
         {
-          "feature": "v_ff_kmh",
-          "importance": 0.032566
+          "feature": "r_lag1",
+          "importance": 0.047432
+        },
+        {
+          "feature": "hour_vn",
+          "importance": 0.046238
+        },
+        {
+          "feature": "r_lag2",
+          "importance": 0.039965
         },
         {
           "feature": "day_type_idx",
-          "importance": 0.027627
+          "importance": 0.028164
+        },
+        {
+          "feature": "v_ff_kmh",
+          "importance": 0.024703
         },
         {
           "feature": "n_buses_t",
-          "importance": 0.026779
+          "importance": 0.018865
         },
         {
-          "feature": "lag1_missing",
-          "importance": 0.006507
-        },
-        {
-          "feature": "lag2_missing",
-          "importance": 0.003004
-        },
-        {
-          "feature": "nbr8_missing",
-          "importance": 0.002821
+          "feature": "hist_h1_fallback",
+          "importance": 0.013363
         },
         {
           "feature": "is_holiday",
-          "importance": 0.001892
+          "importance": 0.003389
+        },
+        {
+          "feature": "lag1_missing",
+          "importance": 0.00306
         },
         {
           "feature": "r_t_missing",
-          "importance": 0.001646
+          "importance": 0.002259
         },
         {
-          "feature": "is_event",
-          "importance": 0.0
+          "feature": "lag2_missing",
+          "importance": 0.002193
+        },
+        {
+          "feature": "nbr8_missing",
+          "importance": 0.00127
         }
       ],
       "h2_30m": [
         {
+          "feature": "hist_r_h2",
+          "importance": 0.576104
+        },
+        {
           "feature": "hist_r_t",
-          "importance": 0.548221
+          "importance": 0.089808
         },
         {
           "feature": "hour_vn",
-          "importance": 0.138349
-        },
-        {
-          "feature": "r_lag2",
-          "importance": 0.059428
-        },
-        {
-          "feature": "r_lag1",
-          "importance": 0.048269
-        },
-        {
-          "feature": "nbr8_mean_r_t",
-          "importance": 0.045663
-        },
-        {
-          "feature": "day_type_idx",
-          "importance": 0.039912
+          "importance": 0.061112
         },
         {
           "feature": "r_t",
-          "importance": 0.039862
+          "importance": 0.056478
+        },
+        {
+          "feature": "nbr8_mean_r_t",
+          "importance": 0.042909
+        },
+        {
+          "feature": "r_lag1",
+          "importance": 0.041564
+        },
+        {
+          "feature": "r_lag2",
+          "importance": 0.033936
+        },
+        {
+          "feature": "day_type_idx",
+          "importance": 0.033074
         },
         {
           "feature": "v_ff_kmh",
-          "importance": 0.039277
+          "importance": 0.025879
+        },
+        {
+          "feature": "hist_h2_fallback",
+          "importance": 0.0153
         },
         {
           "feature": "n_buses_t",
-          "importance": 0.01833
+          "importance": 0.011012
         },
         {
           "feature": "lag2_missing",
-          "importance": 0.011713
-        },
-        {
-          "feature": "lag1_missing",
-          "importance": 0.005549
+          "importance": 0.003877
         },
         {
           "feature": "is_holiday",
-          "importance": 0.002175
+          "importance": 0.003578
         },
         {
-          "feature": "r_t_missing",
-          "importance": 0.001752
+          "feature": "lag1_missing",
+          "importance": 0.002767
         },
         {
           "feature": "nbr8_missing",
-          "importance": 0.001498
+          "importance": 0.001441
         },
         {
-          "feature": "is_event",
-          "importance": 0.0
+          "feature": "r_t_missing",
+          "importance": 0.001162
         }
       ]
     }
