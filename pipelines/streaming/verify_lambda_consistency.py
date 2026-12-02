@@ -201,10 +201,17 @@ def main() -> None:
         spark_stats = json.loads(Path(spark_p).read_text(encoding="utf-8"))
         min_event_span_min = min(min_event_span_min, float(prod_stats["event_span_minutes"]))
         cons = _eval_day(day, run_id, args.pg_db, args.pg_user, args.pg_host, args.pg_port, cfg, ff_nt_map)
+        trigs = [int(b.get("trigger_execution_ms", 0)) for b in spark_stats.get("microbatches", []) if b.get("trigger_execution_ms")]
+        pg_ms = [float(b.get("pg_write_ms", 0.0)) for b in spark_stats.get("pg_write_batches", []) if b.get("pg_write_ms")]
+        spark_clean = {k: v for k, v in spark_stats.items() if k not in ("microbatches", "pg_write_batches", "avg_microbatch_duration_ms", "max_microbatch_duration_ms")}
+        spark_clean["avg_trigger_execution_ms"] = round(sum(trigs) / len(trigs), 2) if trigs else None
+        spark_clean["max_trigger_execution_ms"] = max(trigs) if trigs else None
+        spark_clean["avg_pg_write_ms"] = round(sum(pg_ms) / len(pg_ms), 2) if pg_ms else None
+        spark_clean["n_pg_write_batches"] = len(pg_ms)
         days_out.append({
             "day": day,
             "producer": prod_stats,
-            "spark_streaming": {k: v for k, v in spark_stats.items() if k not in ("microbatches", "pg_write_batches")},
+            "spark_streaming": spark_clean,
             "consistency_and_latency": cons,
         })
 
