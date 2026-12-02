@@ -1,0 +1,528 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/07_rq4_events.py",
+    "git_sha": "6ed11a2",
+    "generated_at": "2026-12-02T14:33:18+07:00",
+    "input": "data/lake/cell_slot + data/lake/segments + data/lake/baselines/free_flow + results/rq3/top50_by_total_delay.csv",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "non-terminal v_ff cells, ring_km=1.0, drop>50.0%, surge>30.0%, min_ctrl=20",
+    "rows_in": 4372171,
+    "runtime_s": 24.34,
+    "config_hash": "7634969d4674"
+  },
+  "data": {
+    "limitations": "Only 4 verified treatment days (1 day per closure stage); excluded unverified/outage parade dates: ['2025-04-22']. Inside-polygon v_sm during closures reflects only remaining buses and is NOT general traffic speed; primary conclusions rely on ring_1km vs rest DiD and n_passes shifts.",
+    "spatial_zones": {
+      "ring_km_threshold": 1.0,
+      "non_terminal_vff_cell_counts": {
+        "polygon": 41,
+        "ring_1km": 94,
+        "rest": 1698
+      }
+    },
+    "verified_parade_events": [
+      {
+        "date": "2025-04-18",
+        "meta": {
+          "stage": "Hợp luyện lần 1",
+          "declared_window_ict": [
+            "18:00",
+            "23:59"
+          ],
+          "effective_window_ict": [
+            "18:00",
+            "23:59"
+          ],
+          "n_declared_slots": 24,
+          "n_effective_slots": 24
+        },
+        "control_dates_pre_event_same_dow": [
+          "2025-03-21",
+          "2025-03-28",
+          "2025-04-04",
+          "2025-04-11"
+        ],
+        "n_control_dates": 4,
+        "zones": {
+          "polygon": {
+            "event_v_sm_kmh": 6.2372,
+            "control_mean_v_sm_kmh": 10.6639,
+            "delta_v_sm_kmh": -4.4267,
+            "event_median_r": 0.5264,
+            "control_mean_median_r": 0.5619,
+            "delta_median_r": -0.0354,
+            "event_n_passes": 238,
+            "control_avg_n_passes": 2262.75,
+            "delta_n_passes_pct": -89.48
+          },
+          "ring_1km": {
+            "event_v_sm_kmh": 5.733,
+            "control_mean_v_sm_kmh": 12.7666,
+            "delta_v_sm_kmh": -7.0336,
+            "event_median_r": 0.3423,
+            "control_mean_median_r": 0.6608,
+            "delta_median_r": -0.3185,
+            "event_n_passes": 4373,
+            "control_avg_n_passes": 3807.5,
+            "delta_n_passes_pct": 14.85
+          },
+          "rest": {
+            "event_v_sm_kmh": 19.1317,
+            "control_mean_v_sm_kmh": 19.6139,
+            "delta_v_sm_kmh": -0.4823,
+            "event_median_r": 0.8181,
+            "control_mean_median_r": 0.7998,
+            "delta_median_r": 0.0183,
+            "event_n_passes": 45562,
+            "control_avg_n_passes": 45986.25,
+            "delta_n_passes_pct": -0.92
+          }
+        },
+        "did_ring_vs_rest_v_sm_kmh": {
+          "point": -6.5514,
+          "ci95_low": -7.4603,
+          "ci95_high": -5.2979
+        },
+        "did_ring_vs_rest_median_r": {
+          "point": -0.3368,
+          "ci95_low": -0.3625,
+          "ci95_high": -0.3023
+        },
+        "did_polygon_vs_rest_v_sm_kmh_caveat_only": {
+          "point": -3.9444,
+          "ci95_low": -5.2756,
+          "ci95_high": -2.0886
+        },
+        "detour_lost_cells_gt_drop_pct": {
+          "total": 56,
+          "by_zone": {
+            "polygon": 33,
+            "ring_1km": 21,
+            "rest": 2
+          },
+          "pct_in_polygon_or_ring_1km": 96.43
+        },
+        "detour_surge_cells_gt_surge_pct": {
+          "total": 48,
+          "by_zone": {
+            "polygon": 0,
+            "ring_1km": 27,
+            "rest": 21
+          }
+        }
+      },
+      {
+        "date": "2025-04-25",
+        "meta": {
+          "stage": "Sơ duyệt cấp Nhà nước",
+          "declared_window_ict": [
+            "15:30",
+            "23:59"
+          ],
+          "effective_window_ict": [
+            "15:30",
+            "23:59"
+          ],
+          "n_declared_slots": 34,
+          "n_effective_slots": 34
+        },
+        "control_dates_pre_event_same_dow": [
+          "2025-03-21",
+          "2025-03-28",
+          "2025-04-04",
+          "2025-04-11"
+        ],
+        "n_control_dates": 4,
+        "zones": {
+          "polygon": {
+            "event_v_sm_kmh": 5.9225,
+            "control_mean_v_sm_kmh": 10.1067,
+            "delta_v_sm_kmh": -4.1842,
+            "event_median_r": 0.4213,
+            "control_mean_median_r": 0.5158,
+            "delta_median_r": -0.0946,
+            "event_n_passes": 522,
+            "control_avg_n_passes": 4433.75,
+            "delta_n_passes_pct": -88.23
+          },
+          "ring_1km": {
+            "event_v_sm_kmh": 5.6583,
+            "control_mean_v_sm_kmh": 12.2737,
+            "delta_v_sm_kmh": -6.6154,
+            "event_median_r": 0.423,
+            "control_mean_median_r": 0.6218,
+            "delta_median_r": -0.1988,
+            "event_n_passes": 6135,
+            "control_avg_n_passes": 6925.25,
+            "delta_n_passes_pct": -11.41
+          },
+          "rest": {
+            "event_v_sm_kmh": 17.353,
+            "control_mean_v_sm_kmh": 18.6756,
+            "delta_v_sm_kmh": -1.3226,
+            "event_median_r": 0.7809,
+            "control_mean_median_r": 0.774,
+            "delta_median_r": 0.0069,
+            "event_n_passes": 80706,
+            "control_avg_n_passes": 84171.25,
+            "delta_n_passes_pct": -4.12
+          }
+        },
+        "did_ring_vs_rest_v_sm_kmh": {
+          "point": -5.2927,
+          "ci95_low": -5.9549,
+          "ci95_high": -4.233
+        },
+        "did_ring_vs_rest_median_r": {
+          "point": -0.2057,
+          "ci95_low": -0.231,
+          "ci95_high": -0.1793
+        },
+        "did_polygon_vs_rest_v_sm_kmh_caveat_only": {
+          "point": -2.8616,
+          "ci95_low": -3.7917,
+          "ci95_high": -1.4965
+        },
+        "detour_lost_cells_gt_drop_pct": {
+          "total": 68,
+          "by_zone": {
+            "polygon": 40,
+            "ring_1km": 24,
+            "rest": 4
+          },
+          "pct_in_polygon_or_ring_1km": 94.12
+        },
+        "detour_surge_cells_gt_surge_pct": {
+          "total": 56,
+          "by_zone": {
+            "polygon": 0,
+            "ring_1km": 22,
+            "rest": 34
+          }
+        }
+      },
+      {
+        "date": "2025-04-27",
+        "meta": {
+          "stage": "Tổng duyệt cấp Nhà nước",
+          "declared_window_ict": [
+            "03:00",
+            "13:00"
+          ],
+          "effective_window_ict": [
+            "03:00",
+            "13:14"
+          ],
+          "n_declared_slots": 41,
+          "n_effective_slots": 41
+        },
+        "control_dates_pre_event_same_dow": [
+          "2025-03-23",
+          "2025-03-30",
+          "2025-04-06",
+          "2025-04-13",
+          "2025-04-20"
+        ],
+        "n_control_dates": 5,
+        "zones": {
+          "polygon": {
+            "event_v_sm_kmh": 12.7823,
+            "control_mean_v_sm_kmh": 14.3139,
+            "delta_v_sm_kmh": -1.5316,
+            "event_median_r": 0.6676,
+            "control_mean_median_r": 0.7255,
+            "delta_median_r": -0.0579,
+            "event_n_passes": 1411,
+            "control_avg_n_passes": 6176.8,
+            "delta_n_passes_pct": -77.16
+          },
+          "ring_1km": {
+            "event_v_sm_kmh": 13.0474,
+            "control_mean_v_sm_kmh": 17.9823,
+            "delta_v_sm_kmh": -4.9349,
+            "event_median_r": 0.6962,
+            "control_mean_median_r": 0.8059,
+            "delta_median_r": -0.1097,
+            "event_n_passes": 12328,
+            "control_avg_n_passes": 10513.4,
+            "delta_n_passes_pct": 17.26
+          },
+          "rest": {
+            "event_v_sm_kmh": 21.98,
+            "control_mean_v_sm_kmh": 22.5392,
+            "delta_v_sm_kmh": -0.5592,
+            "event_median_r": 0.8617,
+            "control_mean_median_r": 0.8579,
+            "delta_median_r": 0.0038,
+            "event_n_passes": 137804,
+            "control_avg_n_passes": 130354.2,
+            "delta_n_passes_pct": 5.72
+          }
+        },
+        "did_ring_vs_rest_v_sm_kmh": {
+          "point": -4.3757,
+          "ci95_low": -4.9923,
+          "ci95_high": -3.7244
+        },
+        "did_ring_vs_rest_median_r": {
+          "point": -0.1134,
+          "ci95_low": -0.1298,
+          "ci95_high": -0.0932
+        },
+        "did_polygon_vs_rest_v_sm_kmh_caveat_only": {
+          "point": -0.9724,
+          "ci95_low": -1.2889,
+          "ci95_high": -0.632
+        },
+        "detour_lost_cells_gt_drop_pct": {
+          "total": 61,
+          "by_zone": {
+            "polygon": 38,
+            "ring_1km": 21,
+            "rest": 2
+          },
+          "pct_in_polygon_or_ring_1km": 96.72
+        },
+        "detour_surge_cells_gt_surge_pct": {
+          "total": 87,
+          "by_zone": {
+            "polygon": 0,
+            "ring_1km": 29,
+            "rest": 58
+          }
+        }
+      },
+      {
+        "date": "2025-04-30",
+        "meta": {
+          "stage": "Lễ kỷ niệm & Diễu binh chính thức",
+          "declared_window_ict": [
+            "03:00",
+            "12:00"
+          ],
+          "effective_window_ict": [
+            "03:00",
+            "07:44"
+          ],
+          "n_declared_slots": 37,
+          "n_effective_slots": 19
+        },
+        "control_dates_pre_event_same_dow": [
+          "2025-03-26",
+          "2025-04-02",
+          "2025-04-09",
+          "2025-04-16",
+          "2025-04-23"
+        ],
+        "n_control_dates": 5,
+        "zones": {
+          "polygon": {
+            "event_v_sm_kmh": 6.0862,
+            "control_mean_v_sm_kmh": 15.5033,
+            "delta_v_sm_kmh": -9.4171,
+            "event_median_r": 0.3862,
+            "control_mean_median_r": 0.7888,
+            "delta_median_r": -0.4026,
+            "event_n_passes": 45,
+            "control_avg_n_passes": 1957.6,
+            "delta_n_passes_pct": -97.7
+          },
+          "ring_1km": {
+            "event_v_sm_kmh": 13.4654,
+            "control_mean_v_sm_kmh": 17.9828,
+            "delta_v_sm_kmh": -4.5174,
+            "event_median_r": 0.6988,
+            "control_mean_median_r": 0.8062,
+            "delta_median_r": -0.1074,
+            "event_n_passes": 3808,
+            "control_avg_n_passes": 3617.6,
+            "delta_n_passes_pct": 5.26
+          },
+          "rest": {
+            "event_v_sm_kmh": 23.1903,
+            "control_mean_v_sm_kmh": 21.6418,
+            "delta_v_sm_kmh": 1.5485,
+            "event_median_r": 0.9188,
+            "control_mean_median_r": 0.8452,
+            "delta_median_r": 0.0736,
+            "event_n_passes": 47627,
+            "control_avg_n_passes": 49080.6,
+            "delta_n_passes_pct": -2.96
+          }
+        },
+        "did_ring_vs_rest_v_sm_kmh": {
+          "point": -6.0659,
+          "ci95_low": -6.4235,
+          "ci95_high": -5.63
+        },
+        "did_ring_vs_rest_median_r": {
+          "point": -0.181,
+          "ci95_low": -0.1895,
+          "ci95_high": -0.1716
+        },
+        "did_polygon_vs_rest_v_sm_kmh_caveat_only": {
+          "point": -10.9656,
+          "ci95_low": -11.0401,
+          "ci95_high": -10.8893
+        },
+        "detour_lost_cells_gt_drop_pct": {
+          "total": 75,
+          "by_zone": {
+            "polygon": 29,
+            "ring_1km": 24,
+            "rest": 22
+          },
+          "pct_in_polygon_or_ring_1km": 70.67
+        },
+        "detour_surge_cells_gt_surge_pct": {
+          "total": 71,
+          "by_zone": {
+            "polygon": 0,
+            "ring_1km": 25,
+            "rest": 46
+          }
+        }
+      }
+    ],
+    "pooled_did_ring_vs_rest_v_sm_kmh": {
+      "n_verified_events": 4,
+      "point_kmh": -5.5714,
+      "ci95_low_kmh": -5.9566,
+      "ci95_high_kmh": -5.1464
+    },
+    "gate_detour_spatial_concentration": {
+      "polygon_pass_drop_pct_all_4_events": [
+        -89.48,
+        -88.23,
+        -77.16,
+        -97.7
+      ],
+      "non_holiday_events_lost_total": 185,
+      "non_holiday_events_lost_in_polygon_or_ring": 177,
+      "non_holiday_events_pct_in_polygon_or_ring": 95.68,
+      "all_4_events_lost_total": 260,
+      "all_4_events_lost_in_polygon_or_ring": 230,
+      "all_4_events_pct_in_polygon_or_ring": 88.46,
+      "pass": true
+    },
+    "holiday_impact_at_rq3_hotspots": {
+      "all_non_terminal_cells": {
+        "subset": "all_non_terminal_vff_cells",
+        "n_cells": 1833,
+        "typical_weekday_7_18h": {
+          "n_cell_slots": 1999750,
+          "bus_km": 1565608.9,
+          "network_v_sm_kmh": 18.2017,
+          "median_r": 0.7665,
+          "pct_r_lt_0_6_bus_km": 20.3319
+        },
+        "holiday_apr30_may01_7_18h": {
+          "n_cell_slots": 68843,
+          "bus_km": 50846.75,
+          "network_v_sm_kmh": 21.5439,
+          "median_r": 0.8634,
+          "pct_r_lt_0_6_bus_km": 6.6271
+        },
+        "deltas_apr30_may01_minus_weekday": {
+          "delta_v_sm_kmh": 3.3422,
+          "pct_speed_gain": 18.36,
+          "delta_pct_r_lt_0_6_bus_km_pp": -13.7048
+        },
+        "holiday_apr30_may04_7_18h": {
+          "n_cell_slots": 252149,
+          "bus_km": 186154.16,
+          "network_v_sm_kmh": 21.1096,
+          "median_r": 0.8433,
+          "pct_r_lt_0_6_bus_km": 7.6123
+        },
+        "deltas_apr30_may04_minus_weekday": {
+          "delta_v_sm_kmh": 2.9079,
+          "pct_speed_gain": 15.98,
+          "delta_pct_r_lt_0_6_bus_km_pp": -12.7196
+        }
+      },
+      "rq3_top50_total_delay_hotspots": {
+        "subset": "rq3_top50_by_total_delay",
+        "n_cells": 50,
+        "typical_weekday_7_18h": {
+          "n_cell_slots": 74476,
+          "bus_km": 148206.11,
+          "network_v_sm_kmh": 10.9787,
+          "median_r": 0.5976,
+          "pct_r_lt_0_6_bus_km": 42.2119
+        },
+        "holiday_apr30_may01_7_18h": {
+          "n_cell_slots": 2668,
+          "bus_km": 4863.86,
+          "network_v_sm_kmh": 14.0395,
+          "median_r": 0.7813,
+          "pct_r_lt_0_6_bus_km": 12.0502
+        },
+        "deltas_apr30_may01_minus_weekday": {
+          "delta_v_sm_kmh": 3.0608,
+          "pct_speed_gain": 27.88,
+          "delta_pct_r_lt_0_6_bus_km_pp": -30.1617
+        },
+        "holiday_apr30_may04_7_18h": {
+          "n_cell_slots": 9844,
+          "bus_km": 17638.63,
+          "network_v_sm_kmh": 13.7609,
+          "median_r": 0.7576,
+          "pct_r_lt_0_6_bus_km": 12.3819
+        },
+        "deltas_apr30_may04_minus_weekday": {
+          "delta_v_sm_kmh": 2.7822,
+          "pct_speed_gain": 25.34,
+          "delta_pct_r_lt_0_6_bus_km_pp": -29.83
+        }
+      },
+      "rq3_top20_total_delay_hotspots": {
+        "subset": "rq3_top20_by_total_delay",
+        "n_cells": 20,
+        "typical_weekday_7_18h": {
+          "n_cell_slots": 30246,
+          "bus_km": 71671.76,
+          "network_v_sm_kmh": 10.1007,
+          "median_r": 0.6017,
+          "pct_r_lt_0_6_bus_km": 38.3613
+        },
+        "holiday_apr30_may01_7_18h": {
+          "n_cell_slots": 1071,
+          "bus_km": 2432.23,
+          "network_v_sm_kmh": 12.8279,
+          "median_r": 0.7829,
+          "pct_r_lt_0_6_bus_km": 10.4805
+        },
+        "deltas_apr30_may01_minus_weekday": {
+          "delta_v_sm_kmh": 2.7272,
+          "pct_speed_gain": 27.0,
+          "delta_pct_r_lt_0_6_bus_km_pp": -27.8808
+        },
+        "holiday_apr30_may04_7_18h": {
+          "n_cell_slots": 3935,
+          "bus_km": 8868.0,
+          "network_v_sm_kmh": 12.4568,
+          "median_r": 0.7573,
+          "pct_r_lt_0_6_bus_km": 11.1423
+        },
+        "deltas_apr30_may04_minus_weekday": {
+          "delta_v_sm_kmh": 2.3561,
+          "pct_speed_gain": 23.33,
+          "delta_pct_r_lt_0_6_bus_km_pp": -27.219
+        }
+      }
+    },
+    "sanity_bounds": {
+      "cell_dist_to_polygon_km_min": 0.0,
+      "cell_dist_to_polygon_km_max": 31.5793,
+      "lost_cells_pct_change_min": -100.0,
+      "lost_cells_pct_change_max": -50.35,
+      "surge_cells_pct_change_min": 30.36,
+      "surge_cells_pct_change_max": 405.92
+    },
+    "total_runtime_s": 24.34
+  }
+}
