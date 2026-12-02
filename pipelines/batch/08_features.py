@@ -1,19 +1,14 @@
 """
-S6.1 — RQ2 Forecasting Feature Table on Full Grid (`pipelines/batch/08_features.py`).
+S6.1b — RQ2 Forecasting Feature Table on Full Grid with Target-Slot & LODO Historical Profile (`pipelines/batch/08_features.py`).
 
-Anti-leakage & design (per PLAN.md S6.1–S6.2 & REVIEW #4):
-  - Eligible cells: non-terminal cells with `v_ff` and `>= forecasting.min_train_slots_per_cell` (100)
-    observed slots (`total_dist_m >= 150m`, `NOT is_outage_slot`) in TRAIN (`date_vn <= splits.train_end`).
-  - Full grid: `cell_id x date_vn x slot_15m` (`hour_vn` in `service_start_hour..service_end_hour`, 05:00-22:00).
-  - `global_slot = day_index * 96 + slot_15m`.
-  - Lags (`t-1`, `t-2`) and leads (`t+1`, `t+2`) built STRICTLY via join on `global_slot +/- k`
-    (NEVER row-order `lag()`/`lead()`).
-  - Missing lags filled with train-only historical profile `hist_r_t` + explicit `*_missing` flags.
-  - 8-neighbor spatial average `nbr8_mean_r_t` computed at time `t` from `(row, col)` of `cell_id`.
-  - Retains rows where at least one horizon (`+15m` or `+30m`) has observed target with
-    `target_n_buses >= forecasting.min_target_buses` (2).
-  - Adds `zone` (`polygon`/`ring_1km`/`rest`), `is_diversion_regime` (`2025-04-18..2025-04-30`),
-    `split` (`train`/`val`/`test`), and `test_stratum` for S6.3 stratified evaluation.
+Updates per REVIEW #5:
+  - Adds target-slot historical profiles `hist_r_h1` (slot `t+1`) and `hist_r_h2` (slot `t+2`)
+    with fallback flags `hist_h1_fallback`, `hist_h2_fallback`.
+  - Computes ALL historical features (`hist_r_t`, `hist_r_h1`, `hist_r_h2`, and cell-mean fallback)
+    using **leave-one-day-out (LODO)** on TRAIN rows (`date_vn <= splits.train_end`), requiring
+    `n_other_days >= temporal.min_profile_days` (3), using pure Spark SQL array functions.
+  - VAL and TEST rows use the train-only historical profile (`data/lake/baselines/hist_profile/`).
+  - Lags (`t-1`, `t-2`) and leads (`t+1`, `t+2`) built STRICTLY via join on `global_slot +/- k`.
 
 Outputs:
   - `data/lake/features/` (Parquet, partitioned by `split`)
@@ -26,9 +21,9 @@ import os
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
+from typing import List, Set, Tuple
 
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import Column, SparkSession, functions as F
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -81,6 +76,21 @@ def _dist_point_to_polygon_km(lng: float, lat: float, polygon: List[List[float]]
     return round(min_d, 4)
 
 
+def _lodo_median_expr(arr_col_name: str, date_col_name: str, min_days: int) -> Column:
+    """
+    Pure Spark SQL Catalyst expression: given an array of struct(d: string, r: double)
+    from all train days in (cell_id, day_type, slot_15m), filters out d == date_col_name,
+    requires size >= min_days, sorts r values, and returns exact median (else NULL).
+    """
+    filtered = f"array_sort(transform(filter(`{arr_col_name}`, x -> x.d != `{date_col_name}`), x -> x.r))"
+    return F.expr(
+        f"CASE WHEN `{arr_col_name}` IS NULL OR size({filtered}) < {min_days} THEN NULL "
+        f"WHEN size({filtered}) % 2 = 1 THEN element_at({filtered}, cast((size({filtered}) + 1) / 2 as int)) "
+        f"ELSE 0.5 * (element_at({filtered}, cast(size({filtered}) / 2 as int)) + "
+        f"element_at({filtered}, cast(size({filtered}) / 2 + 1 as int))) END"
+    )
+
+
 def main() -> None:
     t0 = time.time()
     run_git_sha = _git_sha()
@@ -106,8 +116,9 @@ def main() -> None:
     ring_km = float(th["rq4_ring_km"])
     min_train_slots = int(fc["min_train_slots_per_cell"])
     min_target_buses = int(fc["min_target_buses"])
-    start_h = int(temp["service_start_hour"])  # 5
-    end_h = int(temp["service_end_hour"])      # 22
+    min_profile_days = int(temp["min_profile_days"])  # 3
+    start_h = int(temp["service_start_hour"])         # 5
+    end_h = int(temp["service_end_hour"])             # 22
 
     train_start, train_end = str(splits["train_start"]), str(splits["train_end"])
     val_start, val_end = str(splits["val_start"]), str(splits["val_end"])
@@ -124,7 +135,7 @@ def main() -> None:
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
     spark = (
-        SparkSession.builder.appName("CO5135-S6.1-Features")
+        SparkSession.builder.appName("CO5135-S6.1b-Features-LODO")
         .master(cfg["spark"]["master"])
         .config("spark.driver.memory", cfg["spark"]["driver_memory"])
         .config("spark.sql.shuffle.partitions", "64")
@@ -137,7 +148,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     # 1. Terminal flags & non-terminal v_ff cells
     # ------------------------------------------------------------------
-    print("[S6.1] Loading non-terminal v_ff cells & train-only hist_profile...")
+    print("[S6.1b] Loading non-terminal v_ff cells & train-only hist_profile...")
     seg_no_out = spark.read.parquet(str(seg_dir)).filter(~F.col("is_outage_slot"))
     terminal_df = (
         seg_no_out.groupBy("cell_id")
@@ -158,7 +169,6 @@ def main() -> None:
         .cache()
     )
 
-    # Observed cell-slots (non-outage, >= 150m, within train..test_end)
     cs_obs = (
         spark.read.parquet(str(cs_dir))
         .filter(
@@ -175,12 +185,13 @@ def main() -> None:
     )
     rows_in = int(cs_obs.count())
 
-    # Select cells with >= min_train_slots_per_cell in TRAIN only (no leakage!)
+    # Train-only eligible cells + full train cell sum/count (for LODO cell-mean fallback)
+    train_obs = cs_obs.filter(F.col("date_vn") <= F.lit(train_end)).cache()
     elig_cells_df = (
-        cs_obs.filter(F.col("date_vn") <= F.lit(train_end))
-        .groupBy("cell_id")
+        train_obs.groupBy("cell_id")
         .agg(
             F.count("*").alias("train_n_slots"),
+            F.sum("r").alias("train_cell_sum_r"),
             F.avg("r").alias("train_cell_mean_r"),
         )
         .filter(F.col("train_n_slots") >= F.lit(min_train_slots))
@@ -189,7 +200,32 @@ def main() -> None:
     elig_cell_ids = [str(r["cell_id"]) for r in elig_cells_df.select("cell_id").collect()]
     print(f"  Eligible forecasting cells (>= {min_train_slots} train slots, non-terminal): {len(elig_cell_ids):,}")
 
-    # Assign spatial zone & (row, col) to each eligible cell
+    # Per-(cell, date) sum & count in train for exact LODO cell-mean fallback
+    train_cell_day_df = (
+        train_obs.groupBy("cell_id", "date_vn")
+        .agg(F.sum("r").alias("day_sum_r"), F.count("*").alias("day_cnt_r"))
+    )
+
+    # LODO array table: for each (cell_id, day_type, slot_15m) in TRAIN, collect struct(d, r)
+    print(f"[S6.1b] Building LODO historical profile lookup (min_profile_days={min_profile_days})...")
+    lodo_arr_df = (
+        train_obs.join(F.broadcast(elig_cells_df.select("cell_id")), on="cell_id", how="inner")
+        .groupBy("cell_id", "day_type", "slot_15m")
+        .agg(F.collect_list(F.struct(F.col("date_vn").alias("d"), F.col("r").alias("r"))).alias("dr_arr"))
+        .cache()
+    )
+
+    # Standard train-only hist_profile for VAL & TEST (from S3.2b baselines)
+    hp_df = (
+        spark.read.parquet(str(hp_dir))
+        .select("cell_id", "day_type", "slot_15m", F.col("v_hist_median_kmh").alias("hist_v_sm_kmh"))
+        .join(F.broadcast(ff_nt.select("cell_id", "v_ff_kmh")), on="cell_id", how="inner")
+        .withColumn("hist_r", F.col("hist_v_sm_kmh") / F.col("v_ff_kmh"))
+        .select("cell_id", "day_type", "slot_15m", "hist_r")
+        .cache()
+    )
+
+    # Spatial zone & (row, col)
     cell_meta_rows = []
     for cid in elig_cell_ids:
         _, r_s, c_s = cid.split("_")
@@ -199,27 +235,17 @@ def main() -> None:
         cell_meta_rows.append((cid, int(r_s), int(c_s), z))
     cell_meta_df = spark.createDataFrame(cell_meta_rows, ["cell_id", "cell_row", "cell_col", "zone"]).cache()
 
-    # Train-only historical profile (from S3.2b baselines)
-    hp_df = (
-        spark.read.parquet(str(hp_dir))
-        .select("cell_id", "day_type", "slot_15m", F.col("v_hist_median_kmh").alias("hist_v_sm_kmh"))
-        .join(F.broadcast(ff_nt.select("cell_id", "v_ff_kmh")), on="cell_id", how="inner")
-        .withColumn("hist_r", F.col("hist_v_sm_kmh") / F.col("v_ff_kmh"))
-        .select("cell_id", "day_type", "slot_15m", "hist_r")
-    )
-
-    # Filter cs_obs to eligible cells only
     obs_elig = (
         cs_obs.join(F.broadcast(elig_cells_df.select("cell_id")), on="cell_id", how="inner")
         .join(F.broadcast(cell_meta_df.select("cell_id", "cell_row", "cell_col")), on="cell_id", how="inner")
-        .select("cell_id", "cell_row", "cell_col", "global_slot", "r", "n_buses", "v_sm_kmh")
+        .select("cell_id", "cell_row", "cell_col", "global_slot", "r", "n_buses")
         .cache()
     )
 
     # ------------------------------------------------------------------
-    # 2. Compute 8-neighbor average r_t at each (global_slot, cell_row, cell_col)
+    # 2. 8-neighbor average r_t
     # ------------------------------------------------------------------
-    print("[S6.1] Computing 8-neighbor spatial average r_t...")
+    print("[S6.1b] Computing 8-neighbor spatial average r_t...")
     offsets = [(dr, dc) for dr in (-1, 0, 1) for dc in (-1, 0, 1) if not (dr == 0 and dc == 0)]
     offsets_df = spark.createDataFrame(offsets, ["dr", "dc"])
     nbr8_df = (
@@ -228,83 +254,113 @@ def main() -> None:
         .withColumn("target_row", F.col("cell_row") + F.col("dr"))
         .withColumn("target_col", F.col("cell_col") + F.col("dc"))
         .groupBy("global_slot", "target_row", "target_col")
-        .agg(F.avg("r").alias("nbr8_mean_r_t"), F.count("*").alias("nbr8_obs_cnt"))
+        .agg(F.avg("r").alias("nbr8_mean_r_t"))
         .withColumnRenamed("target_row", "cell_row")
         .withColumnRenamed("target_col", "cell_col")
     )
 
     # ------------------------------------------------------------------
-    # 3. Build full grid (cell x date x service slots 05:00-22:00) & join strictly on global_slot +/- k
+    # 3. Full grid + global_slot +/- k joins + LODO hist (train) / standard hist (val+test)
     # ------------------------------------------------------------------
-    print("[S6.1] Building full grid & joining lags (t-1, t-2) and leads (t+1, t+2) by global_slot...")
+    print("[S6.1b] Building full grid & joining lags, leads, and LODO/train target-slot hist profiles...")
     dates_df = (
         cs_obs.select("date_vn", "day_index", "day_type")
         .distinct()
         .filter((F.col("date_vn") >= F.lit(train_start)) & (F.col("date_vn") <= F.lit(test_end)))
     )
-    slots_list = list(range(start_h * 4, (end_h + 1) * 4))  # 20..91 (05:00..22:45)
+    slots_list = list(range(start_h * 4, (end_h + 1) * 4))  # 20..91 (05:00..22:45; +2 <= 93, same day)
     slots_df = spark.createDataFrame([(s, s // 4) for s in slots_list], ["slot_15m", "hour_vn"])
 
     grid = (
         cell_meta_df.crossJoin(F.broadcast(dates_df))
         .crossJoin(F.broadcast(slots_df))
         .withColumn("global_slot", F.col("day_index") * F.lit(96) + F.col("slot_15m"))
+        .withColumn("slot_h1", F.col("slot_15m") + F.lit(1))
+        .withColumn("slot_h2", F.col("slot_15m") + F.lit(2))
         .join(F.broadcast(ff_nt.select("cell_id", "v_ff_kmh", "ff_source")), on="cell_id", how="inner")
-        .join(F.broadcast(elig_cells_df.select("cell_id", "train_cell_mean_r")), on="cell_id", how="inner")
+        .join(F.broadcast(elig_cells_df.select("cell_id", "train_n_slots", "train_cell_sum_r", "train_cell_mean_r")), on="cell_id", how="inner")
     )
 
-    # Join leads FIRST and filter to rows where at least one target (+15m or +30m) is valid (reduces shuffle size!)
+    # Join leads FIRST to filter to valid target rows
     obs_h1 = obs_elig.select(
-        "cell_id",
-        (F.col("global_slot") - F.lit(1)).alias("global_slot"),
-        F.col("r").alias("target_r_h1"),
-        F.col("n_buses").alias("target_n_buses_h1"),
+        "cell_id", (F.col("global_slot") - F.lit(1)).alias("global_slot"),
+        F.col("r").alias("target_r_h1"), F.col("n_buses").alias("target_n_buses_h1"),
     )
     obs_h2 = obs_elig.select(
-        "cell_id",
-        (F.col("global_slot") - F.lit(2)).alias("global_slot"),
-        F.col("r").alias("target_r_h2"),
-        F.col("n_buses").alias("target_n_buses_h2"),
+        "cell_id", (F.col("global_slot") - F.lit(2)).alias("global_slot"),
+        F.col("r").alias("target_r_h2"), F.col("n_buses").alias("target_n_buses_h2"),
     )
-    grid_with_targets = (
+    grid_t = (
         grid.join(obs_h1, on=["cell_id", "global_slot"], how="left")
         .join(obs_h2, on=["cell_id", "global_slot"], how="left")
-        .withColumn(
-            "target_valid_h1",
-            F.col("target_r_h1").isNotNull() & (F.col("target_n_buses_h1") >= F.lit(min_target_buses)),
-        )
-        .withColumn(
-            "target_valid_h2",
-            F.col("target_r_h2").isNotNull() & (F.col("target_n_buses_h2") >= F.lit(min_target_buses)),
-        )
+        .withColumn("target_valid_h1", F.col("target_r_h1").isNotNull() & (F.col("target_n_buses_h1") >= F.lit(min_target_buses)))
+        .withColumn("target_valid_h2", F.col("target_r_h2").isNotNull() & (F.col("target_n_buses_h2") >= F.lit(min_target_buses)))
         .filter(F.col("target_valid_h1") | F.col("target_valid_h2"))
+        .withColumn(
+            "split",
+            F.when(F.col("date_vn") <= F.lit(train_end), F.lit("train"))
+            .when(F.col("date_vn") <= F.lit(val_end), F.lit("val"))
+            .otherwise(F.lit("test")),
+        )
     )
 
-    # Join t, t-1, t-2 strictly on global_slot
-    obs_t = obs_elig.select(
-        "cell_id", "global_slot",
-        F.col("r").alias("r_t_raw"),
-        F.col("n_buses").alias("n_buses_t_raw"),
+    # Split TRAIN vs VAL+TEST for LODO vs standard train hist profile
+    g_train = (
+        grid_t.filter(F.col("split") == F.lit("train"))
+        .join(train_cell_day_df, on=["cell_id", "date_vn"], how="left")
+        .withColumn(
+            "fallback_cell_mean_r",
+            (F.col("train_cell_sum_r") - F.coalesce(F.col("day_sum_r"), F.lit(0.0)))
+            / (F.col("train_n_slots") - F.coalesce(F.col("day_cnt_r"), F.lit(0))),
+        )
+        .join(lodo_arr_df.withColumnRenamed("dr_arr", "arr_t"), on=["cell_id", "day_type", "slot_15m"], how="left")
+        .join(
+            lodo_arr_df.select("cell_id", "day_type", F.col("slot_15m").alias("slot_h1"), F.col("dr_arr").alias("arr_h1")),
+            on=["cell_id", "day_type", "slot_h1"], how="left",
+        )
+        .join(
+            lodo_arr_df.select("cell_id", "day_type", F.col("slot_15m").alias("slot_h2"), F.col("dr_arr").alias("arr_h2")),
+            on=["cell_id", "day_type", "slot_h2"], how="left",
+        )
+        .withColumn("hist_r_t_raw", _lodo_median_expr("arr_t", "date_vn", min_profile_days))
+        .withColumn("hist_r_h1_raw", _lodo_median_expr("arr_h1", "date_vn", min_profile_days))
+        .withColumn("hist_r_h2_raw", _lodo_median_expr("arr_h2", "date_vn", min_profile_days))
+        .drop("day_sum_r", "day_cnt_r", "arr_t", "arr_h1", "arr_h2")
     )
-    obs_l1 = obs_elig.select(
-        "cell_id",
-        (F.col("global_slot") + F.lit(1)).alias("global_slot"),
-        F.col("r").alias("r_lag1_raw"),
+
+    g_val_test = (
+        grid_t.filter(F.col("split") != F.lit("train"))
+        .withColumn("fallback_cell_mean_r", F.col("train_cell_mean_r"))
+        .join(hp_df.withColumnRenamed("hist_r", "hist_r_t_raw"), on=["cell_id", "day_type", "slot_15m"], how="left")
+        .join(
+            hp_df.select("cell_id", "day_type", F.col("slot_15m").alias("slot_h1"), F.col("hist_r").alias("hist_r_h1_raw")),
+            on=["cell_id", "day_type", "slot_h1"], how="left",
+        )
+        .join(
+            hp_df.select("cell_id", "day_type", F.col("slot_15m").alias("slot_h2"), F.col("hist_r").alias("hist_r_h2_raw")),
+            on=["cell_id", "day_type", "slot_h2"], how="left",
+        )
     )
-    obs_l2 = obs_elig.select(
-        "cell_id",
-        (F.col("global_slot") + F.lit(2)).alias("global_slot"),
-        F.col("r").alias("r_lag2_raw"),
-    )
+
+    grid_hist = g_train.unionByName(g_val_test)
+
+    # Join t, t-1, t-2 and 8-neighbor strictly on global_slot
+    obs_t = obs_elig.select("cell_id", "global_slot", F.col("r").alias("r_t_raw"), F.col("n_buses").alias("n_buses_t_raw"))
+    obs_l1 = obs_elig.select("cell_id", (F.col("global_slot") + F.lit(1)).alias("global_slot"), F.col("r").alias("r_lag1_raw"))
+    obs_l2 = obs_elig.select("cell_id", (F.col("global_slot") + F.lit(2)).alias("global_slot"), F.col("r").alias("r_lag2_raw"))
 
     feat_df = (
-        grid_with_targets
+        grid_hist
         .join(obs_t, on=["cell_id", "global_slot"], how="left")
         .join(obs_l1, on=["cell_id", "global_slot"], how="left")
         .join(obs_l2, on=["cell_id", "global_slot"], how="left")
-        .join(hp_df, on=["cell_id", "day_type", "slot_15m"], how="left")
         .join(nbr8_df, on=["global_slot", "cell_row", "cell_col"], how="left")
-        .withColumn("hist_r_t", F.coalesce(F.col("hist_r"), F.col("train_cell_mean_r")))
+        .withColumn("hist_t_fallback", F.when(F.col("hist_r_t_raw").isNull(), F.lit(1)).otherwise(F.lit(0)))
+        .withColumn("hist_h1_fallback", F.when(F.col("hist_r_h1_raw").isNull(), F.lit(1)).otherwise(F.lit(0)))
+        .withColumn("hist_h2_fallback", F.when(F.col("hist_r_h2_raw").isNull(), F.lit(1)).otherwise(F.lit(0)))
+        .withColumn("hist_r_t", F.coalesce(F.col("hist_r_t_raw"), F.col("fallback_cell_mean_r")))
+        .withColumn("hist_r_h1", F.coalesce(F.col("hist_r_h1_raw"), F.col("fallback_cell_mean_r")))
+        .withColumn("hist_r_h2", F.coalesce(F.col("hist_r_h2_raw"), F.col("fallback_cell_mean_r")))
         .withColumn("r_t_missing", F.when(F.col("r_t_raw").isNull(), F.lit(1)).otherwise(F.lit(0)))
         .withColumn("lag1_missing", F.when(F.col("r_lag1_raw").isNull(), F.lit(1)).otherwise(F.lit(0)))
         .withColumn("lag2_missing", F.when(F.col("r_lag2_raw").isNull(), F.lit(1)).otherwise(F.lit(0)))
@@ -322,18 +378,9 @@ def main() -> None:
         )
         .withColumn("is_holiday", F.when(F.col("date_vn").isin(list(holidays)), F.lit(1)).otherwise(F.lit(0)))
         .withColumn("is_event", F.when(F.col("date_vn").isin(list(parade_dates)), F.lit(1)).otherwise(F.lit(0)))
-        .withColumn(
-            "is_diversion_regime",
-            F.when(F.col("date_vn").between(reg_start, reg_end), F.lit(1)).otherwise(F.lit(0)),
-        )
+        .withColumn("is_diversion_regime", F.when(F.col("date_vn").between(reg_start, reg_end), F.lit(1)).otherwise(F.lit(0)))
         .withColumn("target_congested_h1", F.when(F.col("target_r_h1") < F.lit(cong_th), F.lit(1)).otherwise(F.lit(0)))
         .withColumn("target_congested_h2", F.when(F.col("target_r_h2") < F.lit(cong_th), F.lit(1)).otherwise(F.lit(0)))
-        .withColumn(
-            "split",
-            F.when(F.col("date_vn") <= F.lit(train_end), F.lit("train"))
-            .when(F.col("date_vn") <= F.lit(val_end), F.lit("val"))
-            .otherwise(F.lit("test")),
-        )
         .withColumn(
             "test_stratum",
             F.when(F.col("split") != F.lit("test"), F.lit("non_test"))
@@ -347,17 +394,18 @@ def main() -> None:
             "zone", "v_ff_kmh", "ff_source", "day_type", "day_type_idx",
             "is_holiday", "is_event", "is_diversion_regime",
             "r_t", "r_lag1", "r_lag2", "r_t_missing", "lag1_missing", "lag2_missing",
-            "n_buses_t", "nbr8_mean_r_t", "nbr8_missing", "hist_r_t",
+            "n_buses_t", "nbr8_mean_r_t", "nbr8_missing",
+            "hist_r_t", "hist_t_fallback", "hist_r_h1", "hist_h1_fallback", "hist_r_h2", "hist_h2_fallback",
             "target_r_h1", "target_n_buses_h1", "target_congested_h1", "target_valid_h1",
             "target_r_h2", "target_n_buses_h2", "target_congested_h2", "target_valid_h2",
             "split", "test_stratum",
         )
     )
 
-    print(f"[S6.1] Writing feature table to {feat_dir} (partitioned by split)...")
+    print(f"[S6.1b] Writing feature table to {feat_dir} (partitioned by split)...")
     feat_df.write.mode("overwrite").partitionBy("split").parquet(str(feat_dir))
 
-    # Summary stats on written table
+    # Summary stats including LODO verification: MAE(hist_r_t vs r_t) on train vs val
     saved = spark.read.parquet(str(feat_dir))
     split_rows = (
         saved.groupBy("split")
@@ -367,9 +415,9 @@ def main() -> None:
             F.max("date_vn").alias("max_date"),
             F.sum(F.col("target_valid_h1").cast("int")).alias("n_valid_h1"),
             F.sum(F.col("target_valid_h2").cast("int")).alias("n_valid_h2"),
-            F.avg("r_t_missing").alias("r_t_miss_rate"),
-            F.avg("lag1_missing").alias("lag1_miss_rate"),
-            F.avg("lag2_missing").alias("lag2_miss_rate"),
+            F.avg(F.when(F.col("r_t_missing") == 0, F.abs(F.col("hist_r_t") - F.col("r_t")))).alias("mae_hist_vs_rt"),
+            F.avg("hist_h1_fallback").alias("hist_h1_fb_rate"),
+            F.avg("hist_h2_fallback").alias("hist_h2_fb_rate"),
         )
         .collect()
     )
@@ -379,18 +427,15 @@ def main() -> None:
             "date_range": [str(r["min_date"]), str(r["max_date"])],
             "n_valid_h1": int(r["n_valid_h1"]),
             "n_valid_h2": int(r["n_valid_h2"]),
-            "r_t_missing_pct": round(100.0 * float(r["r_t_miss_rate"]), 2),
-            "lag1_missing_pct": round(100.0 * float(r["lag1_miss_rate"]), 2),
-            "lag2_missing_pct": round(100.0 * float(r["lag2_miss_rate"]), 2),
+            "mae_hist_r_t_vs_obs_r_t": round(float(r["mae_hist_vs_rt"]), 4),
+            "hist_h1_fallback_pct": round(100.0 * float(r["hist_h1_fb_rate"]), 2),
+            "hist_h2_fallback_pct": round(100.0 * float(r["hist_h2_fb_rate"]), 2),
         }
         for r in split_rows
     }
 
-    obs_elig.unpersist()
-    elig_cells_df.unpersist()
-    cell_meta_df.unpersist()
-    cs_obs.unpersist()
-    ff_nt.unpersist()
+    for df_c in [obs_elig, elig_cells_df, cell_meta_df, lodo_arr_df, hp_df, train_obs, cs_obs, ff_nt]:
+        df_c.unpersist()
     spark.stop()
     total_runtime_s = round(time.time() - t0, 2)
 
@@ -400,20 +445,22 @@ def main() -> None:
             "eligible_cells_count": len(elig_cell_ids),
             "min_train_slots_per_cell": min_train_slots,
             "min_target_buses": min_target_buses,
-            "service_hours_ict": [start_h, end_h],
+            "min_profile_days_lodo": min_profile_days,
+            "train_hist_mode": "leave_one_day_out",
+            "val_test_hist_mode": "train_only_hist_profile",
             "by_split": by_split,
             "total_runtime_s": total_runtime_s,
         },
         script="pipelines/batch/08_features.py",
         input_ref="data/lake/cell_slot + data/lake/baselines/{free_flow,hist_profile} + data/lake/segments",
         date_range=[train_start, test_end],
-        filters=f"non-terminal v_ff cells with >= {min_train_slots} train slots, global_slot +/- k join",
+        filters=f"non-terminal v_ff cells with >= {min_train_slots} train slots, LODO hist on train, global_slot +/- k join",
         rows_in=rows_in,
         runtime_s=total_runtime_s,
         subdir="rq2",
         git_sha=run_git_sha,
     )
-    print(f"[S6.1] DONE in {total_runtime_s}s | splits={by_split}")
+    print(f"[S6.1b] DONE in {total_runtime_s}s | splits={by_split}")
 
 
 if __name__ == "__main__":

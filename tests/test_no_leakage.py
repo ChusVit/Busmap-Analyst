@@ -122,8 +122,66 @@ def test_global_slot_lag_and_lead_alignment(spark):
 
 
 def test_no_target_columns_in_model_features():
-    from pipelines.common.forecast_schema import FEATURE_COLS
+    from pipelines.common.forecast_schema import FEATURE_COLS, feature_cols_for_horizon
     assert len(FEATURE_COLS) > 0
-    for c in FEATURE_COLS:
-        assert "target" not in c.lower(), f"Target column leaked into features: {c}"
-        assert "lead" not in c.lower(), f"Lead column leaked into features: {c}"
+    for cols in [FEATURE_COLS, feature_cols_for_horizon("h1_15m"), feature_cols_for_horizon("h2_30m")]:
+        for c in cols:
+            assert "target" not in c.lower(), f"Target column leaked into features: {c}"
+            assert "lead" not in c.lower(), f"Lead column leaked into features: {c}"
+            assert c != "is_event", "is_event is always 0 in train+val and must be excluded"
+
+
+def test_train_hist_is_leave_one_day_out(spark):
+    """Verifies on sampled TRAIN rows that hist_r_h1 equals exact median of OTHER train days (excluding row.date_vn)."""
+    cfg = load_config()
+    feat_dir = REPO_ROOT / cfg["paths"]["lake_features"]
+    cs_dir = REPO_ROOT / cfg["paths"]["lake_cell_slot"]
+    ff_dir = REPO_ROOT / cfg["paths"]["baselines_dir"] / "free_flow"
+    if not feat_dir.exists():
+        pytest.skip("data/lake/features/ not yet built")
+
+    train_end = str(cfg["splits"]["train_end"])
+    min_dist_m = float(cfg["thresholds"]["min_cell_slot_dist_m"])
+    min_days = int(cfg["temporal"]["min_profile_days"])
+
+    sample_rows = (
+        spark.read.parquet(str(feat_dir))
+        .filter((F.col("split") == F.lit("train")) & (F.col("hist_h1_fallback") == 0) & (F.col("date_vn") == F.lit("2025-04-01")))
+        .select("cell_id", "date_vn", "day_type", "slot_15m", "hist_r_h1")
+        .limit(20)
+        .collect()
+    )
+    assert len(sample_rows) >= 10, "Expected at least 10 non-fallback train rows on 2025-04-01"
+
+    ff_map = {
+        str(r["cell_id"]): float(r["v_ff_kmh"])
+        for r in spark.read.parquet(str(ff_dir)).select("cell_id", "v_ff_kmh").collect()
+        if r["v_ff_kmh"] is not None
+    }
+    sample_cells = list({str(r["cell_id"]) for r in sample_rows})
+    cs_train = (
+        spark.read.parquet(str(cs_dir))
+        .filter(
+            (F.col("date_vn") <= F.lit(train_end))
+            & (~F.col("is_outage_slot"))
+            & (F.col("total_dist_m") >= F.lit(min_dist_m))
+            & F.col("cell_id").isin(sample_cells)
+        )
+        .select("cell_id", "date_vn", "day_type", "slot_15m", "v_sm_kmh")
+        .collect()
+    )
+
+    by_key = {}
+    for r in cs_train:
+        k = (str(r["cell_id"]), str(r["day_type"]), int(r["slot_15m"]))
+        by_key.setdefault(k, []).append((str(r["date_vn"]), float(r["v_sm_kmh"]) / ff_map[str(r["cell_id"])]))
+
+    for row in sample_rows:
+        k_h1 = (str(row["cell_id"]), str(row["day_type"]), int(row["slot_15m"]) + 1)
+        other_vals = sorted(v for d, v in by_key.get(k_h1, []) if d != str(row["date_vn"]))
+        assert len(other_vals) >= min_days
+        m = len(other_vals)
+        expected_med = other_vals[m // 2] if m % 2 == 1 else 0.5 * (other_vals[m // 2 - 1] + other_vals[m // 2])
+        assert abs(float(row["hist_r_h1"]) - expected_med) < 1e-5, (
+            f"LODO mismatch for {k_h1} on {row['date_vn']}: got {row['hist_r_h1']}, expected {expected_med}"
+        )

@@ -406,6 +406,9 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - **Lag/lead bằng join trên `global_slot ± k`**, KHÔNG dùng `lag()` theo thứ tự dòng. Lag thiếu → điền giá trị historical + cờ `lag_k_missing`.
 - Features: `r_t, r_t-1, r_t-2` (+ cờ missing), `n_buses_t`, trung bình `r_t` của 8 ô láng giềng (từ row/col của cell_id), hist profile (train-only), `v_ff`, hour, day_type, is_holiday, is_event.
 - Target: `r_{t+1}` (+15 phút), `r_{t+2}` (+30 phút); nhãn `congested = r < 0.6`. Chỉ giữ dòng có target quan sát được và `n_buses ≥ 2`.
+- **(REVIEW #5)** Thêm feature `hist_r_target` = hist profile tại **slot đích** `t+h`. Feature này hợp lệ vì lịch đã biết trước.
+  - Baseline Historical phải dự báo bằng `hist_r_target`, không bằng `hist_r_t`. REVIEW #5 đo được: MAE +15 phút từ 0.1276 xuống 0.1250; MAE +30 phút từ 0.1305 xuống 0.1249.
+  - Với **dòng train**, mọi feature hist phải tính theo kiểu **leave-one-day-out** (median của các ngày train khác, cùng ô, cùng day_type, cùng slot). Lý do: profile in-sample bám sát dữ liệu train hơn. MAE(hist so với `r_t`) là 0.1051 trên train, so với 0.1159 trên val. Dòng val và test dùng profile train như hiện tại.
 
 **S6.2 Split (cố định trong config — đã chốt ở REVIEW #1)**
 - Train: 20/03 → 13/04 · Validation: 14/04 → 17/04 · **Test: 18/04 → 10/05**.
@@ -419,6 +422,12 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 **S6.3 Train & evaluate** `pipelines/batch/09_rq2_forecast.py`
 - Mô hình: (1) Historical (train profile), (2) Persistence (`r_t`), (3) Linear Regression, (4) GBTRegressor. Tuning nhỏ trên validation; train lại trên train+val rồi chạy test.
 - Metric: MAE, RMSE (trên `r` và quy về km/h), Precision/Recall/F1 cho nhãn congested; **tách riêng** test-normal / test-event; tách theo confidence; **tách theo "onset"** (các slot mà `r_t ≥ 0.6` nhưng `r_{t+1} < 0.6`) — đây là nơi model có thể hơn persistence.
+- **(REVIEW #5)** Phần phân loại:
+  - Chọn ngưỡng quyết định `τ` (dự báo kẹt nếu `pred < τ`) trên **val** để tối đa F1. Báo kết quả cả với `τ = 0.6` lẫn với `τ` tối ưu, cho mọi mô hình.
+  - Báo tỷ lệ nền (base rate) của nhãn congested.
+  - Với tập "chỉ onset thật", chỉ báo recall và MAE. Precision ở đó luôn bằng 1 nên không có nghĩa.
+- **(REVIEW #5)** Lưới tuning: nếu cấu hình tốt nhất nằm ở biên lưới thì mở rộng thêm một bước.
+- **(REVIEW #5)** Phân tích theo vùng × chế độ: "trong chế độ" tách ngày cấm khỏi ngày không cấm; "ngoài chế độ" chỉ dùng 05–10/05 (bỏ các ngày lễ 01–04/05).
 - Feature importance thật từ GBT.
 - Output: `results/rq2/metrics.json`, `feature_importance.json`, `predictions_sample.parquet`; model vào `data/models/`.
 - Gate:
@@ -621,3 +630,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S5.1, S5.2 | RQ3: delay tính theo lượt (kẹp về 0 theo lượt, không theo segment), báo cả 3 cách tính, phạm vi giống RQ1; RQ4: DiD 3 vùng (polygon / vành đai 1 km / còn lại), kết luận chính là lan tỏa ở vành đai và số lượt, có bootstrap | REVIEW #3b: kẹp theo segment thổi phồng delay 10% (ngày 01/04); tốc độ trong polygon lúc cấm chỉ là của xe còn sót |
 | 02/12/2026 | S5.1, S5.2, S6 | Đính chính số 01/04 (1,386 bus-h); S5.2 thêm chế độ phân luồng polygon 18–30/04 (cờ trong config, đối chứng không được nằm trong chế độ, tách hiệu ứng chế độ và khung cấm), thêm test placebo; Phase 6 báo lỗi riêng cho polygon và vành đai | REVIEW #4: placebo detour cho thấy 20/04 có 28 ô polygon mất lượt; tỷ lệ bus-km polygon 1.7–1.9% suốt 18–30/04 (bình thường 4.3%); DiD placebo tối thứ Sáu dao động ±3 km/h trong khi CI bootstrap chỉ rộng ±1 km/h |
 | 02/12/2026 | S5.2 | Số đếm phải loại ngày outage hoặc chuẩn hóa theo `rest`; (a) đo theo khung của từng sự kiện; ghi giới hạn của placebo | REVIEW #4b: (a) gộp 21/04 và 24/04 (outage) làm `rest` −10.8% và vành đai −8.5%; bỏ hai ngày này thì `rest` +4.6% và vành đai +7.9%; (a) 05–20h không cộng được với (b) theo khung sự kiện |
+| 02/12/2026 | S6.1, S6.3 | Thêm `hist_r_target` (hist tại slot đích); hist leave-one-day-out cho dòng train; ngưỡng phân loại chọn trên val; bỏ precision ở tập onset-only; mở rộng lưới tuning khi tối ưu nằm ở biên; vùng × chế độ tách ngày cấm và ngày lễ | REVIEW #5: Historical dùng hist ở slot t nên bị yếu đi (GBT hơn Historical 7.05% → chỉ 2.9% ở +30 phút khi đặt đúng slot); hist in-sample (train 0.1051 so với val 0.1159); Persistence có F1 0.494, cao hơn GBT 0.473 |
