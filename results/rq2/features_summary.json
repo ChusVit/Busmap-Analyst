@@ -1,0 +1,64 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/08_features.py",
+    "git_sha": "ffec279",
+    "generated_at": "2026-12-02T15:20:40+07:00",
+    "input": "data/lake/cell_slot + data/lake/baselines/{free_flow,hist_profile} + data/lake/segments",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-10"
+    ],
+    "filters": "non-terminal v_ff cells with >= 100 train slots, global_slot +/- k join",
+    "rows_in": 4358405,
+    "runtime_s": 32.78,
+    "config_hash": "0cbf5948ed8c"
+  },
+  "data": {
+    "eligible_cells_count": 1785,
+    "min_train_slots_per_cell": 100,
+    "min_target_buses": 2,
+    "service_hours_ict": [
+      5,
+      22
+    ],
+    "by_split": {
+      "train": {
+        "n_rows": 1949631,
+        "date_range": [
+          "2025-03-20",
+          "2025-04-13"
+        ],
+        "n_valid_h1": 1644419,
+        "n_valid_h2": 1620856,
+        "r_t_missing_pct": 10.81,
+        "lag1_missing_pct": 10.88,
+        "lag2_missing_pct": 11.5
+      },
+      "test": {
+        "n_rows": 1602691,
+        "date_range": [
+          "2025-04-18",
+          "2025-05-10"
+        ],
+        "n_valid_h1": 1359062,
+        "n_valid_h2": 1337025,
+        "r_t_missing_pct": 10.18,
+        "lag1_missing_pct": 10.49,
+        "lag2_missing_pct": 11.51
+      },
+      "val": {
+        "n_rows": 318697,
+        "date_range": [
+          "2025-04-14",
+          "2025-04-17"
+        ],
+        "n_valid_h1": 269731,
+        "n_valid_h2": 265855,
+        "r_t_missing_pct": 9.95,
+        "lag1_missing_pct": 9.9,
+        "lag2_missing_pct": 10.66
+      }
+    },
+    "total_runtime_s": 32.78
+  }
+}
