@@ -202,7 +202,7 @@ def main() -> None:
     # Train-only historical profile (from S3.2b baselines)
     hp_df = (
         spark.read.parquet(str(hp_dir))
-        .select("cell_id", "day_type", "slot_15m", F.col("hist_v_sm_kmh").alias("hist_v_sm_kmh"))
+        .select("cell_id", "day_type", "slot_15m", F.col("v_hist_median_kmh").alias("hist_v_sm_kmh"))
         .join(F.broadcast(ff_nt.select("cell_id", "v_ff_kmh")), on="cell_id", how="inner")
         .withColumn("hist_r", F.col("hist_v_sm_kmh") / F.col("v_ff_kmh"))
         .select("cell_id", "day_type", "slot_15m", "hist_r")
