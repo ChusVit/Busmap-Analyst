@@ -1,0 +1,61 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/05_rq1_estimation.py",
+    "git_sha": "dd954e2",
+    "generated_at": "2026-12-02T13:44:22+07:00",
+    "input": "data/lake/segments",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "valid segments, NOT is_outage_slot",
+    "rows_in": 88805467,
+    "runtime_s": 69.18,
+    "config_hash": "a319f051131a"
+  },
+  "data": {
+    "scope": "all valid segments (data/lake/segments/), NOT is_outage_slot",
+    "before_filter_all_valid": {
+      "n_segments": 88805467,
+      "space_mean_kmh": 10.1643,
+      "mean_v_seg_kmh": 10.5841,
+      "v_seg_percentiles_kmh": {
+        "p5": 0.0,
+        "p25": 0.0,
+        "p50": 2.712,
+        "p75": 20.451,
+        "p95": 35.804
+      },
+      "pct_lt_5_kmh": 52.9737,
+      "pct_lt_10_kmh": 59.5733
+    },
+    "after_removing_dwell_only": {
+      "n_segments": 63453282,
+      "space_mean_kmh": 14.7241,
+      "mean_v_seg_kmh": 14.5031,
+      "v_seg_percentiles_kmh": {
+        "p5": 0.0,
+        "p25": 0.16,
+        "p50": 12.941,
+        "p75": 24.62,
+        "p95": 38.229
+      },
+      "pct_lt_5_kmh": 35.9155,
+      "pct_lt_10_kmh": 44.4324
+    },
+    "after_removing_dwell_and_layover_moving": {
+      "n_segments": 51101244,
+      "space_mean_kmh": 18.3789,
+      "mean_v_seg_kmh": 18.003,
+      "v_seg_percentiles_kmh": {
+        "p5": 0.0,
+        "p25": 7.238,
+        "p50": 17.839,
+        "p75": 26.825,
+        "p95": 39.791
+      },
+      "pct_lt_5_kmh": 20.4252,
+      "pct_lt_10_kmh": 31.0007
+    }
+  }
+}
