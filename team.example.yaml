@@ -1,0 +1,48 @@
+# ==============================================================================
+# S10.3 — Team Metadata Template for `scripts/finalize_placeholders.py`
+# Copy this file to `team.yaml`, fill in your actual group details, and run:
+#     .venv/bin/python scripts/finalize_placeholders.py --team team.yaml
+# (Do NOT fill real personal info into `team.example.yaml`.)
+# ==============================================================================
+
+group_name: "Nhom_XX"
+advisor: "<Tên giảng viên hướng dẫn, học hàm/học vị>"
+language: "Tiếng Việt"   # Chọn: "Tiếng Việt" hoặc "English"
+
+# Danh sách thành viên (tổng contribution_pct nên bằng 100)
+members:
+  - name: "<Họ và tên thành viên 1>"
+    student_id: "<MSSV 1>"
+    role: "<Vai trò: vd. Data Engineering (Phase 0-3, 7)>"
+    contribution_pct: 34
+    presenter_section: "<Phần trình bày trong video>"
+  - name: "<Họ và tên thành viên 2>"
+    student_id: "<MSSV 2>"
+    role: "<Vai trò: vd. Analytics & ML (Phase 4-6)>"
+    contribution_pct: 33
+    presenter_section: "<Phần trình bày trong video>"
+  - name: "<Họ và tên thành viên 3>"
+    student_id: "<MSSV 3>"
+    role: "<Vai trò: vd. Serving, Dashboard & Seminar (Phase 8-9)>"
+    contribution_pct: 33
+    presenter_section: "<Phần trình bày trong video>"
+
+# Đối chiếu Milestone 1: điền đường dẫn file báo cáo Milestone 1 (tùy chọn)
+# và/hoặc danh sách các thay đổi cụ thể so với Milestone 1.
+milestone1_doc_path: ""   # vd: "docs/Milestone1_Report.pdf" (để trống nếu điền trực tiếp bên dưới)
+milestone1_changes:
+  - "<Thay đổi 1 so với Milestone 1 — nhóm tự điền từ tài liệu Milestone 1>"
+  - "<Thay đổi 2 so với Milestone 1 — nhóm tự điền từ tài liệu Milestone 1>"
+
+# Tài liệu tham khảo bổ sung (tùy chọn — chỉ thêm bài có DOI/URL xác thực; để [] nếu không thêm)
+extra_references: []
+# Ví dụ:
+# extra_references:
+#   - "Tác giả (Năm). Tên bài báo. Tạp chí. DOI: https://doi.org/..."
+
+# Thông tin nộp bài (dùng để cập nhật SUBMISSION.md)
+submission:
+  github_url: "<https://github.com/org/hcmc-traffic-platform>"
+  video_miniproject_url: "<Link YouTube unlisted hoặc Google Drive (anyone with link)>"
+  video_seminar_url: "<Link YouTube unlisted hoặc Google Drive (anyone with link)>"
+  seminar_slides_path: "<vd: seminar/CO5135_Seminar_Slides.pdf>"

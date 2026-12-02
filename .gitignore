@@ -24,6 +24,9 @@ data/baselines/
 data/models/
 data/enrichment/
 
+# Build / Submission Archives
+dist/
+
 # OS & Editor
 .DS_Store
 .vscode/

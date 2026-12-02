@@ -6,7 +6,7 @@ END_HOUR ?= 10
 SPEED ?= 120
 REPLAY_TOPIC ?= bus-gps-live-$(DAY)
 
-.PHONY: up down test replay local-backend local-frontend audit
+.PHONY: up down test replay local-backend local-frontend audit dist
 
 # Start local serving stack (Postgres + Kafka + FastAPI Backend :8000 + Vite Frontend :3000)
 up:
@@ -51,6 +51,9 @@ test:
 
 audit:
 	$(VENV_PY) scripts/audit_results.py
+
+dist:
+	$(VENV_PY) scripts/build_dist.py
 
 local-backend:
 	PYTHONPATH=backend $(VENV_PY) -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000

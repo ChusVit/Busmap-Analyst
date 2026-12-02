@@ -1,0 +1,64 @@
+# CO5135 Big Data — Submission Checklist (S10.3)
+
+> *(Sinh tự động bởi `scripts/build_submission.py` tại commit `4d3999e`. Tag `v1.0-final` **CHƯA** được tạo cho tới khi nhóm hoàn tất các mục bên dưới.)*
+
+---
+
+## 1. Checklist Gói Nộp (D1–D6 theo PLAN.md S10.3)
+
+| Mã | Hạng mục | Trạng thái | Đường dẫn file | Thông tin nhóm cần điền |
+|---|---|---|---|---|
+| **D1** | Báo cáo Mini-project (`CO5135_MiniProject_Final_<Nhom>.pdf`) | [ ] Bản nháp sẵn sàng (chờ điền placeholder & đổi tên nộp) | `report/final_report.pdf` (17 pages, 3.59 MB) | Tên nhóm `<Nhom>`, GVHD, ngôn ngữ, phân công, thay đổi so với Milestone 1 |
+| **D2** | Source code (GitHub tag `v1.0-final` + file `.zip`) | [ ] Chờ tạo tag sau khi chốt D1/D3 | `dist/hcmc-traffic-platform-<sha>.zip` (sinh bằng `make dist`) | Link GitHub: `<NHÓM ĐIỀN LINK GITHUB>` |
+| **D3** | Slides Mini-project (PDF) | [ ] Bản nháp sẵn sàng (chờ điền placeholder) | `report/slides.pdf` (13 pages, 2.62 MB) | GVHD, tên & MSSV thành viên, ngôn ngữ |
+| **D4** | Video Mini-project (YouTube unlisted / Drive anyone-with-link) | [ ] Chờ nhóm quay & kiểm ẩn danh | Kịch bản: `report/video_script.md` | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
+| **D5** | Slides Seminar (Track S — khác 10 bài giảng LMS) | [ ] Chờ nhóm bổ sung | `<NHÓM ĐIỀN ĐƯỜNG DẪN SLIDES SEMINAR>` | Chủ đề seminar & đối chiếu 10 bài giảng LMS |
+| **D6** | Video Seminar (Track S — riêng với D4) | [ ] Chờ nhóm quay & kiểm ẩn danh | — | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
+
+### Kiểm tra trước giờ nộp
+- [ ] Điền đầy đủ `team.yaml` (từ `team.example.yaml`) và chạy `.venv/bin/python scripts/finalize_placeholders.py --team team.yaml`
+- [ ] Chạy `make test` (24/24 PASS), `make audit` (PASS, 0 `-dirty`), và `.venv/bin/python scripts/independent_number_check.py` (0 unmatched)
+- [ ] Đổi tên `report/final_report.pdf` → `CO5135_MiniProject_Final_<Nhom>.pdf`
+- [ ] Kiểm tra mở link D4 và D6 trong cửa sổ ẩn danh (incognito)
+- [ ] Tạo tag `v1.0-final` trên commit sạch cuối cùng và chạy `make dist` để xuất file `.zip` D2
+- [ ] Nộp trên LMS trước **22:00 ngày 11/12/2026** và chụp màn hình xác nhận nộp
+
+---
+
+## 2. Danh sách Placeholder Còn Sót (Quét Tự Động)
+
+Tổng cộng còn **12** placeholder cần nhóm điền trước khi xuất bản nộp cuối:
+
+| File | Dòng | Placeholder |
+|---|---|---|
+| `report/final_report.md` | 4 | `[GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]` |
+| `report/final_report.md` | 5 | `[NGÔN NGỮ — CẦN NHÓM CHỐT: Tiếng Việt hoặc Tiếng Anh]` |
+| `report/final_report.md` | 6 | `[PHÂN CÔNG — CẦN NHÓM BỔ SUNG]` |
+| `report/final_report.md` | 46 | `[CẦN NHÓM BỔ SUNG — nếu nhóm muốn thêm tài liệu nghiên cứu giao thông/xe buýt cụ thể tại TP.HCM hoặc Việt Nam có DOI/URL xác thực]` |
+| `report/final_report.md` | 350 | `[MILESTONE 1 — CẦN NHÓM BỔ SUNG DỰA TRÊN BÁO CÁO MILESTONE 1 CỦA NHÓM]` |
+| `report/final_report.md` | 353 | `[PHÂN CÔNG — CẦN NHÓM BỔ SUNG TÊN, MSSV, VAI TRÒ VÀ TỶ LỆ ĐÓNG GÓP]` |
+| `report/slides.md` | 6 | `[GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]` |
+| `report/slides.md` | 7 | `[PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]` |
+| `report/slides.md` | 8 | `[NGÔN NGỮ]` |
+| `report/video_script.md` | 9 | `[GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]` |
+| `report/video_script.md` | 10 | `[PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]` |
+| `report/video_script.md` | 11 | `[NGÔN NGỮ]` |
+
+---
+
+## 3. Hướng dẫn Hoàn tất Placeholder Tự Động
+
+```bash
+# 1. Sao chép file mẫu và điền thông tin thật của nhóm
+cp team.example.yaml team.yaml
+
+# 2. (Tùy chọn) Chạy thử dry-run không ghi đè file trong repo
+.venv/bin/python scripts/finalize_placeholders.py --team team.yaml --dry-run
+
+# 3. Áp dụng vào report/slides/video_script/README, xuất lại PDF và chạy bộ kiểm số
+.venv/bin/python scripts/finalize_placeholders.py --team team.yaml
+
+# 4. Cập nhật lại SUBMISSION.md và đóng gói file zip sạch
+.venv/bin/python scripts/build_submission.py
+make dist
+```
