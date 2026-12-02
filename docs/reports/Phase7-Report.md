@@ -1,6 +1,6 @@
 # Phase 7 Report — Speed Layer (Kafka + Spark Structured Streaming) & Lambda Consistency
 
-> **Nguồn dữ liệu:** `results/07_streaming_metrics.json` (`git_sha=4ec6719-dirty`, `config_hash=0cbf5948ed8c`, `runtime_s=4.16` s) và `results/02_speed_validation.json` (`git_sha=d227e5d`).
+> **Nguồn dữ liệu:** `results/07_streaming_metrics.json` (`git_sha=99618fa`, `config_hash=62a0aebfbde6`, `runtime_s=5.58` s) và `results/02_speed_validation.json` (`git_sha=d227e5d`).
 > Báo cáo được sinh tự động bằng `scripts/generate_phase7_8_reports.py`.
 
 ## 1. Kiến trúc Speed Layer & Khắc phục REVIEW #6

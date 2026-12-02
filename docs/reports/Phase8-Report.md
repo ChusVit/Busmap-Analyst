@@ -22,7 +22,7 @@
 
 ## 3. Audit "Không bịa số" & Demo Replay Gate (S8.3 & S8.1b)
 
-- **`scripts/audit_results.py`:** kiểm tra `19/19` file `results/**/*.json` có `_meta` hợp lệ → `PASS`.
+- **`scripts/audit_results.py`:** kiểm tra `20/20` file `results/**/*.json` có `_meta` hợp lệ → `PASS`.
 - **Grep literal số trong `backend/app/` và `frontend/src/`:** 0 số kết quả phân tích gõ cứng; mọi hằng số còn lại đều là hằng kỹ thuật/UI (mã HTTP, cổng DB, tâm/zoom bản đồ, độ mờ layer, kích thước biểu đồ).
 - **Kiểm thử tự động (`make test`):** 22/22 test PASSED (gồm 4 test API với bài test lọc ô cũ > 15 phút & ô khác ngày + tốc độ có trọng số theo ping trên transaction rollback Postgres thật, và 18 test Spark ETL/Baselines/Leakage).
 - **Demo Replay (`make up` + `make replay DAY=2025-04-27`):** `make replay` tự động `TRUNCATE TABLE live_cell_state` trước khi phát lại (giữ nguyên `cell_state_history`). Ảnh chụp thực tế trong trạng thái replay ngày tổng duyệt 27/04 được lưu tại `results/figures/08_dashboard_live_replay_20250427.png`.

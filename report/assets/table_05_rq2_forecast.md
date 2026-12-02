@@ -1,6 +1,6 @@
 ### Bảng 5: Đánh giá mô hình dự báo ngắn hạn +15 / +30 phút, Onset & Độ vững theo ngày (RQ2)
 
-> **Nguồn:** `results/rq2/metrics.json` (`git_sha=f6a8ff1`)
+> **Nguồn:** `results/rq2/metrics.json` (`git_sha=82ab37a`)
 
 | Mô hình | MAE_r (+15m) | F1@τ_opt (+15m) | MAE_r (+30m) | F1@τ_opt (+30m) | Onset F1 (+15m) | Onset Recall (+15m) | True-Onset MAE_r (+15m) |
 |---|---:|---:|---:|---:|---:|---:|---:|

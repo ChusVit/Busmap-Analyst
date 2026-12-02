@@ -53,7 +53,7 @@ Tập dữ liệu GPS xe buýt TP.HCM được đưa qua bước staging Parquet
 
 ### Bảng 1: Tổng quan tập dữ liệu & Phễu làm sạch ETL (Phase 1–3)
 
-> **Nguồn:** `results/00_raw_inventory.json` (`git_sha=9471aa2`), `results/01_data_profile.json` (`git_sha=83fa881`), `results/02_etl_funnel.json` (`git_sha=bb00948`), `results/03_coverage.json` (`git_sha=a453432`)
+> **Nguồn:** `results/00_raw_inventory.json` (`git_sha=83881eb`), `results/01_data_profile.json` (`git_sha=83fa881`), `results/02_etl_funnel.json` (`git_sha=bb00948`), `results/03_coverage.json` (`git_sha=a453432`)
 
 - **Tổng quan dữ liệu thật:** `517` file shard, staging Parquet `1.357` GB (`103,022,631` pings); `528` xe buýt duy nhất (trung bình `455.9` xe/ngày đủ); `53` ngày lịch VN (`51` ngày đủ, từ `2025-03-20 07:00:00` đến `2025-05-11 06:59:59`).
 - **Trùng lặp chính xác `(vehicle, datetime)`:** tổng `4,683,352` bản ghi (`4.5459%`), gồm `1,712,559` trùng trong cùng shard (`1.6623%`) và `2,970,793` trùng khác shard (`2.8836%`). Quy ước tọa độ nguồn là `x = lng, y = lat` (`swapped_coords_fixed = 0`).
@@ -94,7 +94,7 @@ Hệ thống áp dụng **kiến trúc Lambda** tách biệt rõ lớp xử lý 
 
 ### Bảng 7: 5 khối bằng chứng phương pháp luận (S3.4)
 
-> **Nguồn:** `results/03_method_evidence.json` (`git_sha=00a6788`)
+> **Nguồn:** `results/03_method_evidence.json` (`git_sha=ce1f437`)
 
 | Khối bằng chứng | Chỉ số kiểm chứng chính | Giá trị đo từ `results/03_method_evidence.json` | Ý nghĩa thiết kế phương pháp |
 |---|---|---|---|
@@ -113,7 +113,7 @@ Loại trừ `101` ô bến bãi có `v_ff` (`is_terminal_cell`), tốc độ to
 
 ### Bảng 2: Ước lượng ùn tắc ban ngày 07–18h (RQ1, phi-terminal, lọc ≥ 150 m)
 
-> **Nguồn:** `results/rq1/time_of_day_profile.json` (`git_sha=ab7dd0c`), `results/rq1/sensitivity_threshold.json` (`git_sha=ab7dd0c`), `results/rq1/top20_congested_cells.csv`
+> **Nguồn:** `results/rq1/time_of_day_profile.json` (`git_sha=0698236`), `results/rq1/sensitivity_threshold.json` (`git_sha=0698236`), `results/rq1/top20_congested_cells.csv`
 
 - **So sánh cao điểm sáng vs chiều (ngày thường):** lúc `07h` đạt `v_sm = 18.01` km/h (`25.34%` slots kẹt), trong khi lúc `17h` giảm xuống `16.15` km/h (`32.98%` slots kẹt).
 - **Lưu ý độ nhạy `v_ff` trong Top-20:** hạng 1 (`hcmc_169_148`) và hạng 3 (`hcmc_168_146`) dùng `ff_source = fallback_hours`; khi giới hạn chỉ lấy ô `free_flow_hours`, độ trùng Jaccard giữa hai danh sách Top-20 là `0.8182` (`18/20` ô trùng).
@@ -145,7 +145,7 @@ Loại trừ `101` ô bến bãi có `v_ff` (`is_terminal_cell`), tốc độ to
 
 ### Bảng 8: Phân tích độ nhạy 5 trục RQ1 & Các ngày nhiễu luồng phụ / outage (ETL)
 
-> **Nguồn:** `results/rq1/sensitivity_threshold.json` (`git_sha=ab7dd0c`), `results/02_etl_funnel.json` (`git_sha=bb00948`)
+> **Nguồn:** `results/rq1/sensitivity_threshold.json` (`git_sha=0698236`), `results/02_etl_funnel.json` (`git_sha=bb00948`)
 
 **A. Độ nhạy các trục chính RQ1 (ban ngày ngày thường 07–18h):**
 
@@ -172,7 +172,7 @@ Trên `53` ngày điển hình (`13,309,209` lượt), tổng độ trễ kẹp 
 
 ### Bảng 3: Tổng hợp độ trễ xe buýt & Top-15 điểm nóng (RQ3, mức lượt, phi-terminal)
 
-> **Nguồn:** `results/rq3/rq3_summary.json` (`git_sha=8bf22c3`), `results/rq3/top50_by_total_delay.csv`, `results/cell_names.csv`
+> **Nguồn:** `results/rq3/rq3_summary.json` (`git_sha=6fcc6ec`), `results/rq3/top50_by_total_delay.csv`, `results/cell_names.csv`
 
 - **Phạm vi điển hình (`53` ngày):** `13,309,209` lượt, `3,265,142.1` bus-km, `167,945.32` bus-h vận hành.
 - **Tổng delay 3 cách tính:** Không kẹp = `47,218.09` bus-h · **Kẹp theo lượt (chính) = `52,664.94` bus-h** (`31.36%` giờ vận hành) · Kẹp theo segment = `57,230.98` bus-h (`+8.67%` so với kẹp theo lượt).
@@ -199,14 +199,14 @@ Trên `53` ngày điển hình (`13,309,209` lượt), tổng độ trễ kẹp 
 
 ![Bản đồ điểm nóng RQ3](assets/fig_03_rq3_hotspot_map.png)
 
-**Ý nghĩa & Quyết định gợi ý (MCPT):** Tổn thất bus-hours tập trung tại một nhóm nút giao/hành lang cửa ngõ vừa có `n_passes` lớn vừa có `delay_per_pass_sec` cao; nên ưu tiên giải pháp ưu tiên đèn tín hiệu/làn rẽ tại các điểm nóng có `ff_source = free_flow_hours` và ổn định qua cả bản có lẫn bản loại chế độ phân luồng 18–30/04.
+**Ý nghĩa & Quyết định gợi ý (MCPT):** Tổn thất bus-hours tập trung tại một nhóm nút giao/ô lưới vừa có `n_passes` lớn vừa có `delay_per_pass_sec` cao; nên ưu tiên giải pháp ưu tiên đèn tín hiệu/làn rẽ tại các điểm nóng có `ff_source = free_flow_hours` và ổn định qua cả bản có lẫn bản loại chế độ phân luồng 18–30/04.
 
 ### 7.3. RQ4 — Ước lượng tác động (DiD) kèm placebo cho phân luồng & cấm đường Lễ 30/04
-Chuỗi tỷ trọng bus-km trong polygon Quận 1 tự động phát hiện chế độ phân luồng kéo dài `13` ngày liên tiếp (`2025-04-18`–`2025-04-30`), khi tỷ trọng giảm từ median toàn kỳ `4.3002%` xuống `0.8966%–1.9418%`. Trong cả 4 sự kiện đã xác minh (`18/04`, `25/04`, `27/04`, `30/04`), phân tách `a + b = tổng` khớp tuyệt đối; kết quả chắc chắn nhất quán là **tốc độ tại vành đai 1 km giảm mạnh** (DiD âm từ `-6.30` đến `-5.29` km/h và xếp hạng cực trị nhất `1/6` hoặc `1/5` trên tập placebo). Ngược lại, biến động số lượt xe buýt tại vành đai đổi dấu giữa các sự kiện (`+14.85% / -11.41% / +19.13% / +6.55%`), phụ thuộc vào lịch hủy/điều chỉnh tuyến riêng từng ngày.
+Chuỗi tỷ trọng bus-km trong polygon Quận 1 tự động phát hiện chế độ phân luồng kéo dài `13` ngày liên tiếp (`2025-04-18`–`2025-04-30`), khi tỷ trọng giảm từ median toàn kỳ `4.3002%` xuống `0.8966%–1.9418%`. Trong cả 4 sự kiện đã xác minh (`18/04`, `25/04`, `27/04`, `30/04`), phân tách `a + b = tổng` khớp tuyệt đối; kết quả chắc chắn nhất quán là **tốc độ tại vành đai 1 km giảm mạnh** (DiD âm từ `-6.55` đến `-4.65` km/h và xếp hạng cực trị nhất `1/6` hoặc `1/5` trên tập placebo). Ngược lại, biến động số lượt xe buýt tại vành đai đổi dấu giữa các sự kiện (`+14.85% / -11.41% / +19.13% / +6.55%`).
 
 ### Bảng 4: Chế độ phân luồng 18–30/04, Phân tách DiD tổng/(a)/(b) & Kiểm định Placebo (RQ4)
 
-> **Nguồn:** `results/rq4/rq4_summary.json` (`git_sha=1e7c8ab`), `results/rq4/polygon_diversion_regime.csv`
+> **Nguồn:** `results/rq4/rq4_summary.json` (`git_sha=d39509e`), `results/rq4/polygon_diversion_regime.csv`
 
 - **Chế độ phân luồng tự phát hiện:** `2025-04-18` đến `2025-04-30` (`13` ngày liên tiếp); tỷ trọng bus-km trong polygon tụt từ median toàn kỳ `4.3002%` xuống `0.8966%–1.9418%` (hồi phục vào 01/05).
 - **Hiệu ứng (a) mô tả (05–20h, ngày không outage):** số lượt chuẩn hóa theo `rest` thay đổi `-57.18%` (polygon), `+3.14%` (vành đai 1 km); DiD vành đai vs rest = `-1.1566` km/h.
@@ -229,7 +229,7 @@ Trên tập test (`1,359,062` mẫu ở +15 phút), GBT (LODO) đạt `MAE_r = 0
 
 ### Bảng 5: Đánh giá mô hình dự báo ngắn hạn +15 / +30 phút, Onset & Độ vững theo ngày (RQ2)
 
-> **Nguồn:** `results/rq2/metrics.json` (`git_sha=f6a8ff1`)
+> **Nguồn:** `results/rq2/metrics.json` (`git_sha=82ab37a`)
 
 | Mô hình | MAE_r (+15m) | F1@τ_opt (+15m) | MAE_r (+30m) | F1@τ_opt (+30m) | Onset F1 (+15m) | Onset Recall (+15m) | True-Onset MAE_r (+15m) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -246,7 +246,7 @@ Trên tập test (`1,359,062` mẫu ở +15 phút), GBT (LODO) đạt `MAE_r = 0
 
 ### Bảng 9: Phân bố Placebo theo ngày (RQ4) & Độ vững theo từng ngày Test (RQ2, +15 phút)
 
-> **Nguồn:** `results/rq4/rq4_summary.json` (`git_sha=1e7c8ab`), `results/rq2/metrics.json` (`git_sha=f6a8ff1`)
+> **Nguồn:** `results/rq4/rq4_summary.json` (`git_sha=d39509e`), `results/rq2/metrics.json` (`git_sha=82ab37a`)
 
 **A. Phân bố DiD tốc độ vành đai (km/h) trên tập ngày Placebo sạch (RQ4):**
 
@@ -294,11 +294,11 @@ Trên tập test (`1,359,062` mẫu ở +15 phút), GBT (LODO) đạt `MAE_r = 0
 - **Batch ETL & Analytics:** Thời gian chạy ETL làm sạch toàn bộ `103,022,631` pings (`02_etl_funnel.json`) là `609.98` giây trên Spark local mode.
 - **Thông lượng & Độ trễ Speed Layer:** Đạt cực đại `34,253.8` msgs/s ở Kafka producer (`speed=0`) và `39,403.79` rows/s ở Spark Structured Streaming. Độ trễ `ingest → serving` đo sau `conn.commit()` đạt p50 = `1,630.0` ms (lượt soak).
 - **Ổn định dài hạn (Wall-Clock Gate ≥ 30 phút):** Lượt soak 05:00–22:00 ICT (`1,633,936` pings, 32x) chạy liên tục `1968.98` giây (`639` micro-batch, 0 crash), khớp 100% số dòng đầu vào, bộ nhớ state store tự giải phóng theo watermark `5` phút (đỉnh `11.12` MB, cuối `2.12` MB).
-- **Nhất quán Batch–Stream & Serving Live:** Giữ ping `speed = 0` trong `all_non_dwell` giảm `MAE_r` từ `0.1091` xuống `0.0816` và tăng `Cohen's kappa` nhị phân từ `0.5031` lên `0.7109` (01/04 07–10h). Serving Layer lọc độ mới `<= 15` phút và tính tốc độ trung bình có trọng số theo ping trên ô mới.
+- **Nhất quán Batch–Stream & Serving Live:** Giữ ping `speed = 0` trong `all_non_dwell` giảm `MAE_r` từ `0.1091` xuống `0.0816` và tăng `Cohen's kappa` nhị phân từ `0.5031` lên `0.7109` (01/04 07–10h). Serving Layer lọc độ mới `<= 15` phút và tính tốc độ trung bình có trọng số theo ping trên ô mới: tại snapshot ảnh chụp ngày 27/04 (`results/08_live_snapshot.json`), hệ thống hiển thị `1,413` ô mới (`201` ô cũ bị loại, `0` ô khác ngày), tốc độ trọng số ping = `19.56` km/h, `315` ô ùn/nặng.
 
 ### Bảng 6: Hiệu năng Speed Layer & Đối chiếu nhất quán Lambda (Phase 7)
 
-> **Nguồn:** `results/07_streaming_metrics.json` (`git_sha=4ec6719-dirty`)
+> **Nguồn:** `results/07_streaming_metrics.json` (`git_sha=99618fa`)
 
 | Lượt chạy | Pings (gửi=nhận) | Wall (s) | Producer (msgs/s) | Latency post-commit p50 / p95 (ms) | State mem max (MB) | MAE_r (all_non_dwell) | Bias_v (km/h) | Trùng / Trivial (%) | Kappa nhị phân |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|

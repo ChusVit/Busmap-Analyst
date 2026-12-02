@@ -1,6 +1,6 @@
 ### Bảng 1: Tổng quan tập dữ liệu & Phễu làm sạch ETL (Phase 1–3)
 
-> **Nguồn:** `results/00_raw_inventory.json` (`git_sha=9471aa2`), `results/01_data_profile.json` (`git_sha=83fa881`), `results/02_etl_funnel.json` (`git_sha=bb00948`), `results/03_coverage.json` (`git_sha=a453432`)
+> **Nguồn:** `results/00_raw_inventory.json` (`git_sha=83881eb`), `results/01_data_profile.json` (`git_sha=83fa881`), `results/02_etl_funnel.json` (`git_sha=bb00948`), `results/03_coverage.json` (`git_sha=a453432`)
 
 - **Tổng quan dữ liệu thật:** `517` file shard, staging Parquet `1.357` GB (`103,022,631` pings); `528` xe buýt duy nhất (trung bình `455.9` xe/ngày đủ); `53` ngày lịch VN (`51` ngày đủ, từ `2025-03-20 07:00:00` đến `2025-05-11 06:59:59`).
 - **Trùng lặp chính xác `(vehicle, datetime)`:** tổng `4,683,352` bản ghi (`4.5459%`), gồm `1,712,559` trùng trong cùng shard (`1.6623%`) và `2,970,793` trùng khác shard (`2.8836%`). Quy ước tọa độ nguồn là `x = lng, y = lat` (`swapped_coords_fixed = 0`).

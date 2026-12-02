@@ -1,6 +1,6 @@
 ### Bảng 6: Hiệu năng Speed Layer & Đối chiếu nhất quán Lambda (Phase 7)
 
-> **Nguồn:** `results/07_streaming_metrics.json` (`git_sha=4ec6719-dirty`)
+> **Nguồn:** `results/07_streaming_metrics.json` (`git_sha=99618fa`)
 
 | Lượt chạy | Pings (gửi=nhận) | Wall (s) | Producer (msgs/s) | Latency post-commit p50 / p95 (ms) | State mem max (MB) | MAE_r (all_non_dwell) | Bias_v (km/h) | Trùng / Trivial (%) | Kappa nhị phân |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|

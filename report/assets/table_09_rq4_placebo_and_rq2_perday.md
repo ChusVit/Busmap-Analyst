@@ -1,6 +1,6 @@
 ### Bảng 9: Phân bố Placebo theo ngày (RQ4) & Độ vững theo từng ngày Test (RQ2, +15 phút)
 
-> **Nguồn:** `results/rq4/rq4_summary.json` (`git_sha=1e7c8ab`), `results/rq2/metrics.json` (`git_sha=f6a8ff1`)
+> **Nguồn:** `results/rq4/rq4_summary.json` (`git_sha=d39509e`), `results/rq2/metrics.json` (`git_sha=82ab37a`)
 
 **A. Phân bố DiD tốc độ vành đai (km/h) trên tập ngày Placebo sạch (RQ4):**
 

@@ -1,6 +1,6 @@
 ### Bảng 7: 5 khối bằng chứng phương pháp luận (S3.4)
 
-> **Nguồn:** `results/03_method_evidence.json` (`git_sha=00a6788`)
+> **Nguồn:** `results/03_method_evidence.json` (`git_sha=ce1f437`)
 
 | Khối bằng chứng | Chỉ số kiểm chứng chính | Giá trị đo từ `results/03_method_evidence.json` | Ý nghĩa thiết kế phương pháp |
 |---|---|---|---|

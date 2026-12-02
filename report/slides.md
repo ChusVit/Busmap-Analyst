@@ -137,12 +137,12 @@
 *make up + make replay DAY=2025-04-27 (PostgreSQL + MapLibre Grid Polygons)*
 
 - Lõi cấm đường Quận 1 (polygon tím nét đứt) trống hẳn ô xe buýt, bao quanh bởi vành đai ùn tắc đỏ/cam.
-- Lọc độ mới ≤ 15 phút: hiển thị 1,413 ô mới (201 ô cũ bị loại, 0 ô khác ngày), tốc độ trọng số ping = 19.56 km/h.
+- Lọc độ mới ≤ 15 phút: hiển thị 1,413 ô mới (201 ô cũ bị loại, 0 ô khác ngày), tốc độ trọng số ping = 19.56 km/h (315 ô ùn/nặng).
 - Ngưỡng phân mức & độ tin cậy đọc động từ config/project.yaml qua /api/meta/thresholds.
 
 ![10. Live Demo — Parade Replay (2025-04-27)](assets/fig_07_dashboard_live_replay_20250427.png)
 
-> Nguồn: results/figures/08_dashboard_live_replay_20250427.png
+> Nguồn: results/08_live_snapshot.json & results/figures/08_dashboard_live_replay_20250427.png
 
 ---
 

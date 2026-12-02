@@ -77,7 +77,7 @@
 - **Người trình bày:** `[NGƯỜI TRÌNH BÀY]`
 - **Nội dung nói gợi ý:** Trình bày ngắn gọn trọng tâm *make up + make replay DAY=2025-04-27 (PostgreSQL + MapLibre Grid Polygons)*:
   - Nhấn mạnh: Lõi cấm đường Quận 1 (polygon tím nét đứt) trống hẳn ô xe buýt, bao quanh bởi vành đai ùn tắc đỏ/cam.
-  - Nhấn mạnh: Lọc độ mới ≤ 15 phút: hiển thị 1,413 ô mới (201 ô cũ bị loại, 0 ô khác ngày), tốc độ trọng số ping = 19.56 km/h.
+  - Nhấn mạnh: Lọc độ mới ≤ 15 phút: hiển thị 1,413 ô mới (201 ô cũ bị loại, 0 ô khác ngày), tốc độ trọng số ping = 19.56 km/h (315 ô ùn/nặng).
   - Nhấn mạnh: Ngưỡng phân mức & độ tin cậy đọc động từ config/project.yaml qua /api/meta/thresholds.
 - **Kịch bản thao tác Demo Live (chuyển sang màn hình Terminal + Trình duyệt):**
   1. Mở Terminal chạy `make up` → xác nhận Backend (`http://localhost:8000/docs`) và Web UI (`http://localhost:3000`) đã sẵn sàng.

@@ -1,6 +1,6 @@
 ### Bảng 3: Tổng hợp độ trễ xe buýt & Top-15 điểm nóng (RQ3, mức lượt, phi-terminal)
 
-> **Nguồn:** `results/rq3/rq3_summary.json` (`git_sha=8bf22c3`), `results/rq3/top50_by_total_delay.csv`, `results/cell_names.csv`
+> **Nguồn:** `results/rq3/rq3_summary.json` (`git_sha=6fcc6ec`), `results/rq3/top50_by_total_delay.csv`, `results/cell_names.csv`
 
 - **Phạm vi điển hình (`53` ngày):** `13,309,209` lượt, `3,265,142.1` bus-km, `167,945.32` bus-h vận hành.
 - **Tổng delay 3 cách tính:** Không kẹp = `47,218.09` bus-h · **Kẹp theo lượt (chính) = `52,664.94` bus-h** (`31.36%` giờ vận hành) · Kẹp theo segment = `57,230.98` bus-h (`+8.67%` so với kẹp theo lượt).

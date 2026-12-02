@@ -1,6 +1,6 @@
 ### Bảng 4: Chế độ phân luồng 18–30/04, Phân tách DiD tổng/(a)/(b) & Kiểm định Placebo (RQ4)
 
-> **Nguồn:** `results/rq4/rq4_summary.json` (`git_sha=1e7c8ab`), `results/rq4/polygon_diversion_regime.csv`
+> **Nguồn:** `results/rq4/rq4_summary.json` (`git_sha=d39509e`), `results/rq4/polygon_diversion_regime.csv`
 
 - **Chế độ phân luồng tự phát hiện:** `2025-04-18` đến `2025-04-30` (`13` ngày liên tiếp); tỷ trọng bus-km trong polygon tụt từ median toàn kỳ `4.3002%` xuống `0.8966%–1.9418%` (hồi phục vào 01/05).
 - **Hiệu ứng (a) mô tả (05–20h, ngày không outage):** số lượt chuẩn hóa theo `rest` thay đổi `-57.18%` (polygon), `+3.14%` (vành đai 1 km); DiD vành đai vs rest = `-1.1566` km/h.

@@ -1,6 +1,6 @@
 ### Bảng 2: Ước lượng ùn tắc ban ngày 07–18h (RQ1, phi-terminal, lọc ≥ 150 m)
 
-> **Nguồn:** `results/rq1/time_of_day_profile.json` (`git_sha=ab7dd0c`), `results/rq1/sensitivity_threshold.json` (`git_sha=ab7dd0c`), `results/rq1/top20_congested_cells.csv`
+> **Nguồn:** `results/rq1/time_of_day_profile.json` (`git_sha=0698236`), `results/rq1/sensitivity_threshold.json` (`git_sha=0698236`), `results/rq1/top20_congested_cells.csv`
 
 - **So sánh cao điểm sáng vs chiều (ngày thường):** lúc `07h` đạt `v_sm = 18.01` km/h (`25.34%` slots kẹt), trong khi lúc `17h` giảm xuống `16.15` km/h (`32.98%` slots kẹt).
 - **Lưu ý độ nhạy `v_ff` trong Top-20:** hạng 1 (`hcmc_169_148`) và hạng 3 (`hcmc_168_146`) dùng `ff_source = fallback_hours`; khi giới hạn chỉ lấy ô `free_flow_hours`, độ trùng Jaccard giữa hai danh sách Top-20 là `0.8182` (`18/20` ô trùng).

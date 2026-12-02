@@ -1,6 +1,6 @@
 ### Bảng 8: Phân tích độ nhạy 5 trục RQ1 & Các ngày nhiễu luồng phụ / outage (ETL)
 
-> **Nguồn:** `results/rq1/sensitivity_threshold.json` (`git_sha=ab7dd0c`), `results/02_etl_funnel.json` (`git_sha=bb00948`)
+> **Nguồn:** `results/rq1/sensitivity_threshold.json` (`git_sha=0698236`), `results/02_etl_funnel.json` (`git_sha=bb00948`)
 
 **A. Độ nhạy các trục chính RQ1 (ban ngày ngày thường 07–18h):**
 
