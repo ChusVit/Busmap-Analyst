@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/05_rq1_estimation.py",
-    "git_sha": "ab7dd0c",
-    "generated_at": "2026-12-02T14:22:46+07:00",
+    "git_sha": "0698236",
+    "generated_at": "2026-12-03T00:25:52+07:00",
     "input": "data/lake/segments",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "valid segments, NOT is_outage_slot",
     "rows_in": 88805467,
-    "runtime_s": 67.47,
-    "config_hash": "7634969d4674"
+    "runtime_s": 63.93,
+    "config_hash": "62a0aebfbde6"
   },
   "data": {
     "scope": "all valid segments (data/lake/segments/), NOT is_outage_slot",

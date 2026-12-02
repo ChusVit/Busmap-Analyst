@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/05_rq1_estimation.py",
-    "git_sha": "ab7dd0c",
-    "generated_at": "2026-12-02T14:22:28+07:00",
+    "git_sha": "0698236",
+    "generated_at": "2026-12-03T00:25:39+07:00",
     "input": "data/lake/cell_slot + data/lake/baselines/free_flow + data/lake/segments",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "weekday daytime 7-18h, NOT outage, NOT parade_window",
     "rows_in": 5003680,
-    "runtime_s": 49.27,
-    "config_hash": "7634969d4674"
+    "runtime_s": 50.82,
+    "config_hash": "62a0aebfbde6"
   },
   "data": {
     "scope": "typical weekday daytime (hour_vn 7..18), NOT is_outage_slot, NOT parade_window; axes 1-4 exclude terminal cells (1,833 cells), axis 5 compares with vs without terminal cells",
