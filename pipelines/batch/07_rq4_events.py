@@ -324,16 +324,23 @@ def main() -> None:
     for r in daily_zone_rows:
         dz_map.setdefault(str(r["date_vn"]), {})[str(r["zone"])] = float(r["tot_d"] or 0.0) / 1000.0
 
-    # Pre-regime baseline median polygon share (full days < reg_start)
-    pre_shares = []
+    # Non-circular baseline: median polygon share across ALL full days (excl. truncated first & last days only)
+    all_full_shares = []
     for d in all_dates:
-        if start_date_truncated < d < reg_start:
+        if start_date_truncated < d < end_date_truncated:
             zm = dz_map.get(d, {})
             tot = sum(zm.values())
             if tot > 0:
-                pre_shares.append(100.0 * zm.get("polygon", 0.0) / tot)
+                all_full_shares.append(100.0 * zm.get("polygon", 0.0) / tot)
+    all_full_med_share = _median(all_full_shares)
+    detect_thresh_pct = 0.5 * all_full_med_share
+
+    pre_shares = [
+        100.0 * dz_map[d].get("polygon", 0.0) / sum(dz_map[d].values())
+        for d in all_dates
+        if start_date_truncated < d < reg_start and d in dz_map and sum(dz_map[d].values()) > 0
+    ]
     pre_med_share = _median(pre_shares)
-    detect_thresh_pct = 0.5 * pre_med_share
 
     regime_series: List[Dict[str, Any]] = []
     detected_dates: List[str] = []
@@ -466,7 +473,18 @@ def main() -> None:
                 "delta_n_passes_pct": round(100.0 * (tm_p - cm_p) / cm_p, 2) if cm_p > 0 else None,
             }
 
-        # DiD ring_1km vs rest
+        # Ratio-of-ratios relative to rest for n_passes (Lesson 34)
+        rest_chg = zones_out["rest"]["delta_n_passes_pct"]
+        for z in ["polygon", "ring_1km", "rest"]:
+            z_chg = zones_out[z]["delta_n_passes_pct"]
+            if z_chg is not None and rest_chg is not None and (100.0 + rest_chg) > 0:
+                zones_out[z]["delta_n_passes_rel_to_rest_pct"] = round(
+                    100.0 * (((100.0 + z_chg) / (100.0 + rest_chg)) - 1.0), 2
+                )
+            else:
+                zones_out[z]["delta_n_passes_rel_to_rest_pct"] = None
+
+        # DiD ring_1km vs rest (skip bootstrap CI when n_controls < 4 per Lesson 36)
         valid_c = [d for d in ctrl_dates if (d, "ring_1km") in zd and (d, "rest") in zd]
         valid_t = [d for d in treat_dates if (d, "ring_1km") in zd and (d, "rest") in zd]
         if valid_t and valid_c:
@@ -474,7 +492,7 @@ def main() -> None:
             t_rest_v = sum(zd[(d, "rest")]["v_sm"] for d in valid_t) / len(valid_t)
             t_ring_r = sum(zd[(d, "ring_1km")]["med_r"] for d in valid_t) / len(valid_t)
             t_rest_r = sum(zd[(d, "rest")]["med_r"] for d in valid_t) / len(valid_t)
-            if compute_bootstrap and len(valid_t) == 1:
+            if compute_bootstrap and len(valid_t) == 1 and len(valid_c) >= 4:
                 did_v = _bootstrap_ci(
                     t_ring_v,
                     [zd[(d, "ring_1km")]["v_sm"] for d in valid_c],
@@ -496,8 +514,12 @@ def main() -> None:
                 c_rest_v = sum(zd[(d, "rest")]["v_sm"] for d in valid_c) / len(valid_c)
                 c_ring_r = sum(zd[(d, "ring_1km")]["med_r"] for d in valid_c) / len(valid_c)
                 c_rest_r = sum(zd[(d, "rest")]["med_r"] for d in valid_c) / len(valid_c)
+                skip_note = f"omitted_n_controls_lt_4 (n={len(valid_c)})" if (compute_bootstrap and len(valid_c) < 4) else None
                 did_v = {"point": round((t_ring_v - c_ring_v) - (t_rest_v - c_rest_v), 4)}
                 did_r = {"point": round((t_ring_r - c_ring_r) - (t_rest_r - c_rest_r), 4)}
+                if skip_note:
+                    did_v["bootstrap_ci_note"] = skip_note
+                    did_r["bootstrap_ci_note"] = skip_note
         else:
             did_v, did_r = {"point": None}, {"point": None}
 
@@ -556,26 +578,36 @@ def main() -> None:
         }
 
     # ------------------------------------------------------------------
-    # 4. Requirement 3(a): Regime effect (non-parade regime days vs pre-regime clean days, 05-20h)
+    # 4. Requirement 3(a): Regime effect (OUTAGE-FREE non-parade regime vs OUTAGE-FREE pre-regime, 05-20h)
     # ------------------------------------------------------------------
-    print("[S5.2b] Estimating Effect (a): multi-day polygon diversion regime (non-parade regime vs pre-regime, 05-20h)...")
+    print("[S5.2c] Estimating Effect (a) descriptive (05-20h, EXCLUDING days with outage in 05-20h)...")
     rng = random.Random(boot_seed)
     day_05_20_slots = list(range(5 * 4, 21 * 4))  # 05:00..20:59
+    day_05_20_set = set(day_05_20_slots)
     regime_non_parade_all = [
         d for d in all_dates
         if reg_start <= d <= reg_end and d not in parade_date_set and d not in holidays
     ]
-    pre_regime_clean_all = [
-        d for d in all_dates
-        if start_date_truncated < d < reg_start and d not in holidays and d not in parade_date_set
+    regime_non_parade_05_20_clean = [
+        d for d in regime_non_parade_all if len(outage_slots_by_date.get(d, set()) & day_05_20_set) == 0
     ]
-    effect_a_res = _eval_comparison(regime_non_parade_all, pre_regime_clean_all, day_05_20_slots, rng, compute_bootstrap=False)
+    pre_regime_clean_05_20 = [
+        d for d in all_dates
+        if start_date_truncated < d < reg_start
+        and d not in holidays
+        and d not in parade_date_set
+        and len(outage_slots_by_date.get(d, set()) & day_05_20_set) == 0
+    ]
+    effect_a_res = _eval_comparison(
+        regime_non_parade_05_20_clean, pre_regime_clean_05_20, day_05_20_slots, rng, compute_bootstrap=False
+    )
     print(
-        f"  Effect (a) regime (n={len(regime_non_parade_all)} vs {len(pre_regime_clean_all)} pre-regime): "
-        f"poly passes={effect_a_res['zones']['polygon']['delta_n_passes_pct']}%, "
-        f"ring passes={effect_a_res['zones']['ring_1km']['delta_n_passes_pct']}%, "
+        f"  Effect (a) 05-20h clean (n={len(regime_non_parade_05_20_clean)} vs {len(pre_regime_clean_05_20)} pre): "
+        f"poly={effect_a_res['zones']['polygon']['delta_n_passes_pct']}% (rel_rest={effect_a_res['zones']['polygon']['delta_n_passes_rel_to_rest_pct']}%), "
+        f"ring={effect_a_res['zones']['ring_1km']['delta_n_passes_pct']}% (rel_rest={effect_a_res['zones']['ring_1km']['delta_n_passes_rel_to_rest_pct']}%), "
+        f"rest={effect_a_res['zones']['rest']['delta_n_passes_pct']}%, "
         f"DiD_ring={effect_a_res['did_ring_vs_rest_v_sm_kmh']['point']} km/h, "
-        f"lost_cells={effect_a_res['detour_lost']['total']} ({effect_a_res['detour_lost']['by_zone']})"
+        f"lost={effect_a_res['detour_lost']['total']} ({effect_a_res['detour_lost']['by_zone']})"
     )
 
     # ------------------------------------------------------------------
@@ -623,10 +655,39 @@ def main() -> None:
         ]
 
         res_total = _eval_comparison([d_ev], clean_pre_ctrls, eff_slots, rng, compute_bootstrap=True)
+        res_a_win = _eval_comparison(reg_clean_ctrls, clean_pre_ctrls, eff_slots, rng, compute_bootstrap=False)
         res_inc_b = _eval_comparison([d_ev], reg_clean_ctrls, eff_slots, rng, compute_bootstrap=True)
 
-        # Save detour CSV rows tagged with attribution ("total_a_plus_b" and "incremental_b_closure_only")
-        for tag, res_obj in [("total_a_plus_b", res_total), ("incremental_b_closure_only", res_inc_b)]:
+        # Decomposition identity check: a + b vs total (all measured on exact same eff_slots)
+        a_v = res_a_win["did_ring_vs_rest_v_sm_kmh"]["point"]
+        b_v = res_inc_b["did_ring_vs_rest_v_sm_kmh"]["point"]
+        t_v = res_total["did_ring_vs_rest_v_sm_kmh"]["point"]
+        a_r = res_a_win["did_ring_vs_rest_median_r"]["point"]
+        b_r = res_inc_b["did_ring_vs_rest_median_r"]["point"]
+        t_r = res_total["did_ring_vs_rest_median_r"]["point"]
+        decomp_check = {
+            "a_did_v_sm_kmh": a_v,
+            "b_did_v_sm_kmh": b_v,
+            "a_plus_b_did_v_sm_kmh": round(a_v + b_v, 4) if (a_v is not None and b_v is not None) else None,
+            "total_did_v_sm_kmh": t_v,
+            "delta_a_plus_b_minus_total_v_sm_kmh": round((a_v + b_v) - t_v, 4)
+            if (a_v is not None and b_v is not None and t_v is not None)
+            else None,
+            "a_did_median_r": a_r,
+            "b_did_median_r": b_r,
+            "a_plus_b_did_median_r": round(a_r + b_r, 4) if (a_r is not None and b_r is not None) else None,
+            "total_did_median_r": t_r,
+            "delta_a_plus_b_minus_total_median_r": round((a_r + b_r) - t_r, 4)
+            if (a_r is not None and b_r is not None and t_r is not None)
+            else None,
+        }
+
+        # Save detour CSV rows tagged with attribution
+        for tag, res_obj in [
+            ("total_a_plus_b", res_total),
+            ("effect_a_regime_in_window", res_a_win),
+            ("effect_b_closure_only", res_inc_b),
+        ]:
             for row in res_obj["_lost_rows"]:
                 all_lost_csv.append({"event_date": d_ev, "effect_attribution": tag, **row})
             for row in res_obj["_surge_rows"]:
@@ -669,12 +730,23 @@ def main() -> None:
             "effect_total_a_plus_b_vs_clean_pre_regime": {
                 k: v for k, v in res_total.items() if not k.startswith("_")
             },
+            "effect_a_regime_in_event_window": {
+                k: v for k, v in res_a_win.items() if not k.startswith("_")
+            },
             "effect_b_incremental_closure_vs_regime_non_parade": {
                 k: v for k, v in res_inc_b.items() if not k.startswith("_")
             },
+            "decomposition_check_a_plus_b_vs_total": decomp_check,
             "placebo_test_clean_same_dow_all": {
                 "clean_dow_pool_dates": clean_dow_pool,
                 "n_placebo_days": len(placebo_by_date),
+                "min_achievable_p_value": round(1.0 / (len(placebo_by_date) + 1), 4),
+                "min_achievable_p_fraction": f"1/{len(placebo_by_date) + 1}",
+                "non_independence_note": (
+                    "2025-04-18 and 2025-04-25 share the exact same Friday placebo pool and are NOT independent."
+                    if d_ev in ("2025-04-18", "2025-04-25")
+                    else "Independent day-of-week placebo pool."
+                ),
                 "event_vs_full_clean_pool_did_v_sm_kmh": ev_did_pool,
                 "event_vs_full_clean_pool_lost_poly_or_ring": ev_lost_pool,
                 "placebo_did_v_sm_kmh_min": round(min(p_dids), 4) if p_dids else None,
@@ -907,18 +979,24 @@ def main() -> None:
             "detected_regime_start": det_start,
             "detected_regime_end": det_end,
             "detected_n_days": len(detected_dates),
+            "all_full_days_median_polygon_share_pct": round(all_full_med_share, 4),
             "pre_regime_median_polygon_share_pct": round(pre_med_share, 4),
-            "detection_threshold_pct_lt": round(detect_thresh_pct, 4),
+            "detection_threshold_pct_lt_half_all_full_median": round(detect_thresh_pct, 4),
             "in_regime_polygon_share_pct_min": min(reg_shares) if reg_shares else None,
             "in_regime_polygon_share_pct_max": max(reg_shares) if reg_shares else None,
             "post_regime_median_polygon_share_pct": round(_median(post_shares), 4) if post_shares else None,
             "source_note": reg_cfg["source_note"],
             "daily_series_csv": "results/rq4/polygon_diversion_regime.csv",
         },
-        "effect_a_diversion_regime_05_20h": {
-            "regime_non_parade_dates": regime_non_parade_all,
-            "pre_regime_clean_dates_count": len(pre_regime_clean_all),
+        "effect_a_diversion_regime_05_20h_outage_free_descriptive": {
+            "regime_non_parade_outage_free_dates": regime_non_parade_05_20_clean,
+            "pre_regime_outage_free_dates_count": len(pre_regime_clean_05_20),
             **{k: v for k, v in effect_a_res.items() if not k.startswith("_")},
+        },
+        "rq3_top20_in_polygon_or_ring_1km": {
+            "count": sum(1 for c in rq3_top20_ids if cell_zone_map.get(c) in ("polygon", "ring_1km")),
+            "total": len(rq3_top20_ids),
+            "cells": [c for c in rq3_top20_ids if cell_zone_map.get(c) in ("polygon", "ring_1km")],
         },
         "verified_parade_events": event_results,
         "gate_detour_spatial_concentration": {

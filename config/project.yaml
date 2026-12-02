@@ -19,6 +19,7 @@ paths:
   lake_pings: "data/lake/pings"
   lake_segments: "data/lake/segments"
   lake_cell_slot: "data/lake/cell_slot"
+  lake_features: "data/lake/features"
   baselines_dir: "data/lake/baselines"
   models_dir: "data/models"
   results_dir: "results"
@@ -174,13 +175,6 @@ calendar:
   # District 1 Parade Closure Core Bounding Polygon (Cầu Ba Son - Tôn Đức Thắng -
   # Nguyễn Bỉnh Khiêm - Nguyễn Đình Chiểu - Đinh Tiên Hoàng - Võ Văn Tần -
   # Hai Bà Trưng - Lý Tự Trọng - CMT8 - Nguyễn Du - Nguyễn Thị Minh Khai)
-  parade_window_end_inclusive: true
-  polygon_diversion_regime:
-    start: "2025-04-18"
-    end: "2025-04-30"
-    start_hour_ict: 5
-    detection_method: "daily polygon bus-km share of network (05-20h, NOT outage) < 0.5 * pre-regime median (drops from ~4.3% to 1.4-1.9% across 2025-04-18..2025-04-30, recovers on 2025-05-01)"
-    source_note: "Data-driven detection; partial media alignment (Le Duan median barrier removal from 2025-04-17; timed restrictions on >20 District 1 streets 2025-04-22..2025-04-30)"
   parade_closure_polygon_wgs84:
     - [106.6885, 10.7740]
     - [106.6935, 10.7855]
@@ -189,6 +183,14 @@ calendar:
     - [106.7045, 10.7715]
     - [106.6930, 10.7705]
     - [106.6885, 10.7740]
+
+  parade_window_end_inclusive: true
+  polygon_diversion_regime:
+    start: "2025-04-18"
+    end: "2025-04-30"
+    start_hour_ict: 5
+    detection_method: "daily polygon bus-km share of network (05-20h, NOT outage) < 0.5 * all-full-days median (drops from ~4.3% to 0.9-1.9% across 2025-04-18..2025-04-30, recovers on 2025-05-01)"
+    source_note: "Data-driven detection; partial media alignment (Le Duan median barrier removal from 2025-04-17; timed restrictions on >20 District 1 streets 2025-04-22..2025-04-30)"
 
 splits:
   # Fixed per REVIEW #1 (PLAN.md S6.2):
