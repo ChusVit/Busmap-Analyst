@@ -1,0 +1,68 @@
+{
+  "_meta": {
+    "script": "scripts/snapshot_live_state.py",
+    "git_sha": "1927932",
+    "generated_at": "2026-12-03T00:03:23+07:00",
+    "input": "postgres://localhost:5432/hcmc_traffic/live_cell_state",
+    "date_range": [
+      "2025-04-27",
+      "2025-04-27"
+    ],
+    "filters": "date_vn == latest_date AND window_end >= max(window_end) - 15 min",
+    "rows_in": 1614,
+    "runtime_s": 0.027,
+    "config_hash": "62a0aebfbde6"
+  },
+  "data": {
+    "replay_date_vn": "2025-04-27",
+    "live_staleness_minutes": 15,
+    "screenshot_ref": "results/figures/08_dashboard_live_replay_20250427.png",
+    "total_rows_in_table": 1614,
+    "by_date_vn": {
+      "2025-04-27": 1614
+    },
+    "by_age_bucket": {
+      "fresh_le_staleness": {
+        "n_cells": 1413,
+        "sum_pings": 5119,
+        "ping_weighted_v_kmh": 19.56
+      },
+      "stale_15_to_60m": {
+        "n_cells": 147,
+        "sum_pings": 353,
+        "ping_weighted_v_kmh": 21.65
+      },
+      "stale_gt_60m": {
+        "n_cells": 54,
+        "sum_pings": 162,
+        "ping_weighted_v_kmh": 20.49
+      },
+      "other_date": {
+        "n_cells": 0,
+        "sum_pings": 0,
+        "ping_weighted_v_kmh": null
+      }
+    },
+    "fresh_summary": {
+      "n_cells_fresh": 1413,
+      "n_cells_excluded_stale": 201,
+      "n_cells_other_date": 0,
+      "ping_weighted_speed_kmh": 19.56,
+      "total_pings_fresh": 5119,
+      "n_congested_or_severe": 315,
+      "by_level": {
+        "congested": 169,
+        "free_flow": 752,
+        "moderate": 346,
+        "severe": 146
+      },
+      "by_confidence": {
+        "high": 67,
+        "low": 1029,
+        "medium": 317
+      },
+      "latest_window_start_ict": "2025-04-27T09:40:00+07:00",
+      "latest_window_end_ict": "2025-04-27T09:55:00+07:00"
+    }
+  }
+}
