@@ -106,7 +106,7 @@ $ JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
 
 - Định nghĩa (từ `config/project.yaml`): sau dedup exact toàn cục, cùng `vehicle`, `0 < dt <= 9s`, và (`round(x,5), round(y,5)` trùng nhau HOẶC khoảng cách `< 5.0 m`).
 - Tổng số ping near-duplicate: `3,056,363` (`3.108%` trên `98,339,279` dòng dedup), trong đó **`93.76%` (~94%) nằm trong cùng shard** (`2,865,721 / 3,056,363`), chỉ `190,642` (`6.24%`) là xuyên shard.
-- **Nguyên nhân (theo `PLAN.md` facts REVIEW #2b):** Không phải do shard chồng thời gian, mà do một **luồng ping phụ báo lại vị trí cũ với timestamp mới** (xe đỗ ping đều 20s nhưng xen thêm các ping ở `:29` và `:59` cùng vị trí).
+- **Nguyên nhân (đối chiếu từ `results/01_data_profile.json` và `results/03_method_evidence.json` [`aux_copy_direction`]):** Không phải do shard chồng thời gian (`93.76%` cùng shard trên toàn tập; riêng `26/03` là `99.38%` cùng shard, còn `18/04` có `75.94%` xuyên shard), mà do luồng ping phụ chứa bản sao fix với timestamp lệch.
 - Biến động theo ngày (`near_duplicates_measurement_only.by_date_vn`):
   - Ngày bình thường: khoảng `1.00%`–`1.67%` (vd. `2025-04-01`: `1.4249%`, `2025-04-15`: `1.3272%`).
   - Các ngày xuất hiện luồng ping phụ ở mức cao: `2025-03-25` (`10.5155%`), `2025-03-26` (`11.0692%`), `2025-03-27` (`10.7371%`), `2025-03-28` (`10.8488%`), `2025-03-29` (`10.7389%`), `2025-03-30` (`10.7741%`), `2025-04-14` (`6.5732%`), `2025-04-18` (`7.0058%`), `2025-04-21` (`5.3903%`), `2025-04-25` (`5.854%`).

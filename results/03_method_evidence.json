@@ -1,0 +1,194 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/03_method_evidence.py",
+    "git_sha": "00a6788",
+    "generated_at": "2026-12-02T13:37:46+07:00",
+    "input": "data/lake/cell_slot + data/lake/segments + data/lake/baselines/free_flow + data/lake/staging",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "5 methodological evidence blocks per PLAN.md S3.4",
+    "rows_in": null,
+    "runtime_s": 42.29,
+    "config_hash": "a319f051131a"
+  },
+  "data": {
+    "thin_slot_bias": {
+      "scope": "train, weekday, hour_vn 7..18, NOT is_outage_slot, cells with v_ff",
+      "thin_lt_150m": {
+        "n_slots": 84550,
+        "pct_r_lt_0_4": 26.7629,
+        "pct_r_gt_1_2": 2.4317,
+        "mean_n_segments": 2.139,
+        "mean_total_dt_sec": 27.56,
+        "median_v_sm_kmh": 18.654,
+        "median_r": 0.6486
+      },
+      "thick_ge_150m": {
+        "n_slots": 1061083,
+        "pct_r_lt_0_4": 5.9681,
+        "pct_r_gt_1_2": 1.4089,
+        "mean_n_segments": 11.67,
+        "mean_total_dt_sec": 164.3,
+        "median_v_sm_kmh": 21.559,
+        "median_r": 0.766
+      },
+      "paired_same_cell_slot": {
+        "n_cell_slot_pairs": 27124,
+        "median_v_thin_over_v_thick": 0.8617,
+        "thin_slower_pct": 13.83
+      }
+    },
+    "reliability_filter_speed_bias": {
+      "scope": "train, weekday, free_flow_hours [5, 6], NOT is_outage_slot",
+      "retention_pct_by_speed_band": {
+        "20_to_35": {
+          "total_slots": 88348,
+          "dt_ge_60s_retention_pct": 64.65,
+          "dist_ge_150m_retention_pct": 92.72,
+          "n_buses_ge_2_retention_pct": 71.87
+        },
+        "lt_20": {
+          "total_slots": 66357,
+          "dt_ge_60s_retention_pct": 82.93,
+          "dist_ge_150m_retention_pct": 87.78,
+          "n_buses_ge_2_retention_pct": 75.58
+        },
+        "ge_35": {
+          "total_slots": 31256,
+          "dt_ge_60s_retention_pct": 44.65,
+          "dist_ge_150m_retention_pct": 92.41,
+          "n_buses_ge_2_retention_pct": 61.61
+        }
+      },
+      "common_cells_primary_v_ff": {
+        "common_cells_count": 951,
+        "median_v_ff_unfiltered_kmh": 26.158,
+        "median_v_ff_dt_ge_60s_kmh": 25.4,
+        "median_v_ff_dt_ge_120s_kmh": 23.71,
+        "median_v_ff_dist_ge_150m_kmh": 26.163,
+        "median_v_ff_nbuses_ge_2_kmh": 25.635,
+        "median_ratio_dt60_vs_unfiltered": 0.9897,
+        "median_ratio_dt120_vs_unfiltered": 0.9491,
+        "median_ratio_dist150_vs_unfiltered": 1.0,
+        "median_ratio_nb2_vs_unfiltered": 0.9962
+      }
+    },
+    "vff_unit_consistency": {
+      "common_cells_count": 1889,
+      "median_v_ff_seg_kmh": 32.378,
+      "median_v_ff_sm_kmh": 29.85,
+      "v_ff_seg_over_v_ff_sm_p50": 1.0739,
+      "v_ff_seg_over_v_ff_sm_p95": 1.3702,
+      "v_ff_seg_over_v_ff_sm_p99": 1.5735,
+      "daytime_weekday_train_slots": 1159683,
+      "using_v_ff_seg": {
+        "median_r": 0.6794,
+        "pct_r_lt_0_4": 11.7101
+      },
+      "using_v_ff_sm": {
+        "median_r": 0.7608,
+        "pct_r_lt_0_4": 7.5541
+      }
+    },
+    "layover_location": {
+      "total_engine_on_layover_bus_hours": 49288.37,
+      "pct_time_in_top50_cells": 92.21,
+      "top50_cells_in_depot_top200_count": 50,
+      "pct_top50_time_in_depot_top200": 100.0,
+      "pct_total_time_outside_depot_peak_7_9_17_19_exclusive": 0.76,
+      "pct_total_time_outside_depot_peak_7_9_17_19_inclusive": 1.08
+    },
+    "aux_copy_direction": {
+      "evaluation_date": "2025-03-26",
+      "evaluated_pairs_with_valid_neighbors": 115230,
+      "ambiguous_diff_lt_3kmh_count": 31547,
+      "ambiguous_pct_of_all": 27.38,
+      "decidable_pairs": 83683,
+      "earlier_better_count": 56450,
+      "later_better_count": 27233,
+      "earlier_better_pct_of_decidable": 67.46,
+      "later_better_pct_of_decidable": 32.54,
+      "same_vs_cross_shard_by_date": {
+        "2025-03-26": {
+          "n_moving_dup_pairs": 115455,
+          "same_shard_pairs": 114739,
+          "same_shard_pct": 99.38,
+          "cross_shard_pct": 0.62
+        },
+        "2025-04-18": {
+          "n_moving_dup_pairs": 82831,
+          "same_shard_pairs": 19930,
+          "same_shard_pct": 24.06,
+          "cross_shard_pct": 75.94
+        }
+      }
+    },
+    "gate_comparison_vs_plan_facts": {
+      "b1_thin_r_lt_04_vs_26_8": {
+        "actual": 26.7629,
+        "ref": 26.8,
+        "rel_diff_pct": -0.14
+      },
+      "b1_thick_r_lt_04_vs_6_0": {
+        "actual": 5.9681,
+        "ref": 6.0,
+        "rel_diff_pct": -0.53
+      },
+      "b1_thin_slower_pct_vs_14": {
+        "actual": 13.83,
+        "ref": 14.0,
+        "rel_diff_pct": -1.21
+      },
+      "b2_dt60_lt20_vs_82_9": {
+        "actual": 82.93,
+        "ref": 82.9,
+        "rel_diff_pct": 0.04
+      },
+      "b2_dt60_ge35_vs_44_6": {
+        "actual": 44.65,
+        "ref": 44.6,
+        "rel_diff_pct": 0.11
+      },
+      "b3_daytime_r_lt04_seg_vs_11_5": {
+        "actual": 11.7101,
+        "ref": 11.5,
+        "rel_diff_pct": 1.83
+      },
+      "b3_daytime_r_lt04_sm_vs_7_5": {
+        "actual": 7.5541,
+        "ref": 7.5,
+        "rel_diff_pct": 0.72
+      },
+      "b4_top50_pct_vs_95": {
+        "actual": 92.21,
+        "ref": 95.0,
+        "rel_diff_pct": -2.94
+      },
+      "b4_top50_depot_pct_vs_99": {
+        "actual": 100.0,
+        "ref": 99.0,
+        "rel_diff_pct": 1.01
+      },
+      "b5_earlier_pct_vs_69": {
+        "actual": 67.46,
+        "ref": 69.0,
+        "rel_diff_pct": -2.23
+      },
+      "b5_cross_shard_last_aux_vs_80": {
+        "actual": 75.94,
+        "ref": 80.0,
+        "rel_diff_pct": -5.08
+      }
+    },
+    "stage_timings_s": {
+      "block1_thin_slot_bias_s": 4.41,
+      "block2_reliability_speed_bias_s": 1.04,
+      "block3_vff_unit_consistency_s": 3.65,
+      "block4_layover_location_s": 2.27,
+      "block5_aux_copy_direction_s": 26.14
+    },
+    "total_runtime_s": 42.29
+  }
+}

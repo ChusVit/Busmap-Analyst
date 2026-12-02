@@ -4,7 +4,7 @@
 > - `results/03_cell_slot_summary.json` (`_meta.git_sha = 6d50120`, `runtime_s = 23.77`)
 > - `results/04_baselines_summary.json` (`_meta.git_sha = 9c22d6e`, `config_hash = a319f051131a`, `runtime_s = 17.33`)
 > - `results/03_coverage.json` (`_meta.git_sha = a453432`, `config_hash = a319f051131a`, `runtime_s = 70.84`)
-> - Các đối chiếu chéo từ `PLAN.md` ("Facts Phase 3", REVIEW #2-P3b).
+> - `results/03_method_evidence.json` (`_meta.git_sha = 00a6788`, `config_hash = a319f051131a`, `runtime_s = 42.29`)
 
 ---
 
@@ -47,8 +47,8 @@
 - **Lưu ý quan trọng về tác động của lọc `≥ 150 m`:**
   - Trên cùng `1,780` ô, `v_ff` gần như bất biến giữa `0 m`, `150 m` và `250 m` (`tỷ số median = 1.0000`).
   - Tuy nhiên, lọc `≥ 150 m` làm tỷ lệ cell-slot ban ngày có `r < 0.4` giảm từ **`7.5943%` (`~7.6%`) xuống `5.9681%` (`~6.0%`)** (và tiếp tục xuống `5.2714%` ở `250 m`).
-  - **Lý do đã đo được (`PLAN.md` Facts Phase 3):** các slot mỏng (`< 150 m`) thiên chậm, không chỉ nhiễu — so cặp trong cùng ô và cùng khung giờ, slot mỏng chậm hơn **`14%`**, và tỷ lệ `r < 0.4` ở slot mỏng là **`26.8%`** so với **`6.0%`** ở slot `≥ 150 m` (đuôi nhanh `r > 1.2` chỉ `2.4%` so với `1.4%`).
-  - **Giả thuyết (CHƯA KIỂM trực tiếp):** slot mỏng chỉ chứa một đoạn ngắn đi ngang ô (trung bình `2` segment, `28 s`), có thể thường rơi vào lúc xe vào hoặc rời điểm dừng. Vì tác động này có hệ thống, S4.1 sẽ báo cáo thêm độ nhạy `0 m` so với `150 m`.
+  - **Lý do đã đo được (`results/03_method_evidence.json` [`data.thin_slot_bias`]):** các slot mỏng (`< 150 m`) thiên chậm, không chỉ nhiễu — so cặp trong cùng ô và cùng khung giờ (`n = 27,124` cặp), tỷ số trung vị `v(mỏng) / v(dày) = 0.8617` (chậm hơn **`13.83%`**), và tỷ lệ `r < 0.4` ở slot mỏng là **`26.7629%`** so với **`5.9681%`** ở slot `≥ 150 m` (đuôi nhanh `r > 1.2` là `2.4317%` so với `1.4089%`).
+  - **Giả thuyết (CHƯA KIỂM trực tiếp):** slot mỏng chỉ chứa trung bình `2.139` segment (`27.56 s`, từ `results/03_method_evidence.json`), có thể thường rơi vào lúc xe vào hoặc rời điểm dừng. Vì tác động này có hệ thống, S4.1 báo cáo thêm độ nhạy `0 m` so với `150 m`.
 
 ---
 
