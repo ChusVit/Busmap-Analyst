@@ -47,7 +47,7 @@ def main() -> None:
     t_load0 = time.time()
     table = pq.read_table(
         str(day_dir),
-        columns=["vehicle", "datetime", "lat", "lng", "speed", "door_up", "ignition", "hour_vn", "is_outage_slot"],
+        columns=["vehicle", "datetime", "lat", "lng", "speed_kmh", "door_up", "ignition", "hour_vn", "is_outage_slot"],
     )
     # Filter to requested ICT hour window & non-outage, then sort chronologically by datetime
     d_col = table["datetime"].to_pylist()
@@ -56,7 +56,7 @@ def main() -> None:
     v_col = table["vehicle"].to_pylist()
     lat_col = table["lat"].to_pylist()
     lng_col = table["lng"].to_pylist()
-    spd_col = table["speed"].to_pylist()
+    spd_col = table["speed_kmh"].to_pylist()
     door_col = table["door_up"].to_pylist()
     ign_col = table["ignition"].to_pylist()
 
