@@ -56,12 +56,19 @@ export interface LiveCell {
 
 export interface LiveTrafficSummary {
   n_cells: number;
+  n_cells_fresh: number;
+  n_cells_excluded_stale: number;
+  live_staleness_minutes: number;
   avg_speed_kmh: number;
+  speed_weighting?: string;
+  total_pings_fresh?: number;
   sum_cell_buses: number;
   by_level: Record<string, number>;
   by_confidence: Record<string, number>;
   latest_window_start: string | null;
   latest_window_start_epoch: number | null;
+  latest_window_end?: string | null;
+  latest_window_end_epoch?: number | null;
   latest_ingested_at: string | null;
   replay_date_vn: string;
 }

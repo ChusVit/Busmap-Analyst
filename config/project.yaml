@@ -229,3 +229,7 @@ splits:
       - "2025-05-08"
       - "2025-05-09"
       - "2025-05-10"
+
+serving:
+  live_staleness_minutes: 15
+

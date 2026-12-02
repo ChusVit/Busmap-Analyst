@@ -1,9 +1,16 @@
 """
-Live Traffic Serving Routes (S8.1).
-Reads live cell states directly from PostgreSQL `live_cell_state` populated by
+Live Traffic Serving Routes (S8.1b).
+Reads live cell states from PostgreSQL `live_cell_state` populated by
 Spark Structured Streaming (`pipelines/streaming/speed_layer.py`).
-All timestamps are returned as ISO-8601 with explicit +07:00 offset plus integer Unix epoch.
-Returns HTTP 503 when PostgreSQL is unavailable or `live_cell_state` has no rows.
+
+Freshness filter (REVIEW #7 / Lesson 51):
+- Keeps ONLY cells with `date_vn == latest_date_vn` AND
+  `window_end >= max(window_end) - serving.live_staleness_minutes`.
+- Reports `n_cells_fresh` and `n_cells_excluded_stale`.
+- Speed KPI is ping-weighted on fresh cells only:
+  `sum(stream_v_kmh * n_pings) / sum(n_pings)` (Lesson 52).
+- All timestamps are returned as ISO-8601 with explicit +07:00 offset plus integer Unix epoch.
+- Returns HTTP 503 when PostgreSQL is unavailable or `live_cell_state` has no rows.
 """
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
@@ -14,27 +21,36 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.services.analytics_service import get_cell_names_map, make_source_meta
+from app.services.analytics_service import (
+    get_cell_names_map,
+    get_project_config,
+    make_source_meta,
+)
 
 router = APIRouter(prefix="/api/v1/traffic", tags=["Traffic Live"])
 
 ICT = timezone(timedelta(hours=7))
 
 
-def _to_ict_iso(dt: datetime) -> str:
+def _ensure_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(ICT).isoformat()
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _to_ict_iso(dt: datetime) -> str:
+    return _ensure_utc(dt).astimezone(ICT).isoformat()
 
 
 def _to_epoch(dt: datetime) -> int:
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return int(dt.timestamp())
+    return int(_ensure_utc(dt).timestamp())
 
 
 @router.get("/live")
 def get_live_traffic(db: Session = Depends(get_db)) -> Dict[str, Any]:
+    cfg = get_project_config()
+    staleness_min = int(cfg["serving"]["live_staleness_minutes"])
+
     try:
         rows = db.execute(
             text(
@@ -70,32 +86,50 @@ def get_live_traffic(db: Session = Depends(get_db)) -> Dict[str, Any]:
             detail="results not generated yet: live_cell_state table is empty (run make replay)",
         )
 
+    latest_row = max(rows, key=lambda r: _ensure_utc(r["window_end"]))
+    max_window_end_utc = _ensure_utc(latest_row["window_end"])
+    latest_date_vn = str(latest_row["date_vn"])
+    cutoff_utc = max_window_end_utc - timedelta(minutes=staleness_min)
+
+    fresh_rows = [
+        r
+        for r in rows
+        if str(r["date_vn"]) == latest_date_vn and _ensure_utc(r["window_end"]) >= cutoff_utc
+    ]
+    n_excluded_stale = len(rows) - len(fresh_rows)
+
     names = get_cell_names_map()
     cells: List[Dict[str, Any]] = []
     level_counts: Dict[str, int] = {}
     conf_counts: Dict[str, int] = {}
-    speed_sum = 0.0
+    weighted_speed_num = 0.0
+    total_pings_fresh = 0
     bus_sum = 0
     latest_ws: datetime | None = None
+    latest_we: datetime | None = None
     latest_ing: datetime | None = None
 
-    for row in rows:
+    for row in fresh_rows:
         cid = str(row["cell_id"])
-        ws: datetime = row["window_start"]
-        we: datetime = row["window_end"]
-        ing: datetime = row["ingested_at"]
+        ws = _ensure_utc(row["window_start"])
+        we = _ensure_utc(row["window_end"])
+        ing = _ensure_utc(row["ingested_at"])
         lvl = str(row["congestion_level"])
         conf = str(row["confidence"])
         sv = float(row["stream_v_kmh"])
         nb = int(row["n_buses"])
+        npings = int(row["n_pings"])
 
         level_counts[lvl] = level_counts.get(lvl, 0) + 1
         conf_counts[conf] = conf_counts.get(conf, 0) + 1
-        speed_sum += sv
+        weighted_speed_num += sv * npings
+        total_pings_fresh += npings
         bus_sum += nb
 
         if latest_ws is None or ws > latest_ws:
             latest_ws = ws
+        if latest_we is None or we > latest_we:
+            latest_we = we
         if latest_ing is None or ing > latest_ing:
             latest_ing = ing
 
@@ -119,29 +153,38 @@ def get_live_traffic(db: Session = Depends(get_db)) -> Dict[str, Any]:
                 "r_stream": float(row["r_stream"]),
                 "congestion_level": lvl,
                 "n_buses": nb,
-                "n_pings": int(row["n_pings"]),
+                "n_pings": npings,
                 "confidence": conf,
                 "ingested_at": _to_ict_iso(ing),
                 "e2e_latency_ms": float(row["e2e_latency_ms"]) if row["e2e_latency_ms"] is not None else None,
             }
         )
 
-    n_cells = len(cells)
+    n_fresh = len(cells)
+    avg_speed_weighted = round(weighted_speed_num / total_pings_fresh, 2) if total_pings_fresh > 0 else 0.0
+
     return {
         "_meta": {
             "source": make_source_meta("postgres://hcmc_traffic/live_cell_state"),
-            "row_count": n_cells,
+            "row_count": n_fresh,
         },
         "summary": {
-            "n_cells": n_cells,
-            "avg_speed_kmh": round(speed_sum / n_cells, 2),
+            "n_cells": n_fresh,
+            "n_cells_fresh": n_fresh,
+            "n_cells_excluded_stale": n_excluded_stale,
+            "live_staleness_minutes": staleness_min,
+            "avg_speed_kmh": avg_speed_weighted,
+            "speed_weighting": "ping_weighted_fresh_only",
+            "total_pings_fresh": total_pings_fresh,
             "sum_cell_buses": bus_sum,
             "by_level": level_counts,
             "by_confidence": conf_counts,
             "latest_window_start": _to_ict_iso(latest_ws) if latest_ws else None,
             "latest_window_start_epoch": _to_epoch(latest_ws) if latest_ws else None,
+            "latest_window_end": _to_ict_iso(latest_we) if latest_we else None,
+            "latest_window_end_epoch": _to_epoch(latest_we) if latest_we else None,
             "latest_ingested_at": _to_ict_iso(latest_ing) if latest_ing else None,
-            "replay_date_vn": cells[0]["date_vn"],
+            "replay_date_vn": latest_date_vn,
         },
         "cells": cells,
     }

@@ -497,6 +497,11 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - Bản đồ hiện vẽ theo corridor (polyline). Live map và RQ1/RQ3 phải vẽ theo **ô lưới** (polygon dựng từ `cell_id` bằng `spatial.lat_min/lng_min/grid_deg_step`). Corridor là P2.
 - Insights RQ2 phải hiển thị đúng câu chuyện đã chốt: GBT tốt nhất về MAE, Historical đặt đúng slot thắng ở onset. RQ4 hiển thị chế độ phân luồng 18–30/04 và placebo kèm giới hạn.
 
+**(REVIEW #7) Live map phải "live" thật:**
+- `/api/v1/traffic/live` chỉ trả ô có `window_end ≥ max(window_end) − serving.live_staleness_minutes` (config, mặc định 15), **cùng `date_vn`/run với cửa sổ mới nhất**. Trả thêm số ô bị loại vì cũ.
+- `make replay` phải xoá `live_cell_state` (hoặc khóa theo `run_id`) trước khi phát lại.
+- KPI tốc độ: trung bình có trọng số theo `n_pings` (xấp xỉ trọng số thời gian), chỉ trên ô mới; ghi rõ cách tính trên UI. Không dùng trung bình không trọng số theo ô (bài học 14).
+
 **S8.3 Audit "không bịa số"**
 - Script `scripts/audit_results.py`: duyệt mọi file `results/*.json`, kiểm tra có `_meta` hợp lệ, liệt kê file nào được dashboard/report dùng.
 - Review thủ công: `grep` các literal số trong `backend/app` và `frontend/src/components` → mỗi số còn lại phải là hằng UI (màu, kích thước), không phải kết quả.
@@ -659,3 +664,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S7.1, S7.3 | Ngày replay: 01/04 (thường) và 27/04 (cấm đường, không phải ngày aux), phát từ `pings` đã làm sạch; so batch và stream chỉ trên cửa sổ trùng ranh giới slot, cùng tập ô, báo cả bias | REVIEW #5b: Phase 6 đóng; 18/04 và 25/04 là ngày aux stream mà streaming không lọc được R1/R2 |
 | 02/12/2026 | S7.2, S7.3 | Tốc độ stream lấy trên mọi ping không dwell (kể cả speed = 0); truyền thời gian bằng epoch và assert khung giờ; input đếm bằng `recentProgress` và phải bằng số gửi; latency đo sau commit; gate 30 phút tính theo wall-clock; trùng nhị phân báo kèm kappa và baseline tầm thường | REVIEW #6: `window_start` trong PG lệch +7 h (13:50–16:55 thay vì 06:50–09:55), nên S7.3 so stream 07–10h với batch 14–17h (MAE_r 0.182; sửa giờ thì 0.109); trùng 74.6% thấp hơn baseline tầm thường 76.1% |
 | 02/12/2026 | S8.1, S8.2 | Live đọc Postgres (bỏ SQLite demo); ngưỡng mức kẹt lấy từ config qua API; bỏ hoặc dẫn nguồn chuỗi "34 GB"; bản đồ vẽ theo ô lưới | REVIEW #6b: Phase 7 đóng (lệch giờ đã sửa, tái lập khớp tuyệt đối từ PG); quét frontend/backend thấy ngưỡng gõ cứng và số không có nguồn |
+| 02/12/2026 | S8.1 | Live lọc theo độ mới (`serving.live_staleness_minutes`) và theo ngày/run; replay xoá state cũ; KPI tốc độ trọng số theo ping, chỉ trên ô mới | REVIEW #7: ảnh live "27/04 09:50" có 207 ô của ngày 01/04 và 212 ô khác cũ hơn 15 phút (chỉ 1,406/1,825 ô mới); KPI 24.9 km/h không trọng số, trong khi trọng số theo ping trên ô mới là 18.9 |

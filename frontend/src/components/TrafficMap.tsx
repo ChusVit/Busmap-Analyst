@@ -154,6 +154,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
     const src = map.getSource('traffic-cells') as maplibregl.GeoJSONSource | undefined;
     if (src) {
       src.setData((geojson as any) || EMPTY_FC);
+      map.triggerRepaint();
     }
   }, [geojson, mapLoaded]);
 

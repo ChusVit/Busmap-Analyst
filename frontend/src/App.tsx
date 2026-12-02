@@ -84,7 +84,7 @@ export default function App() {
               <Activity className="w-3 h-3" />
               <span>
                 {liveData
-                  ? `Live Postgres · Ngày ${liveData.summary.replay_date_vn} · ${liveData.summary.n_cells} ô lưới`
+                  ? `Live Postgres · Ngày ${liveData.summary.replay_date_vn} · ${liveData.summary.n_cells_fresh} ô mới (${liveData.summary.n_cells_excluded_stale} cũ bị loại)`
                   : 'Lambda Architecture · Batch + Spark Streaming'}
               </span>
             </div>
@@ -147,21 +147,29 @@ export default function App() {
 
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="bg-white/80 rounded-xl p-2 border border-slate-100">
-                  <div className="text-[10px] text-slate-500">Số ô</div>
+                  <div className="text-[10px] text-slate-500">Ô mới / Cũ loại</div>
                   <div className="text-sm font-extrabold text-slate-900">
-                    {liveData.summary.n_cells}
+                    {liveData.summary.n_cells_fresh}
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {' '}
+                      / {liveData.summary.n_cells_excluded_stale}
+                    </span>
                   </div>
                 </div>
                 <div className="bg-white/80 rounded-xl p-2 border border-slate-100">
                   <div className="text-[10px] text-slate-500">TB km/h</div>
                   <div className="text-sm font-extrabold text-teal-700">
-                    {liveData.summary.avg_speed_kmh.toFixed(1)}
+                    {liveData.summary.avg_speed_kmh.toFixed(2)}
                   </div>
                 </div>
                 <div className="bg-white/80 rounded-xl p-2 border border-slate-100">
-                  <div className="text-[10px] text-slate-500">Ùn/Nặng</div>
+                  <div className="text-[10px] text-slate-500">Ùn/Nặng (mới)</div>
                   <div className="text-sm font-extrabold text-red-600">{congestedCount}</div>
                 </div>
+              </div>
+
+              <div className="text-[10px] text-teal-800 bg-teal-50/80 rounded-lg px-2.5 py-1 border border-teal-100">
+                Tốc độ: <b>TB theo ping, chỉ ô ≤ {liveData.summary.live_staleness_minutes} phút</b>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-600 pt-1 border-t border-slate-200/70">
