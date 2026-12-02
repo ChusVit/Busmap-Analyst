@@ -1,0 +1,312 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/06_rq3_hotspots.py",
+    "git_sha": "4efea9a",
+    "generated_at": "2026-12-02T14:32:07+07:00",
+    "input": "data/lake/segments + data/lake/baselines/free_flow + data/lake/cell_slot",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "moving segments, NOT outage, NOT terminal, min_rank_passes=200",
+    "rows_in": 51101244,
+    "runtime_s": 90.96,
+    "config_hash": "7634969d4674"
+  },
+  "data": {
+    "scope": "moving segments (NOT is_dwell_seg, NOT is_layover), NOT is_outage_slot, non-terminal cells with v_ff, typical excludes parade_closure_events; ranking requires n_passes >= 200",
+    "scope_bus_km_coverage": {
+      "total_moving_non_outage_bus_km": 3644486.23,
+      "no_vff_bus_km": 32592.76,
+      "no_vff_bus_km_pct": 0.8943,
+      "terminal_cell_bus_km": 263778.51,
+      "terminal_cell_bus_km_pct": 7.2377,
+      "in_scope_all_days_bus_km": 3348114.95,
+      "pct_bus_km_outside_scope_all_days": 8.132,
+      "in_scope_typical_bus_km": 3265202.02,
+      "pct_bus_km_outside_typical_scope": 10.4071
+    },
+    "delay_3way_typical_all_days": {
+      "n_passes": 13309209,
+      "n_days": 53,
+      "bus_km": 3265142.08,
+      "operating_bus_hours": 167945.32,
+      "delay_unclamped_bus_hours": 47218.09,
+      "delay_pass_clamped_bus_hours": 52664.94,
+      "delay_seg_clamped_bus_hours": 57230.98,
+      "delay_share_of_operating_hours_pct": 31.3584,
+      "pct_inflation_seg_vs_pass": 8.67,
+      "pct_diff_pass_vs_unclamped": 11.5355,
+      "avg_operating_bus_hours_per_day": 3168.78,
+      "avg_delay_pass_bus_hours_per_day": 993.68
+    },
+    "delay_3way_reference_date": {
+      "date": "2025-04-01",
+      "metrics": {
+        "n_passes": 287022,
+        "n_days": 1,
+        "bus_km": 69750.28,
+        "operating_bus_hours": 3667.86,
+        "delay_unclamped_bus_hours": 1084.06,
+        "delay_pass_clamped_bus_hours": 1190.03,
+        "delay_seg_clamped_bus_hours": 1287.31,
+        "delay_share_of_operating_hours_pct": 32.4447,
+        "pct_inflation_seg_vs_pass": 8.1749,
+        "pct_diff_pass_vs_unclamped": 9.7745,
+        "avg_operating_bus_hours_per_day": 3667.86,
+        "avg_delay_pass_bus_hours_per_day": 1190.03
+      }
+    },
+    "gate_delay_vs_operating_bus_hours": {
+      "operating_bus_hours": 167945.32,
+      "delay_pass_clamped_bus_hours": 52664.94,
+      "delay_share_of_operating_hours_pct": 31.3584,
+      "avg_operating_bus_hours_per_day": 3168.78,
+      "avg_delay_pass_bus_hours_per_day": 993.68,
+      "pass": true
+    },
+    "delay_by_day_type_typical": {
+      "weekday": {
+        "n_passes": 8782158,
+        "n_days": 34,
+        "bus_km": 2147311.06,
+        "operating_bus_hours": 113483.57,
+        "delay_unclamped_bus_hours": 34177.81,
+        "delay_pass_clamped_bus_hours": 37533.12,
+        "delay_seg_clamped_bus_hours": 40488.32,
+        "delay_share_of_operating_hours_pct": 33.0736,
+        "pct_inflation_seg_vs_pass": 7.8736,
+        "pct_diff_pass_vs_unclamped": 9.8172,
+        "avg_operating_bus_hours_per_day": 3337.75,
+        "avg_delay_pass_bus_hours_per_day": 1103.92
+      },
+      "weekend": {
+        "n_passes": 3193217,
+        "n_days": 13,
+        "bus_km": 788925.05,
+        "operating_bus_hours": 39235.59,
+        "delay_unclamped_bus_hours": 10086.01,
+        "delay_pass_clamped_bus_hours": 11480.75,
+        "delay_seg_clamped_bus_hours": 12591.71,
+        "delay_share_of_operating_hours_pct": 29.2611,
+        "pct_inflation_seg_vs_pass": 9.6767,
+        "pct_diff_pass_vs_unclamped": 13.8285,
+        "avg_operating_bus_hours_per_day": 3018.12,
+        "avg_delay_pass_bus_hours_per_day": 883.13
+      },
+      "holiday": {
+        "n_passes": 1333834,
+        "n_days": 6,
+        "bus_km": 328905.97,
+        "operating_bus_hours": 15226.15,
+        "delay_unclamped_bus_hours": 2954.26,
+        "delay_pass_clamped_bus_hours": 3651.07,
+        "delay_seg_clamped_bus_hours": 4150.95,
+        "delay_share_of_operating_hours_pct": 23.9789,
+        "pct_inflation_seg_vs_pass": 13.6913,
+        "pct_diff_pass_vs_unclamped": 23.5864,
+        "avg_operating_bus_hours_per_day": 2537.69,
+        "avg_delay_pass_bus_hours_per_day": 608.51
+      }
+    },
+    "delay_by_hour_weekday_typical": [
+      {
+        "hour_vn": 5,
+        "n_passes": 527274,
+        "total_delay_bus_hours": 1179.59,
+        "delay_per_pass_sec": 8.054,
+        "delay_share_of_operating_hours_pct": 20.8548
+      },
+      {
+        "hour_vn": 6,
+        "n_passes": 565681,
+        "total_delay_bus_hours": 2044.48,
+        "delay_per_pass_sec": 13.011,
+        "delay_share_of_operating_hours_pct": 29.626
+      },
+      {
+        "hour_vn": 7,
+        "n_passes": 611169,
+        "total_delay_bus_hours": 2941.02,
+        "delay_per_pass_sec": 17.324,
+        "delay_share_of_operating_hours_pct": 35.8738
+      },
+      {
+        "hour_vn": 8,
+        "n_passes": 588878,
+        "total_delay_bus_hours": 2690.62,
+        "delay_per_pass_sec": 16.449,
+        "delay_share_of_operating_hours_pct": 34.3987
+      },
+      {
+        "hour_vn": 9,
+        "n_passes": 564144,
+        "total_delay_bus_hours": 2709.39,
+        "delay_per_pass_sec": 17.29,
+        "delay_share_of_operating_hours_pct": 35.4654
+      },
+      {
+        "hour_vn": 10,
+        "n_passes": 561013,
+        "total_delay_bus_hours": 2646.75,
+        "delay_per_pass_sec": 16.984,
+        "delay_share_of_operating_hours_pct": 34.9622
+      },
+      {
+        "hour_vn": 11,
+        "n_passes": 573081,
+        "total_delay_bus_hours": 2578.56,
+        "delay_per_pass_sec": 16.198,
+        "delay_share_of_operating_hours_pct": 34.1639
+      },
+      {
+        "hour_vn": 12,
+        "n_passes": 529943,
+        "total_delay_bus_hours": 2051.41,
+        "delay_per_pass_sec": 13.936,
+        "delay_share_of_operating_hours_pct": 30.742
+      },
+      {
+        "hour_vn": 13,
+        "n_passes": 500830,
+        "total_delay_bus_hours": 1849.63,
+        "delay_per_pass_sec": 13.295,
+        "delay_share_of_operating_hours_pct": 29.5535
+      },
+      {
+        "hour_vn": 14,
+        "n_passes": 492973,
+        "total_delay_bus_hours": 2028.39,
+        "delay_per_pass_sec": 14.813,
+        "delay_share_of_operating_hours_pct": 31.8961
+      },
+      {
+        "hour_vn": 15,
+        "n_passes": 519556,
+        "total_delay_bus_hours": 2277.48,
+        "delay_per_pass_sec": 15.781,
+        "delay_share_of_operating_hours_pct": 33.3356
+      },
+      {
+        "hour_vn": 16,
+        "n_passes": 538332,
+        "total_delay_bus_hours": 2765.51,
+        "delay_per_pass_sec": 18.494,
+        "delay_share_of_operating_hours_pct": 37.3152
+      },
+      {
+        "hour_vn": 17,
+        "n_passes": 534849,
+        "total_delay_bus_hours": 3330.89,
+        "delay_per_pass_sec": 22.42,
+        "delay_share_of_operating_hours_pct": 42.13
+      },
+      {
+        "hour_vn": 18,
+        "n_passes": 491757,
+        "total_delay_bus_hours": 2714.01,
+        "delay_per_pass_sec": 19.868,
+        "delay_share_of_operating_hours_pct": 38.8424
+      },
+      {
+        "hour_vn": 19,
+        "n_passes": 475802,
+        "total_delay_bus_hours": 1969.73,
+        "delay_per_pass_sec": 14.903,
+        "delay_share_of_operating_hours_pct": 32.2343
+      },
+      {
+        "hour_vn": 20,
+        "n_passes": 310018,
+        "total_delay_bus_hours": 968.89,
+        "delay_per_pass_sec": 11.251,
+        "delay_share_of_operating_hours_pct": 26.8315
+      },
+      {
+        "hour_vn": 21,
+        "n_passes": 134223,
+        "total_delay_bus_hours": 329.54,
+        "delay_per_pass_sec": 8.839,
+        "delay_share_of_operating_hours_pct": 22.6424
+      },
+      {
+        "hour_vn": 22,
+        "n_passes": 46256,
+        "total_delay_bus_hours": 95.13,
+        "delay_per_pass_sec": 7.404,
+        "delay_share_of_operating_hours_pct": 20.5646
+      }
+    ],
+    "weekly_stability": {
+      "weeks_evaluated_ge_3_weekdays": [
+        "2025-W13",
+        "2025-W14",
+        "2025-W15",
+        "2025-W16",
+        "2025-W17",
+        "2025-W19"
+      ],
+      "weekday_counts_per_week": {
+        "2025-W13": 5,
+        "2025-W14": 5,
+        "2025-W15": 4,
+        "2025-W16": 5,
+        "2025-W17": 6,
+        "2025-W19": 5
+      },
+      "spearman_total_delay": {
+        "n_pairs": 15,
+        "mean": 0.9526,
+        "min": 0.8876,
+        "max": 0.9882
+      },
+      "spearman_delay_per_pass": {
+        "n_pairs": 15,
+        "mean": 0.9245,
+        "min": 0.8719,
+        "max": 0.9689
+      },
+      "jaccard_top20_total_delay": {
+        "n_pairs": 15,
+        "mean": 0.4919,
+        "min": 0.25,
+        "max": 0.8182
+      },
+      "jaccard_top20_delay_per_pass": {
+        "n_pairs": 15,
+        "mean": 0.4364,
+        "min": 0.3333,
+        "max": 0.6
+      }
+    },
+    "dwell_filter_sensitivity": {
+      "moving_only_delay_bus_hours": 52664.94,
+      "with_dwell_delay_bus_hours": 56964.02,
+      "delta_with_dwell_minus_moving_bus_hours": 4299.08,
+      "pct_increase_with_dwell": 8.16,
+      "jaccard_top20_total_delay_moving_vs_with_dwell": 0.7391,
+      "jaccard_top20_delay_per_pass_moving_vs_with_dwell": 0.6667
+    },
+    "primary_ff_ranking_sensitivity": {
+      "eligible_cells_all": 1805,
+      "eligible_cells_primary_ff": 1667,
+      "total_delay_top20_jaccard_all_vs_primary_ff": 1.0,
+      "total_delay_top50_jaccard_all_vs_primary_ff": 1.0,
+      "total_delay_fallback_in_top20": 0,
+      "delay_per_pass_top20_jaccard_all_vs_primary_ff": 0.7391,
+      "delay_per_pass_top50_jaccard_all_vs_primary_ff": 0.8182,
+      "delay_per_pass_fallback_in_top20": 3
+    },
+    "sanity_bounds_eligible_cells": {
+      "eligible_n_passes_min": 202,
+      "eligible_n_passes_max": 64499,
+      "eligible_total_delay_bus_hours_min": 0.181,
+      "eligible_total_delay_bus_hours_max": 491.6,
+      "eligible_delay_per_pass_sec_min": 1.03,
+      "eligible_delay_per_pass_sec_max": 83.686,
+      "eligible_peak_p90_p50_min": 1.0,
+      "eligible_peak_p90_p50_max": 2.778
+    },
+    "total_runtime_s": 90.96
+  }
+}
