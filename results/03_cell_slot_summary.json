@@ -1,0 +1,80 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/03_cell_slot.py",
+    "git_sha": "6d50120",
+    "generated_at": "2026-12-02T12:23:49+07:00",
+    "input": "data/lake/segments",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "moving segments (~is_dwell_seg & ~is_layover); grouped by (cell_id, date_vn, slot_15m); v_sm = sum(dist)/sum(dt)*3.6",
+    "rows_in": 89605683,
+    "runtime_s": 23.77,
+    "config_hash": "76efe60cddb3"
+  },
+  "data": {
+    "overview": {
+      "valid_segments_in": 89605683,
+      "moving_segments_aggregated": 51524891,
+      "total_cell_slot_rows": 5251362,
+      "distinct_cells": 4789,
+      "distinct_dates_vn": 53,
+      "overall_network_space_mean_kmh": 18.3823,
+      "mean_cell_slot_v_sm_kmh": 23.9627,
+      "outage_cell_slots": 63523,
+      "outage_cell_slots_pct": 1.2096,
+      "aux_touched_cell_slots": 589592,
+      "aux_touched_cell_slots_pct": 11.2274
+    },
+    "confidence_breakdown": {
+      "n_buses_ge_2_count": 3729781,
+      "n_buses_ge_2_pct": 71.025,
+      "n_buses_ge_3_count": 2344811,
+      "n_buses_ge_3_pct": 44.6515
+    },
+    "distributions": {
+      "v_sm_kmh_percentiles": {
+        "p5": 8.007,
+        "p25": 16.061,
+        "p50": 22.833,
+        "p75": 30.695,
+        "p95": 43.82
+      },
+      "n_buses_percentiles": {
+        "p50": 2,
+        "p75": 4,
+        "p95": 7
+      },
+      "n_segments_percentiles": {
+        "p50": 6,
+        "p75": 12,
+        "p95": 31
+      },
+      "total_dt_sec_percentiles": {
+        "p50": 88,
+        "p75": 160,
+        "p95": 411
+      }
+    },
+    "cell_coverage_non_outage": {
+      "cells_total_non_outage": 4784,
+      "cells_ge_100_slots": 2318,
+      "cells_ge_500_slots": 1846,
+      "cells_ge_1000_slots": 1684,
+      "cells_ge_100_slots_ge2buses": 1789,
+      "cells_ge_500_slots_ge2buses": 1496
+    },
+    "storage_and_runtime": {
+      "output_parquet_dir": "data/lake/cell_slot",
+      "output_parquet_size_gb": 0.1264,
+      "output_parquet_files": 53,
+      "output_partitions_count": 53,
+      "stage_timings_s": {
+        "stage1_aggregate_and_write_s": 17.73,
+        "stage2_verify_summary_s": 4.32
+      },
+      "total_runtime_s": 23.77
+    }
+  }
+}
