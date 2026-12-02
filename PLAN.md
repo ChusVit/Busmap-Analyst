@@ -161,7 +161,7 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 >   - 18/04 tối: −73.2%;
 >   - 25/04: −82.0%;
 >   - 27/04: −85.4%;
->   - 30/04 03:00–07:48: −98.6%.
+>   - 30/04 03:00–07:44 (sau mask có đệm guard): −98.5%.
 >
 >   REVIEW #2b đã tính lại độc lập 18/04 và 25/04, khớp đến 0.01. Ngày 22/04 **không xác minh được** vì outage. Con số chính thức cho RQ4 sẽ tính lại sau S2.1, trên dữ liệu đã gộp near-dup.
 
@@ -194,6 +194,7 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 
 **S2.1 Sửa & chạy ETL** `pipelines/batch/02_etl.py`
 - Đọc từ **staging** (S1.0), không đọc lại JSON.
+- Loại **xe-ngày** có > `cleaning.vehicle_day_max_outside_bbox_pct` (= 50) % ping nằm ngoài bbox, tính trên toàn bộ ping của xe-ngày **trước** khi lọc bbox. Ghi danh sách xe-ngày bị loại vào funnel.
 - Làm sạch: hướng tọa độ chuẩn x=lng/y=lat (chỉ đảo khi phát hiện ngược thật), lọc bbox, coalesce theo ngữ nghĩa protobuf (thiếu `ignition` → **False**), timezone (theo kết luận S1.1), **dedup toàn cục** `(vehicle, datetime)`, lọc speed ngoài [0, 85].
 - Tie-break khi trùng khóa (phải xác định, chạy lại cho cùng kết quả): làm tròn x/y đến 6 chữ số → ưu tiên bản ghi có **nhiều field không-null nhất** → nếu vẫn hòa thì lấy `shard_id` nhỏ nhất. Không dùng tiêu chí "shard mới nhất" vì số thứ tự shard không theo thời gian.
 - **Gộp near-duplicate** (sau dedup chính xác, sắp theo `vehicle, datetime`). Bỏ ping i nếu thỏa cả hai điều kiện:
@@ -222,7 +223,7 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 **S2.3 Unit tests** cho: sửa tọa độ, haversine, gán ô, gán slot qua mốc nửa đêm, dedup, cờ dwell. Dùng fixture nhỏ tự viết với kết quả mong đợi tính tay.
 - Gate: `pytest tests/` pass.
 
-**🔍 REVIEW #2** — gửi: `01_data_profile.json`, `02_etl_funnel.json`, `02_speed_validation.json`, code S2.1–S2.3.
+**🔍 REVIEW #2-P2** (các vòng #2, #2b, #2c, #2d đã dùng cho Phase 1) — gửi: `02_etl_funnel.json`, `02_speed_validation.json`, code S2.1–S2.3.
 
 ---
 
@@ -505,3 +506,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S1.1 (làm lại) | Review sâu (đọc code + quét lại 517 shard): thêm outage 21/04, near-duplicate, xe ngoài vùng, chỉ số verify theo tỷ trọng; S1.1 phải sửa và chạy lại trước S2.1 | REVIEW #2 (bản đầy đủ) |
 | 02/12/2026 | S1.1b, S2.1 | Outage chuyển sang mức slot 15 phút (`01_outage_slots.csv`, kết hợp tỷ lệ ping và tỷ lệ số xe); bỏ tham số riêng `parade_apr30_clean_window_ict`; S2.1 gộp near-duplicate (luồng ping phụ báo lại vị trí cũ); sửa lại facts về xung đột tọa độ | REVIEW #2b: outage không khớp ranh giới giờ (21/04 10:45, 22/04 02–03h bị sót, 30/04 07:49); near-dup là luồng cùng shard, làm méo tốc độ từng đoạn |
 | 02/12/2026 | S1.1c | Đệm ±1 slot quanh episode outage (`outage_guard_slots`), CSV có cột `flag_reason`; ghi rõ outage trong tập train | REVIEW #2c: slot biên 21/04 10:45, 30/04 07:45, 26/03 20:15/20:45 bị suy giảm một phần nhưng không bị gắn cờ; 4 episode mới trong train đều là outage thật |
+| 02/12/2026 | S2.1 | Thêm bước loại xe-ngày > 50% ping ngoài bbox (tham số `cleaning.vehicle_day_max_outside_bbox_pct`); đổi tên điểm review Phase 2 thành REVIEW #2-P2 | REVIEW #2d: Phase 1 (S1.0–S1.2) đóng; quy tắc xe-ngày đã nằm trong facts nhưng chưa có trong S2.1 |

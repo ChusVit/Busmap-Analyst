@@ -45,6 +45,7 @@ cleaning:
   layover_speed_kmh: 1.0
   layover_min_minutes: 5
   near_stop_radius_m: 30
+  vehicle_day_max_outside_bbox_pct: 50
 
 profiling:
   outage_relative_ratio: 0.50
