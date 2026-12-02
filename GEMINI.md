@@ -42,6 +42,9 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
     - Báo cáo ghi "Milestone khác do khác cách làm sạch và tập ô" mà không có số nào kiểm.
     → Trước khi gửi STEP REPORT, rà lại từng bảng độ nhạy và từng câu "do X" theo bài học 6 và 16.
 
+21. **Dẫn số từ "PLAN.md Facts" vào báo cáo** (Phase3-Report dẫn 14% / 26.8% từ Facts, nhưng đó là số reviewer tự tính ngoài repo). → Facts trong PLAN chỉ là định hướng. Số đưa vào báo cáo phải do một script trong repo sinh ra và nằm trong `results/`; chưa có script thì viết script (S3.4) rồi mới dẫn.
+22. ✅ **Nên tiếp tục làm:** sửa đủ và đúng từng mục được giao, ghi miền ngay cạnh mỗi tỷ lệ, và ghi rõ "CHƯA KIỂM" cho giả thuyết (S3.3b).
+
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
 - Raw data: `data/raw/` · Lake: `data/lake/` · Kết quả nhỏ: `results/` (được commit).

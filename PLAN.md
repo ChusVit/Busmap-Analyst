@@ -288,6 +288,19 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 
 ### PHASE 4 — RQ1: Estimation + EDA cốt lõi  (P0)
 
+**S3.4 Bằng chứng phương pháp** `pipelines/batch/03_method_evidence.py` → `results/03_method_evidence.json` (P0, vì report cuối sẽ dẫn các số này).
+- Mọi số mà reviewer tự tính và ghi trong khối Facts phải được **tái tạo bằng script trong repo**. Facts trong PLAN **không phải** nguồn hợp lệ cho report (luật 1). Gồm 5 khối:
+  1. `thin_slot_bias`: tính trên tập train, ngày thường, 7–18h, NOT outage, ô có `v_ff`.
+     - r < 0.4 và r > 1.2 ở slot < 150 m so với slot ≥ 150 m; số segment và dt trung bình.
+     - Median tỷ số v(mỏng) / v(dày) khi so cặp cùng ô và cùng slot.
+  2. `reliability_filter_speed_bias`: % slot free-flow được giữ lại theo dải tốc độ (< 20 / 20–35 / ≥ 35 km/h) với từng bộ lọc `dt ≥ 60`, `dist ≥ 150`, `n_buses ≥ 2`; median `v_ff` trên cùng tập ô.
+  3. `vff_unit_consistency`: P85 `v_seg` so với P85 `v_sm` trên cùng tập ô; median r và % r < 0.4 ban ngày theo từng cách.
+  4. `layover_location`: % thời gian layover khi máy nổ, cửa đóng nằm trong top-50 ô; % trong số đó là ô bãi đỗ (top-200 theo thời gian dwell + layover); % ngoài ô bãi đỗ trong giờ cao điểm.
+  5. `aux_copy_direction` (trên 1 ngày aux, vd 26/03, đọc từ staging): trong các cặp bản sao fix khi đang chạy, % bản sớm đúng, % bản muộn đúng, % không phân định (chênh < 3 km/h).
+     - Tiêu chí "đúng": tổng sai lệch giữa tốc độ ngầm định vào/ra và speed báo cáo nhỏ hơn.
+     - Kèm % cặp cùng shard của 26/03 và 18/04.
+- Gate: mỗi khối nằm trong khoảng ±10% tương đối so với số của reviewer trong Facts. Lệch hơn thì báo kèm trace, **không** chỉnh code cho khớp.
+
 > **Facts Phase 3** (REVIEW #2-P3b, đã tự tính lại từ lake):
 > - Có 1,934 ô có `v_ff` (P85 `v_sm`, train, ngưỡng ≥ 150 m), chiếm 99.3% bus-km ban ngày.
 > - Ở cửa sổ 15 phút: 54.8% cell-slot của lưới (ô có `v_ff` × giờ phục vụ) có ≥ 2 xe. Tính trên các cell-slot **có quan sát** cùng miền đó thì là 74.6%.
@@ -570,3 +583,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S3.2 | `v_ff` = P85 của `v_sm` cell-slot (không dùng `v_seg`); thêm `min_cell_slot_dt_sec`, `min_ff_cell_slots`; báo độ nhạy theo ngưỡng dt | REVIEW #2-P2c: hai vế của `r` khác mức tổng hợp, % kẹt 11.5% so với 7.5%; cell-slot < 60 s nhiễu gấp đôi cell-slot ≥ 300 s |
 | 02/12/2026 | S3.2b | Ngưỡng độ tin cậy cell-slot đổi từ `min_cell_slot_dt_sec` sang `min_cell_slot_dist_m` = 150 m; báo độ phủ có trọng số theo bus-km | REVIEW #2-P3a: lọc theo dt thiên vị slot chậm (giữ 83% slot chậm, chỉ 45% slot nhanh), `v_ff` giảm 3–9% trên cùng tập ô |
 | 02/12/2026 | S3.3b, S4.1 | Facts Phase 3; S4.1: lọc slot ≥ 150 m, loại khung cấm đường khỏi profile điển hình, mọi % có bản theo bus-km, thêm 4 trục độ nhạy | REVIEW #2-P3b: slot mỏng thiên chậm (cặp cùng ô chậm hơn 14%; r < 0.4 là 26.8% so với 6.0%); mẫu số (i) của S3.3 lệch miền |
+| 02/12/2026 | S3.4 | Thêm bước tái tạo bằng chứng phương pháp (5 khối) bằng script trong repo; Facts trong PLAN không phải nguồn hợp lệ cho report | REVIEW #2-P3c: Phase3-Report dẫn số 14% / 26.8% "theo PLAN Facts", nhưng các số đó chỉ có trong phân tích riêng của reviewer |
