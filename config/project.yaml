@@ -95,6 +95,16 @@ thresholds:
   terminal_cell_dwell_share: 0.5
   min_rank_peak_slots: 50
   min_rank_peak_bus_km: 20
+  # S5.1 RQ3 delay hotspots
+  rq3_min_rank_passes: 200
+  rq3_reference_check_date: "2025-04-01"
+  # S5.2 RQ4 event impact & detour detection
+  rq4_ring_km: 1.0
+  rq4_detour_drop_pct: 50.0
+  rq4_detour_surge_pct: 30.0
+  rq4_detour_min_ctrl_passes: 20
+  rq4_bootstrap_iters: 1000
+  rq4_bootstrap_seed: 42
 
 forecasting:
   horizons_slots: [1, 2]          # +15 min, +30 min (1 slot = 15 min)

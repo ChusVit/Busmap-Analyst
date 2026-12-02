@@ -48,6 +48,8 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 24. **Gate qua sát nút mà vẫn trình bày như kết quả mạnh** (đáy sáng 7h chỉ thấp hơn 9h đúng 0.01 km/h; tính theo từng ngày thì 7h chỉ là đáy ở 18/33 ngày). → Luôn báo khoảng chênh so với phương án đứng thứ hai, và độ vững theo đơn vị độc lập (từng ngày).
 25. **Giá trị phi lý lọt qua không ai thấy** (`v_ff` = 2.2 km/h ở ô bến xe). → Với mọi đại lượng mới, in min/max và xem tận mắt các giá trị cực trị, rồi đặt ngưỡng hợp lý (sanity bound) hoặc gắn cờ.
 26. ✅ **Nên tiếp tục làm:** S3.4 tái tạo đủ 5 khối bằng chứng với sai lệch ≤ 5.1%; số tham chiếu chỉ dùng trong khối so sánh; `git_sha` được chốt một lần cho mọi file của cùng một lần chạy.
+27. **Tự trừ tay các hiệu số trong báo cáo** (Phase4-Report có 7 hiệu số như `+1.2529 km/h`, `+0.4257` điểm % do tự tính; lần này đều đúng). → Hiệu số và tỷ lệ phần trăm thay đổi dùng trong báo cáo phải do script ghi vào JSON (các trường `delta_*`); báo cáo chỉ chép lại.
+28. **Ô xếp hạng cao có `v_ff` từ nguồn khác** (top-20 có 10% ô dùng fallback, trong khi toàn bộ ô đủ điều kiện chỉ có 2.1%; đó chính là hạng 1 và hạng 3). → Bảng xếp hạng phải có cột `ff_source`, kèm một bản xếp hạng chỉ dùng ô `free_flow_hours` để kiểm độ vững.
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.

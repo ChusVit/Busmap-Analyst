@@ -315,6 +315,24 @@ def main() -> None:
             severe_th,
         )
 
+    daytime_deltas = {
+        "delta_weekend_minus_weekday_v_sm_kmh": round(
+            daytime_by_group["weekend"]["network_v_sm_kmh"] - daytime_by_group["weekday"]["network_v_sm_kmh"], 4
+        ),
+        "delta_holiday_minus_weekday_v_sm_kmh": round(
+            daytime_by_group["holiday"]["network_v_sm_kmh"] - daytime_by_group["weekday"]["network_v_sm_kmh"], 4
+        ),
+        "delta_weekday_r_lt_0_6_bus_km_minus_slots_pp": round(
+            daytime_by_group["weekday"]["pct_r_lt_0_6_bus_km"] - daytime_by_group["weekday"]["pct_r_lt_0_6_slots"], 4
+        ),
+        "delta_weekend_r_lt_0_6_bus_km_minus_slots_pp": round(
+            daytime_by_group["weekend"]["pct_r_lt_0_6_bus_km"] - daytime_by_group["weekend"]["pct_r_lt_0_6_slots"], 4
+        ),
+        "delta_holiday_r_lt_0_6_bus_km_minus_slots_pp": round(
+            daytime_by_group["holiday"]["pct_r_lt_0_6_bus_km"] - daytime_by_group["holiday"]["pct_r_lt_0_6_slots"], 4
+        ),
+    }
+
     write_result(
         "time_of_day_profile.json",
         {
@@ -324,6 +342,7 @@ def main() -> None:
                 f"total_dist_m >= {int(min_dist_m)}m, NOT is_outage_slot, NOT parade_closure_window"
             ),
             "daytime_7_18h_summary_by_day_group": daytime_by_group,
+            "daytime_7_18h_deltas": daytime_deltas,
             "by_day_group_and_hour": tod_by_group,
         },
         script="pipelines/batch/05_rq1_estimation.py",
@@ -414,10 +433,30 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(top20_rows)
 
+    eligible_primary_ff = [x for x in eligible_rows if x["ff_source"] == "free_flow_hours"]
+    top20_primary_rows = []
+    for idx, row in enumerate(eligible_primary_ff[:20], start=1):
+        entry = {"rank": idx, "n": row["n_peak_slots"]}
+        entry.update(row)
+        top20_primary_rows.append(entry)
+    top20_primary_path = rq1_dir / "top20_congested_cells_primary_ff.csv"
+    with top20_primary_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(top20_primary_rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(top20_primary_rows)
+
+    top20_all_ids = {r["cell_id"] for r in top20_rows}
+    top20_prim_ids = {r["cell_id"] for r in top20_primary_rows}
+    top20_overlap = len(top20_all_ids & top20_prim_ids)
+    top20_union = len(top20_all_ids | top20_prim_ids)
+    top20_jaccard = round(top20_overlap / top20_union, 4) if top20_union else 0.0
+    fallback_in_top20 = sum(1 for r in top20_rows if r["ff_source"] != "free_flow_hours")
+    fallback_in_eligible = sum(1 for r in eligible_rows if r["ff_source"] != "free_flow_hours")
+
     # ------------------------------------------------------------------
     # 3. 5 Mandatory Sensitivity Axes (weekday daytime 7-18h, typical)
     # ------------------------------------------------------------------
-    print("[S4.1b] Computing sensitivity_threshold.json (5 mandatory sensitivity axes + terminal audit)...")
+    print("[S4.1c] Computing sensitivity_threshold.json (5 mandatory sensitivity axes + deltas + terminal audit)...")
     base_day_all_dist_nt = cs_non_term.filter(
         (F.col("day_group") == F.lit("weekday"))
         & F.col("hour_vn").between(7, 18)
@@ -431,29 +470,63 @@ def main() -> None:
         & (F.col("total_dist_m") >= F.lit(min_dist_m))
     )
 
+    ax1 = _agg_congestion_dual(base_day_150_nt, sens_thresholds, severe_th)
+    ax2_0m = _agg_congestion_dual(base_day_all_dist_nt, [cong_th], severe_th)
+    ax2_150m = _agg_congestion_dual(base_day_150_nt, [cong_th], severe_th)
+    ax3_no_aux = _agg_congestion_dual(
+        base_day_150_nt.filter(F.col("aux_stream_seg_count") == 0), [cong_th], severe_th
+    )
+    ax4_ge2 = _agg_congestion_dual(base_day_150_nt.filter(F.col("n_buses") >= 2), [cong_th], severe_th)
+    ax5_with_term = _agg_congestion_dual(base_day_150_with_term, [cong_th], severe_th)
+
+    def _pair_deltas(a: Dict[str, Any], b: Dict[str, Any]) -> Dict[str, Any]:
+        """Returns a - b deltas for key metrics."""
+        return {
+            "delta_network_v_sm_kmh": round(a["network_v_sm_kmh"] - b["network_v_sm_kmh"], 4),
+            "delta_pct_r_lt_0_6_slots_pp": round(a["pct_r_lt_0_6_slots"] - b["pct_r_lt_0_6_slots"], 4),
+            "delta_pct_r_lt_0_6_bus_km_pp": round(a["pct_r_lt_0_6_bus_km"] - b["pct_r_lt_0_6_bus_km"], 4),
+            "delta_pct_r_lt_0_4_slots_pp": round(a["pct_severe_r_lt_0_4_slots"] - b["pct_severe_r_lt_0_4_slots"], 4),
+            "delta_pct_r_lt_0_4_bus_km_pp": round(a["pct_severe_r_lt_0_4_bus_km"] - b["pct_severe_r_lt_0_4_bus_km"], 4),
+            "delta_bus_km_pct": round(100.0 * (a["bus_km"] - b["bus_km"]) / b["bus_km"], 4) if b["bus_km"] else None,
+        }
+
     sens_data = {
         "scope": (
             f"typical weekday daytime (hour_vn 7..18), NOT is_outage_slot, NOT parade_window; "
             f"axes 1-4 exclude terminal cells ({len(non_term_vff_cells):,} cells), axis 5 compares with vs without terminal cells"
         ),
-        "axis_1_r_threshold_0_5_0_6_0_7": _agg_congestion_dual(base_day_150_nt, sens_thresholds, severe_th),
+        "axis_1_r_threshold_0_5_0_6_0_7": ax1,
         "axis_2_thin_slot_filter": {
-            "dist_ge_0m": _agg_congestion_dual(base_day_all_dist_nt, [cong_th], severe_th),
-            "dist_ge_150m": _agg_congestion_dual(base_day_150_nt, [cong_th], severe_th),
+            "dist_ge_0m": ax2_0m,
+            "dist_ge_150m": ax2_150m,
+            "deltas_150m_minus_0m": _pair_deltas(ax2_150m, ax2_0m),
         },
         "axis_3_aux_stream_filter": {
-            "with_aux_stream_vd": _agg_congestion_dual(base_day_150_nt, [cong_th], severe_th),
-            "without_aux_stream_vd": _agg_congestion_dual(
-                base_day_150_nt.filter(F.col("aux_stream_seg_count") == 0), [cong_th], severe_th
-            ),
+            "with_aux_stream_vd": ax2_150m,
+            "without_aux_stream_vd": ax3_no_aux,
+            "deltas_without_aux_minus_with_aux": _pair_deltas(ax3_no_aux, ax2_150m),
         },
         "axis_4_confidence_n_buses": {
-            "all_n_buses_ge_1": _agg_congestion_dual(base_day_150_nt, [cong_th], severe_th),
-            "n_buses_ge_2": _agg_congestion_dual(base_day_150_nt.filter(F.col("n_buses") >= 2), [cong_th], severe_th),
+            "all_n_buses_ge_1": ax2_150m,
+            "n_buses_ge_2": ax4_ge2,
+            "retained_bus_km_pct": round(100.0 * ax4_ge2["bus_km"] / ax2_150m["bus_km"], 4),
+            "deltas_ge2_minus_all": _pair_deltas(ax4_ge2, ax2_150m),
         },
         "axis_5_terminal_cell_filter": {
-            "with_terminal_cells": _agg_congestion_dual(base_day_150_with_term, [cong_th], severe_th),
-            "without_terminal_cells": _agg_congestion_dual(base_day_150_nt, [cong_th], severe_th),
+            "with_terminal_cells": ax5_with_term,
+            "without_terminal_cells": ax2_150m,
+            "removed_bus_km_pct": round(100.0 * (ax5_with_term["bus_km"] - ax2_150m["bus_km"]) / ax5_with_term["bus_km"], 4),
+            "deltas_without_term_minus_with_term": _pair_deltas(ax2_150m, ax5_with_term),
+        },
+        "top20_primary_ff_comparison": {
+            "top20_all_eligible_count": len(top20_rows),
+            "top20_primary_ff_count": len(top20_primary_rows),
+            "overlap_count": top20_overlap,
+            "jaccard_top20_all_vs_primary_ff": top20_jaccard,
+            "fallback_count_in_top20_all": fallback_in_top20,
+            "fallback_pct_in_top20_all": round(100.0 * fallback_in_top20 / len(top20_rows), 2) if top20_rows else 0.0,
+            "fallback_count_in_all_eligible": fallback_in_eligible,
+            "fallback_pct_in_all_eligible": round(100.0 * fallback_in_eligible / len(eligible_rows), 2) if eligible_rows else 0.0,
         },
         "terminal_cell_audit": {
             "terminal_cell_dwell_share_threshold": terminal_dwell_share_th,

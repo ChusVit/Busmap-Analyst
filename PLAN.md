@@ -359,7 +359,10 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 ### PHASE 5 — RQ3 Hotspots & RQ4 Event impact  (P0)
 
 **S5.1 RQ3 – Bus delay** `pipelines/batch/06_rq3_hotspots.py`
-- Mỗi segment chạy: `delay = max(0, dt − dist / v_ff(cell))`.
+- **Đơn vị là lượt (pass)**: các segment moving liên tiếp của cùng một xe trong cùng một ô.
+  - `delay_pass = max(0, Σdt − Σdist / v_ff(cell))`.
+  - **Không** kẹp về 0 theo từng segment. REVIEW #3b đo trên ngày 01/04: kẹp theo segment ra 1,517 bus-h, kẹp theo lượt ra 1,377 bus-h (thổi phồng 10%), không kẹp ra 1,228 bus-h. Script phải báo cả ba con số này.
+- Phạm vi giống RQ1: ô có `v_ff`, NOT terminal, NOT outage. Profile điển hình loại khung cấm đường. Báo % bus-km nằm ngoài phạm vi.
 - Tổng hợp theo ô, theo (ô, giờ), theo (ô, day_type): `total_delay_bus_hours`, `delay_per_pass` (delay trung bình mỗi lượt xe đi qua ô), `n_passes`.
 - Xếp hạng top-50 theo (i) tổng delay (tác động) và (ii) delay/lượt (cường độ).
 - **Độ ổn định:** chia dữ liệu ngày thường theo tuần → Spearman rank giữa các tuần, Jaccard top-20.
@@ -372,6 +375,10 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - Ngày treatment: các ngày cấm đường **đã xác minh bằng dữ liệu** (18/04 tối, 25/04, 27/04, và 30/04 khung 03–09h). Ngày 22/04 không dùng vì outage; trong report trình bày nó như một hạn chế của dữ liệu. Control: **cùng thứ trong tuần** ở các tuần bình thường trước đó.
 - Vùng: (i) vùng cấm đường — polygon định nghĩa thủ công trong config, kèm link nguồn tin; (ii) phần còn lại.
 - **Difference-in-differences** trên `v_sm` (và `r`) theo khung giờ cấm.
+  - Dùng **3 vùng**: polygon / vành đai ≤ `rq4_ring_km` (= 1 km) quanh polygon / phần còn lại.
+  - `v_sm` **trong** polygon lúc cấm là tốc độ của vài xe còn sót lại (REVIEW #3a), nên không dùng làm kết luận chính. Kết luận chính là **lan tỏa ở vành đai** (DiD vành đai so với phần còn lại) và **thay đổi số lượt** (`n_passes`).
+  - Báo khoảng tin cậy bằng bootstrap theo ngày đối chứng; có ít ngày treatment thì ghi rõ hạn chế.
+  - Khung 30/04 dùng `effective_window` sau mask outage (03:00–07:44).
 - **Phát hiện detour bằng dữ liệu:** ô có `n_passes` giảm > X% vs control (xe không đi qua nữa) và ô có lượt tăng bất thường (đường vòng).
 - Lễ 30/4–1/5: so với ngày thường → tốc độ tăng bao nhiêu ở các hotspot RQ3.
 - Output `results/rq4/`.
@@ -601,3 +608,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S3.3b, S4.1 | Facts Phase 3; S4.1: lọc slot ≥ 150 m, loại khung cấm đường khỏi profile điển hình, mọi % có bản theo bus-km, thêm 4 trục độ nhạy | REVIEW #2-P3b: slot mỏng thiên chậm (cặp cùng ô chậm hơn 14%; r < 0.4 là 26.8% so với 6.0%); mẫu số (i) của S3.3 lệch miền |
 | 02/12/2026 | S3.4 | Thêm bước tái tạo bằng chứng phương pháp (5 khối) bằng script trong repo; Facts trong PLAN không phải nguồn hợp lệ cho report | REVIEW #2-P3c: Phase3-Report dẫn số 14% / 26.8% "theo PLAN Facts", nhưng các số đó chỉ có trong phân tích riêng của reviewer |
 | 02/12/2026 | S4.1b, S4.2, S4.3 | Thêm cờ `is_terminal_cell` (loại khỏi số liệu chính của RQ1); ngưỡng mẫu tối thiểu khi xếp hạng ô; S4.2(b) báo độ vững theo ngày; S4.2(c) không dùng tốc độ xe sót trong vùng cấm; facts RQ1 | REVIEW #3a: top-20 ô kẹt có 10 ô chỉ 1–3 slot; 26 ô có `v_ff` < 12 km/h (18 là ô bãi đỗ); đáy sáng chỉ thắng 0.01 km/h |
+| 02/12/2026 | S5.1, S5.2 | RQ3: delay tính theo lượt (kẹp về 0 theo lượt, không theo segment), báo cả 3 cách tính, phạm vi giống RQ1; RQ4: DiD 3 vùng (polygon / vành đai 1 km / còn lại), kết luận chính là lan tỏa ở vành đai và số lượt, có bootstrap | REVIEW #3b: kẹp theo segment thổi phồng delay 10% (ngày 01/04); tốc độ trong polygon lúc cấm chỉ là của xe còn sót |
