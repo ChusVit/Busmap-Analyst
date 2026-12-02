@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/02_etl.py",
-    "git_sha": "2f92608",
-    "generated_at": "2026-12-02T11:44:16+07:00",
+    "git_sha": "bb00948",
+    "generated_at": "2026-12-02T12:17:31+07:00",
     "input": "data/lake/staging + results/01_outage_slots.csv",
     "date_range": [
       "2025-03-20",
@@ -10,7 +10,7 @@
     ],
     "filters": "exact_dedup -> drop_absurd -> drop_veh_day_gt50pct_out -> bbox -> R1(dup_fix_30s) -> R2(near_dup_9s) -> speed_0_85; attach is_outage_slot, is_aux_stream_vd",
     "rows_in": 103022631,
-    "runtime_s": 574.05,
+    "runtime_s": 609.98,
     "config_hash": "76efe60cddb3"
   },
   "data": {
@@ -88,20 +88,20 @@
       "retained_pct": 90.3175,
       "swapped_coords_fixed": 0,
       "output_parquet_dir": "data/lake/pings",
-      "output_parquet_size_gb": 1.2531,
+      "output_parquet_size_gb": 1.253,
       "output_parquet_files": 53,
       "output_partitions_count": 53,
       "stage_timings_s": {
-        "stage1_exact_dedup_s": 153.92,
-        "stage2_4_spatial_filters_s": 8.39,
-        "stage5a_r1_materialize_s": 147.01,
-        "stage5a_aux_and_gate2_before_s": 9.64,
-        "stage5b_r2_materialize_s": 144.48,
-        "stage5b_gate2_after_s": 8.13,
-        "stage_write_lake_s": 94.35,
-        "stage_verify_disk_s": 6.67
+        "stage1_exact_dedup_s": 194.5,
+        "stage2_4_spatial_filters_s": 11.12,
+        "stage5a_r1_materialize_s": 169.34,
+        "stage5a_aux_and_gate2_before_s": 7.0,
+        "stage5b_r2_materialize_s": 125.11,
+        "stage5b_gate2_after_s": 7.42,
+        "stage_write_lake_s": 91.09,
+        "stage_verify_disk_s": 3.49
       },
-      "total_runtime_s": 574.05
+      "total_runtime_s": 609.98
     },
     "gate_1_funnel_accounting": {
       "rows_in": 103022631,
