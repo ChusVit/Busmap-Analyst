@@ -101,21 +101,21 @@ def _load_batch_aligned(day: str, cfg: Dict[str, Any]) -> Dict[Tuple[str, int], 
         if vff is not None and str(cid) not in terminal_cells:
             ff_map[str(cid)] = float(vff)
 
+    min_dist_m = float(cfg["thresholds"]["min_slot_dist_m"])
     cs_tbl = pq.read_table(
         str(cs_dir),
-        columns=["cell_id", "slot_id", "v_sm_kmh", "sum_dist_m", "n_buses", "is_reliable", "is_outage_slot"],
+        columns=["cell_id", "slot_15m", "v_sm_kmh", "total_dist_m", "n_buses", "is_outage_slot"],
     )
     out: Dict[Tuple[str, int], Dict[str, Any]] = {}
-    for cid, slot_id, v_sm, sum_dist, n_b, is_rel, is_out in zip(
+    for cid, slot_id, v_sm, sum_dist, n_b, is_out in zip(
         cs_tbl["cell_id"].to_pylist(),
-        cs_tbl["slot_id"].to_pylist(),
+        cs_tbl["slot_15m"].to_pylist(),
         cs_tbl["v_sm_kmh"].to_pylist(),
-        cs_tbl["sum_dist_m"].to_pylist(),
+        cs_tbl["total_dist_m"].to_pylist(),
         cs_tbl["n_buses"].to_pylist(),
-        cs_tbl["is_reliable"].to_pylist(),
         cs_tbl["is_outage_slot"].to_pylist(),
     ):
-        if is_out or v_sm is None:
+        if is_out or v_sm is None or sum_dist is None:
             continue
         cid_s = str(cid)
         v_ff = ff_map.get(cid_s)
@@ -132,7 +132,7 @@ def _load_batch_aligned(day: str, cfg: Dict[str, Any]) -> Dict[Tuple[str, int], 
             "v_sm_kmh": float(v_sm),
             "sum_dist_m": float(sum_dist),
             "n_buses": int(n_b),
-            "is_reliable": bool(is_rel),
+            "is_reliable": float(sum_dist) >= min_dist_m,
             "v_ff_kmh": float(v_ff),
             "r_batch": float(r_b),
             "level_batch": lvl,
@@ -426,18 +426,21 @@ def main() -> None:
         "runs": runs_out,
     }
 
-    out_path = Path(args.out) if args.out else (REPO_ROOT / "results" / "07_streaming_metrics.json")
-    write_result(
-        out_path,
-        payload,
-        script="pipelines/streaming/verify_lambda_consistency.py",
-        inputs=[
-            "postgres://localhost:5432/hcmc_traffic/cell_state_history",
-            "data/lake/cell_slot",
-            "data/lake/baselines/free_flow",
-            "results/02_speed_validation.json",
-        ],
-    )
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    else:
+        days_sorted = sorted({r["replay_day"] for r in runs_out.values()})
+        out_path = write_result(
+            "07_streaming_metrics.json",
+            payload,
+            script="pipelines/streaming/verify_lambda_consistency.py",
+            input_ref="postgres://localhost:5432/hcmc_traffic/cell_state_history + data/lake/cell_slot + data/lake/baselines/free_flow",
+            date_range=[days_sorted[0], days_sorted[-1]] if days_sorted else None,
+            filters="aligned 15-min slots (:00,:15,:30,:45 ICT), non-terminal v_ff cells, primary >=150m & unfiltered",
+            rows_in=sum(r["input_row_accounting"]["spark_total_input_rows"] for r in runs_out.values()),
+        )
     print(f"[S7.3b] Wrote {out_path} (overall_pass={payload['gates']['overall_pass']})")
 
 
