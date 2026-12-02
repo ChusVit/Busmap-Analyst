@@ -74,6 +74,7 @@ def main() -> None:
             f"### {h_label} — `n = {ov['gbt']['n']:,}`, base rate congested (`r < 0.6`) = `{base_r}%`",
             f"- Lưới tuning VAL (`MAE_r`): LR `{tu['lr']}` (chọn `regParam={tu['best_lr_reg']}`); GBT `{tu['gbt']}` (chọn `maxDepth={tu['best_gbt'][0]}, maxIter={tu['best_gbt'][1]}`).",
             f"- So sánh GBT (`MAE_r`): chênh `{dl['delta_mae_r_gbt_minus_persistence']}` (`+{dl['pct_mae_improvement_over_persistence']}%`) so với Persistence; chênh `{dl['delta_mae_r_gbt_minus_historical_target_slot']}` (`+{dl['pct_mae_improvement_over_historical_target_slot']}%`) so với **Historical đặt đúng slot đích**.",
+            f"- Độ vững theo từng ngày test (`per_day_robustness`): trên `{h_obj['per_day_robustness']['n_test_days']}` ngày test, GBT có `MAE_r` thấp hơn `Historical (slot đích)` ở **`{h_obj['per_day_robustness']['gbt_beats_historical_days']}/{h_obj['per_day_robustness']['n_test_days']}` ngày** và thấp hơn `Persistence` ở **`{h_obj['per_day_robustness']['gbt_beats_persistence_days']}/{h_obj['per_day_robustness']['n_test_days']}` ngày**.",
             "",
             "| Mô hình | `MAE_r` | `RMSE_r` | `MAE_kmh` | `F1 (τ = 0.6)` | `P / R (τ = 0.6)` | `τ_opt (val)` | `F1 (τ_opt)` | `P / R (τ_opt)` |",
             "|---|---:|---:|---:|---:|---|---:|---:|---|",
@@ -172,7 +173,7 @@ def main() -> None:
 
     lines += [
         "",
-        "- Ở vùng `rest`, sai số `MAE_r` gần như không đổi giữa các ngày chế độ (không cấm) và `05–10/05`; ngược lại ở **`polygon` và `ring_1km`**, sai số dự báo tăng rõ rệt trong suốt chế độ phân luồng `18–30/04` (đặc biệt trên các ngày cấm đường), phản ánh sự dịch chuyển phân phối lưu lượng mà tập train (`20/03–13/04`) chưa từng chứng kiến.",
+        "- Ở vùng `rest`, sai số `MAE_r` gần như không đổi giữa trong chế độ và `05–10/05`. Ngược lại ở **`polygon` và `ring_1km`**, sai số tăng rõ rệt trong chế độ `18–30/04` so với `05–10/05`; riêng ở **`ring_1km`**, sai số tăng thêm rõ rệt trên các ngày cấm đường so với ngày không cấm (`+15m`: `0.1398` vs `0.126`; `+30m`: `0.1514` vs `0.1303`), trong khi ở **`polygon`**, ngày cấm và ngày không cấm gần như ngang nhau (`+15m`: `0.1339` vs `0.1336`; `+30m`: `0.141` vs `0.1399`).",
         "",
         "---",
         "",

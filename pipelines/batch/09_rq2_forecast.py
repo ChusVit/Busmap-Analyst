@@ -14,6 +14,8 @@ Updates per REVIEW #5:
 """
 from __future__ import annotations
 
+import argparse
+import json
 import os
 import sys
 import time
@@ -21,7 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from pyspark.ml.feature import VectorAssembler
-from pyspark.ml.regression import GBTRegressor, LinearRegression
+from pyspark.ml.regression import GBTRegressionModel, GBTRegressor, LinearRegression, LinearRegressionModel
 from pyspark.sql import DataFrame, SparkSession, functions as F
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -136,6 +138,10 @@ def _eval_all_models(
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reuse-models", action="store_true", help="Load saved train+val models & val tuning metadata")
+    args = parser.parse_args()
+
     t0 = time.time()
     run_git_sha = _git_sha()
     cfg = load_config()
@@ -145,6 +151,10 @@ def main() -> None:
     rq2_dir = REPO_ROOT / cfg["paths"]["results_dir"] / "rq2"
     models_dir.mkdir(parents=True, exist_ok=True)
     rq2_dir.mkdir(parents=True, exist_ok=True)
+
+    prev_metrics = None
+    if args.reuse_models and (rq2_dir / "metrics.json").exists():
+        prev_metrics = json.loads((rq2_dir / "metrics.json").read_text(encoding="utf-8"))["data"]["horizons"]
 
     cong_th = float(cfg["thresholds"]["moderate_min"])
     splits = cfg["splits"]
@@ -188,60 +198,71 @@ def main() -> None:
         te_df = h_df.filter(F.col("split") == F.lit("test")).cache()
         print(f"  Rows: train={tr_df.count():,} | val={val_df.count():,} | test={te_df.count():,}")
 
-        # 1. Tune LR on val
-        best_lr_reg, best_lr_mae, best_lr_val_m = 0.01, float("inf"), None
-        lr_val_grid = {}
-        for reg in [0.001, 0.01, 0.1]:
-            m = LinearRegression(featuresCol="features", labelCol=t_col, regParam=reg, maxIter=50).fit(tr_df)
-            vp = m.transform(val_df).withColumnRenamed("prediction", "pred_lr")
-            v_mae = _eval_slice(vp, t_col, "pred_lr", cong_th, cong_th)["mae_r"]
-            lr_val_grid[str(reg)] = v_mae
-            if v_mae < best_lr_mae:
-                best_lr_mae, best_lr_reg, best_lr_val_m = v_mae, reg, m
-        print(f"  LR tuning (val MAE_r): {lr_val_grid} -> best regParam={best_lr_reg}")
+        if args.reuse_models and prev_metrics and h_tag in prev_metrics:
+            pm = prev_metrics[h_tag]
+            lr_val_grid = pm["tuning_val_mae_r"]["lr"]
+            best_lr_reg = pm["tuning_val_mae_r"]["best_lr_reg"]
+            gbt_val_grid = pm["tuning_val_mae_r"]["gbt"]
+            best_gbt_cfg = tuple(pm["tuning_val_mae_r"]["best_gbt"])
+            taus = pm["tuned_val_thresholds_max_f1"]
+            final_lr = LinearRegressionModel.load(str(models_dir / f"rq2_lr_{h_tag}"))
+            final_gbt = GBTRegressionModel.load(str(models_dir / f"rq2_gbt_{h_tag}"))
+            print(f"  Reused saved models & val thresholds: {taus}")
+        else:
+            # 1. Tune LR on val
+            best_lr_reg, best_lr_mae, best_lr_val_m = 0.01, float("inf"), None
+            lr_val_grid = {}
+            for reg in [0.001, 0.01, 0.1]:
+                m = LinearRegression(featuresCol="features", labelCol=t_col, regParam=reg, maxIter=50).fit(tr_df)
+                vp = m.transform(val_df).withColumnRenamed("prediction", "pred_lr")
+                v_mae = _eval_slice(vp, t_col, "pred_lr", cong_th, cong_th)["mae_r"]
+                lr_val_grid[str(reg)] = v_mae
+                if v_mae < best_lr_mae:
+                    best_lr_mae, best_lr_reg, best_lr_val_m = v_mae, reg, m
+            print(f"  LR tuning (val MAE_r): {lr_val_grid} -> best regParam={best_lr_reg}")
 
-        # 2. Expanded GBT tuning grid on val: (4,30), (6,40), (6,80), (8,60)
-        best_gbt_cfg, best_gbt_mae, best_gbt_val_m = (6, 40), float("inf"), None
-        gbt_val_grid = {}
-        for depth, iters in [(4, 30), (6, 40), (6, 80), (8, 60)]:
-            m = GBTRegressor(
-                featuresCol="features", labelCol=t_col, maxDepth=depth, maxIter=iters, stepSize=0.1, seed=42
-            ).fit(tr_df)
-            vp = m.transform(val_df).withColumnRenamed("prediction", "pred_gbt")
-            v_mae = _eval_slice(vp, t_col, "pred_gbt", cong_th, cong_th)["mae_r"]
-            gbt_val_grid[f"d{depth}_i{iters}"] = v_mae
-            if v_mae < best_gbt_mae:
-                best_gbt_mae, best_gbt_cfg, best_gbt_val_m = v_mae, (depth, iters), m
-        print(f"  GBT tuning (val MAE_r): {gbt_val_grid} -> best={best_gbt_cfg}")
+            # 2. Expanded GBT tuning grid on val: (4,30), (6,40), (6,80), (8,60)
+            best_gbt_cfg, best_gbt_mae, best_gbt_val_m = (6, 40), float("inf"), None
+            gbt_val_grid = {}
+            for depth, iters in [(4, 30), (6, 40), (6, 80), (8, 60)]:
+                m = GBTRegressor(
+                    featuresCol="features", labelCol=t_col, maxDepth=depth, maxIter=iters, stepSize=0.1, seed=42
+                ).fit(tr_df)
+                vp = m.transform(val_df).withColumnRenamed("prediction", "pred_gbt")
+                v_mae = _eval_slice(vp, t_col, "pred_gbt", cong_th, cong_th)["mae_r"]
+                gbt_val_grid[f"d{depth}_i{iters}"] = v_mae
+                if v_mae < best_gbt_mae:
+                    best_gbt_mae, best_gbt_cfg, best_gbt_val_m = v_mae, (depth, iters), m
+            print(f"  GBT tuning (val MAE_r): {gbt_val_grid} -> best={best_gbt_cfg}")
 
-        # 3. Tune decision threshold tau on VAL for EVERY model (to maximize F1)
-        val_scored = (
-            best_gbt_val_m.transform(
-                best_lr_val_m.transform(val_df).withColumnRenamed("prediction", "pred_lr")
+            # 3. Tune decision threshold tau on VAL for EVERY model (to maximize F1)
+            val_scored = (
+                best_gbt_val_m.transform(
+                    best_lr_val_m.transform(val_df).withColumnRenamed("prediction", "pred_lr")
+                )
+                .withColumnRenamed("prediction", "pred_gbt")
+                .withColumn("pred_hist", F.col(hist_target_col))
+                .withColumn("pred_hist_t", F.col("hist_r_t"))
+                .withColumn("pred_pers", F.col("r_t"))
+                .cache()
             )
-            .withColumnRenamed("prediction", "pred_gbt")
-            .withColumn("pred_hist", F.col(hist_target_col))
-            .withColumn("pred_hist_t", F.col("hist_r_t"))
-            .withColumn("pred_pers", F.col("r_t"))
-            .cache()
-        )
-        taus = {
-            "historical": _tune_tau_on_val(val_scored, t_col, "pred_hist", cong_th),
-            "historical_slot_t_ref": _tune_tau_on_val(val_scored, t_col, "pred_hist_t", cong_th),
-            "persistence": _tune_tau_on_val(val_scored, t_col, "pred_pers", cong_th),
-            "linear_regression": _tune_tau_on_val(val_scored, t_col, "pred_lr", cong_th),
-            "gbt": _tune_tau_on_val(val_scored, t_col, "pred_gbt", cong_th),
-        }
-        val_scored.unpersist()
-        print(f"  Tuned val decision thresholds (max F1): {taus}")
+            taus = {
+                "historical": _tune_tau_on_val(val_scored, t_col, "pred_hist", cong_th),
+                "historical_slot_t_ref": _tune_tau_on_val(val_scored, t_col, "pred_hist_t", cong_th),
+                "persistence": _tune_tau_on_val(val_scored, t_col, "pred_pers", cong_th),
+                "linear_regression": _tune_tau_on_val(val_scored, t_col, "pred_lr", cong_th),
+                "gbt": _tune_tau_on_val(val_scored, t_col, "pred_gbt", cong_th),
+            }
+            val_scored.unpersist()
+            print(f"  Tuned val decision thresholds (max F1): {taus}")
 
-        # 4. Refit final LR & GBT on train + val, save models
-        final_lr = LinearRegression(featuresCol="features", labelCol=t_col, regParam=best_lr_reg, maxIter=50).fit(tr_val_df)
-        final_gbt = GBTRegressor(
-            featuresCol="features", labelCol=t_col, maxDepth=best_gbt_cfg[0], maxIter=best_gbt_cfg[1], stepSize=0.1, seed=42
-        ).fit(tr_val_df)
-        final_lr.write().overwrite().save(str(models_dir / f"rq2_lr_{h_tag}"))
-        final_gbt.write().overwrite().save(str(models_dir / f"rq2_gbt_{h_tag}"))
+            # 4. Refit final LR & GBT on train + val, save models
+            final_lr = LinearRegression(featuresCol="features", labelCol=t_col, regParam=best_lr_reg, maxIter=50).fit(tr_val_df)
+            final_gbt = GBTRegressor(
+                featuresCol="features", labelCol=t_col, maxDepth=best_gbt_cfg[0], maxIter=best_gbt_cfg[1], stepSize=0.1, seed=42
+            ).fit(tr_val_df)
+            final_lr.write().overwrite().save(str(models_dir / f"rq2_lr_{h_tag}"))
+            final_gbt.write().overwrite().save(str(models_dir / f"rq2_gbt_{h_tag}"))
 
         imps = [float(x) for x in final_gbt.featureImportances.toArray()]
         fi_out[h_tag] = sorted(
@@ -315,6 +336,45 @@ def main() -> None:
                 "delta_gbt_mae_kmh_non_parade_minus_out": round(in_non["gbt"]["mae_kmh"] - out_may["gbt"]["mae_kmh"], 4),
             }
 
+        # Per-day robustness on TEST (GBT vs Historical target-slot vs Persistence)
+        day_rows = (
+            te_pred.groupBy("date_vn")
+            .agg(
+                F.count("*").alias("n"),
+                F.avg(F.abs(F.col("pred_gbt") - F.col(t_col))).alias("gbt_mae_r"),
+                F.avg(F.abs(F.col("pred_hist") - F.col(t_col))).alias("hist_mae_r"),
+                F.avg(F.abs(F.col("pred_pers") - F.col(t_col))).alias("pers_mae_r"),
+            )
+            .orderBy("date_vn")
+            .collect()
+        )
+        per_day_list = []
+        wins_hist, wins_pers = 0, 0
+        for r in day_rows:
+            gm, hm, pm = round(float(r["gbt_mae_r"]), 4), round(float(r["hist_mae_r"]), 4), round(float(r["pers_mae_r"]), 4)
+            wh = gm < hm
+            wp = gm < pm
+            if wh:
+                wins_hist += 1
+            if wp:
+                wins_pers += 1
+            per_day_list.append({
+                "date_vn": str(r["date_vn"]),
+                "n": int(r["n"]),
+                "gbt_mae_r": gm,
+                "historical_mae_r": hm,
+                "persistence_mae_r": pm,
+                "gbt_beats_historical": wh,
+                "gbt_beats_persistence": wp,
+            })
+        per_day_robustness = {
+            "n_test_days": len(per_day_list),
+            "gbt_beats_historical_days": wins_hist,
+            "gbt_beats_persistence_days": wins_pers,
+            "by_date": per_day_list,
+        }
+        print(f"  Per-day robustness ({h_tag}): GBT beats Historical on {wins_hist}/{len(per_day_list)} days, beats Persistence on {wins_pers}/{len(per_day_list)} days")
+
         gbt_mae = overall["gbt"]["mae_r"]
         pers_mae = overall["persistence"]["mae_r"]
         hist_mae = overall["historical"]["mae_r"]
@@ -345,6 +405,7 @@ def main() -> None:
             "by_confidence": by_conf,
             "onset_analysis": onset_block,
             "by_zone_and_diversion_regime": by_zone_regime,
+            "per_day_robustness": per_day_robustness,
         }
 
         for df_c in [te_pred, tr_df, val_df, tr_val_df, te_df]:

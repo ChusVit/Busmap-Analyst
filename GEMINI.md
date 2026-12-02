@@ -65,6 +65,7 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 40. **Profile tính từ chính tập train được dùng làm feature cho dòng train** (in-sample: hist sát `r_t` hơn trên train (MAE 0.1051) so với val (0.1159); hist chiếm 55–60% importance). → Với mọi feature kiểu profile hoặc target encoding, dòng train phải dùng bản leave-one-day-out.
 41. **Lưới tuning chỉ có 2 điểm, và điểm tốt nhất nằm ở biên** (d6/i40 > d4/i30). → Nếu cấu hình tốt nhất ở biên lưới thì mở rộng thêm một bước; báo cả lưới.
 42. ✅ **Nên tiếp tục làm:** chống leakage đúng cách (join theo `global_slot ± k`, split rời nhau, test 4/4); baseline Historical và Persistence tái lập khớp tuyệt đối với bản tính độc lập của reviewer; S5.2c sửa đủ 4 mục; report RQ4 ghi đúng giới hạn của placebo và không kết luận một chiều về hotspot.
+43. ✅ **Nên tiếp tục làm:** S6.1b/S6.3b sửa đủ cả 9 mục, và reviewer kiểm độc lập đều khớp: LODO đúng tuyệt đối (lệch 0.0 trên 1,524 dòng mẫu), profile val/test khớp 100%, Historical đặt đúng slot đạt 0.1249/0.1248. Phase6-Report được sinh từ JSON bằng script, và nêu thẳng chỗ baseline đơn giản thắng (onset). *(Lưu ý nhỏ: câu "sai số tăng, đặc biệt trên các ngày cấm" chỉ đúng với vành đai; với polygon thì ngày cấm là 0.1339 và ngày không cấm là 0.1336, gần như bằng nhau. Mọi câu so sánh phải đối chiếu đúng từng dòng của bảng.)*
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.

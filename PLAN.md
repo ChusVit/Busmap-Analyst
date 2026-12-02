@@ -446,6 +446,11 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 
 **S7.1 Replay producer**: phát lại **1 ngày thật** (chọn 1 ngày thường và 1 ngày cấm đường) từ lake → Kafka topic `bus-gps-raw`, sắp theo thời gian, tốc độ phát lại cấu hình được. Log throughput thật.
 
+- **(REVIEW #5b) Chọn ngày replay:**
+  - Ngày thường: **01/04**, ngày tham chiếu đã có số delay và RQ3.
+  - Ngày cấm đường: **27/04**, khung 03:00–13:00, đã xác minh, có đối chứng sạch, và không phải ngày aux. Hai ngày 18/04 và 25/04 đều là ngày aux stream: streaming không làm được R1/R2 (cần trạng thái theo xe), nên nếu phát lại dữ liệu thô sẽ bị lẫn bản sao.
+  - Phát lại từ `data/lake/pings` (đã qua R1/R2), và ghi rõ trong report rằng làm sạch kiểu stateful nằm ở batch layer.
+
 **S7.2 Spark Structured Streaming** `pipelines/streaming/speed_layer.py`
 - Kafka → parse → làm sạch (dùng chung `common/cleaning.py`) → `withWatermark` → `dropDuplicatesWithinWatermark(vehicle, datetime)`.
 - Window 15 phút, slide 5 phút; `approx_count_distinct(vehicle)`; tốc độ = trung bình `speed` báo cáo trên ping chạy (lý do: streaming không cần state theo xe; căn cứ là tương quan đã kiểm chứng ở S2.2 — ghi rõ trong report).
@@ -455,6 +460,8 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 
 **S7.3 Kiểm chứng tính nhất quán Lambda**
 - So sánh output streaming của ngày replay với output batch cùng ngày (cùng ô, cùng cửa sổ): MAE của `r`, % trùng mức. Chênh lệch nhỏ (do khác cách tính tốc độ, dữ liệu trễ) phải được giải thích.
+  - **(REVIEW #5b)** Chỉ so các cửa sổ stream **trùng ranh giới slot 15 phút** của batch (bắt đầu ở :00, :15, :30, :45). Dùng cùng tập ô (non-terminal, có `v_ff`) và cùng ngưỡng ≥ 150 m (hoặc báo cả khi không lọc).
+  - Stream tính trung bình speed báo cáo, còn batch tính `Σdist/Σdt`. S2.2 đã đo độ lệch +0.85 km/h và r = 0.93 cho ping có speed > 0. Phải dẫn số này (từ JSON) khi giải thích chênh lệch, và báo cả chênh lệch có dấu (bias), không chỉ MAE.
 - Đo end-to-end latency: thời điểm ghi vào Postgres − thời điểm kết thúc window theo đồng hồ replay.
 - Gate: job chạy ≥ 30 phút replay không crash; `07_streaming_metrics.json` có số thật; báo cáo nhất quán batch–stream.
 
@@ -631,3 +638,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S5.1, S5.2, S6 | Đính chính số 01/04 (1,386 bus-h); S5.2 thêm chế độ phân luồng polygon 18–30/04 (cờ trong config, đối chứng không được nằm trong chế độ, tách hiệu ứng chế độ và khung cấm), thêm test placebo; Phase 6 báo lỗi riêng cho polygon và vành đai | REVIEW #4: placebo detour cho thấy 20/04 có 28 ô polygon mất lượt; tỷ lệ bus-km polygon 1.7–1.9% suốt 18–30/04 (bình thường 4.3%); DiD placebo tối thứ Sáu dao động ±3 km/h trong khi CI bootstrap chỉ rộng ±1 km/h |
 | 02/12/2026 | S5.2 | Số đếm phải loại ngày outage hoặc chuẩn hóa theo `rest`; (a) đo theo khung của từng sự kiện; ghi giới hạn của placebo | REVIEW #4b: (a) gộp 21/04 và 24/04 (outage) làm `rest` −10.8% và vành đai −8.5%; bỏ hai ngày này thì `rest` +4.6% và vành đai +7.9%; (a) 05–20h không cộng được với (b) theo khung sự kiện |
 | 02/12/2026 | S6.1, S6.3 | Thêm `hist_r_target` (hist tại slot đích); hist leave-one-day-out cho dòng train; ngưỡng phân loại chọn trên val; bỏ precision ở tập onset-only; mở rộng lưới tuning khi tối ưu nằm ở biên; vùng × chế độ tách ngày cấm và ngày lễ | REVIEW #5: Historical dùng hist ở slot t nên bị yếu đi (GBT hơn Historical 7.05% → chỉ 2.9% ở +30 phút khi đặt đúng slot); hist in-sample (train 0.1051 so với val 0.1159); Persistence có F1 0.494, cao hơn GBT 0.473 |
+| 02/12/2026 | S7.1, S7.3 | Ngày replay: 01/04 (thường) và 27/04 (cấm đường, không phải ngày aux), phát từ `pings` đã làm sạch; so batch và stream chỉ trên cửa sổ trùng ranh giới slot, cùng tập ô, báo cả bias | REVIEW #5b: Phase 6 đóng; 18/04 và 25/04 là ngày aux stream mà streaming không lọc được R1/R2 |
