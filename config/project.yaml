@@ -58,7 +58,6 @@ profiling:
   near_dup_round_decimals: 5
   near_dup_max_dist_m: 5.0
   out_of_bbox_samples_per_vehicle: 3
-  parade_apr30_clean_window_ict: ["03:00", "09:00"]
 
 temporal:
   service_start_hour: 5

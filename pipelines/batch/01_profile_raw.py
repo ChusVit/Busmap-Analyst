@@ -4,7 +4,7 @@ S1.1 — Comprehensive Raw Data Profiling (`pipelines/batch/01_profile_raw.py`).
 Reads ONLY from lossless Staging Parquet (`data/lake/staging/` from S1.0).
 Outputs:
   - `results/01_data_profile.json` (with `_meta` provenance block)
-  - `results/01_outage_hours.csv` (relative outage detection on deduped pings)
+  - `results/01_outage_slots.csv` (relative 15-min slot outage detection on deduped pings & active vehicles)
   - `results/01_shard_time_ranges.csv` (all 517 shards min/max ICT time ranges)
 
 All date ranges and thresholds are read from `config/project.yaml` (no hardcoding).
@@ -129,6 +129,8 @@ def main() -> None:
     lng_max = float(cfg["spatial"]["lng_max"])
     max_spd = float(cfg["cleaning"]["max_valid_speed_kmh"])
     max_dt = int(cfg["cleaning"]["max_segment_dt_sec"])
+    slot_min = int(cfg["temporal"]["window_minutes"])
+    slots_per_day = 1440 // slot_min
 
     prof_cfg = cfg["profiling"]
     outage_ratio = float(prof_cfg["outage_relative_ratio"])
@@ -142,7 +144,6 @@ def main() -> None:
     nd_round_dec = int(prof_cfg["near_dup_round_decimals"])
     nd_max_dist_m = float(prof_cfg["near_dup_max_dist_m"])
     samples_per_veh = int(prof_cfg["out_of_bbox_samples_per_vehicle"])
-    apr30_clean_window = list(prof_cfg["parade_apr30_clean_window_ict"])
 
     cal = cfg["calendar"]
     polygon = cal["parade_closure_polygon_wgs84"]
@@ -577,11 +578,23 @@ def main() -> None:
     seg_enriched.unpersist()
 
     # ------------------------------------------------------------------
-    # Pass 6: Deduped minute-level citywide & District-1 polygon counts
-    #         -> relative outage detection (01_outage_hours.csv)
-    #         -> minute-exact share-ratio parade verification
+    # Pass 6: Deduped slot-level (15-min) outage detection (pings & active_vehicles)
+    #         + minute-level citywide & District-1 polygon parade verification
     # ------------------------------------------------------------------
-    print("[S1.1] Pass 6: Deduped minute-level citywide & polygon counts (outage + parade verification)...")
+    print(f"[S1.1] Pass 6: Deduped {slot_min}-min slot outage detection & minute-level parade verification...")
+    slot_rows = (
+        dedup_df.withColumn("slot_idx", F.floor((F.col("hour_vn") * 60 + F.col("minute_vn")) / F.lit(slot_min)).cast("int"))
+        .groupBy("date_vn", "slot_idx")
+        .agg(
+            F.count("*").alias("pings"),
+            F.countDistinct("vehicle").alias("veh"),
+        )
+        .collect()
+    )
+    slot_lookup: Dict[Tuple[str, int], Tuple[int, int]] = {
+        (r["date_vn"], int(r["slot_idx"])): (int(r["pings"]), int(r["veh"])) for r in slot_rows
+    }
+
     in_poly = _point_in_polygon_expr(F.col("x"), F.col("y"), polygon)
     minute_rows = (
         dedup_df.groupBy("date_vn", "hour_vn", "minute_vn")
@@ -592,17 +605,10 @@ def main() -> None:
         .collect()
     )
 
-    # Build hourly dedup map (date_vn, hour_vn) -> pings_dedup & minute lookup
-    dh_dedup: Dict[Tuple[str, int], int] = defaultdict(int)
-    min_lookup: Dict[Tuple[str, int, int], Tuple[int, int]] = {}
-    for r in minute_rows:
-        d = r["date_vn"]
-        h = int(r["hour_vn"])
-        m = int(r["minute_vn"])
-        cp = int(r["city_pings"])
-        pp = int(r["poly_pings"])
-        dh_dedup[(d, h)] += cp
-        min_lookup[(d, h, m)] = (cp, pp)
+    min_lookup: Dict[Tuple[str, int, int], Tuple[int, int]] = {
+        (r["date_vn"], int(r["hour_vn"]), int(r["minute_vn"])): (int(r["city_pings"]), int(r["poly_pings"]))
+        for r in minute_rows
+    }
 
     all_dates_sorted = sorted(daily_raw_map.keys())
 
@@ -624,7 +630,7 @@ def main() -> None:
     avg_rows_per_day_dedup = round(sum(d["rows_dedup"] for d in full_days) / max(len(full_days), 1), 1)
     avg_active_veh_full = round(sum(d["active_vehicles"] for d in full_days) / max(len(full_days), 1), 1)
 
-    # Relative outage detection on deduped hourly pings
+    # Relative outage detection at SLOT level (pings OR active_vehicles < ratio * median)
     # Clean baseline dates from config: train_start..val_end, excluding holidays, parade dates, and boundary dates
     baseline_dates_by_dt: Dict[str, List[str]] = defaultdict(list)
     for d in all_dates_sorted:
@@ -632,41 +638,87 @@ def main() -> None:
             dt_label = _day_type(d, holidays, comp_workdays)
             baseline_dates_by_dt[dt_label].append(d)
 
-    # Compute median pings per (day_type, hour_vn)
-    baseline_medians: Dict[Tuple[str, int], float] = {}
+    baseline_med_pings: Dict[Tuple[str, int], float] = {}
+    baseline_med_veh: Dict[Tuple[str, int], float] = {}
     for dt_label, b_dates in baseline_dates_by_dt.items():
-        for h in range(24):
-            vals = [dh_dedup.get((bd, h), 0) for bd in b_dates]
-            baseline_medians[(dt_label, h)] = float(statistics.median(vals)) if vals else 0.0
+        for s_idx in range(slots_per_day):
+            p_vals = [slot_lookup.get((bd, s_idx), (0, 0))[0] for bd in b_dates]
+            v_vals = [slot_lookup.get((bd, s_idx), (0, 0))[1] for bd in b_dates]
+            baseline_med_pings[(dt_label, s_idx)] = float(statistics.median(p_vals)) if p_vals else 0.0
+            baseline_med_veh[(dt_label, s_idx)] = float(statistics.median(v_vals)) if v_vals else 0.0
 
-    # Identify all in-range (date_vn, hour_vn) hours where pings_dedup < outage_ratio * baseline_median
-    outage_rows: List[Dict[str, Any]] = []
-    outage_set: Set[Tuple[str, int]] = set()
+    outage_slot_rows: List[Dict[str, Any]] = []
+    outage_slot_dts: List[Tuple[datetime, Dict[str, Any]]] = []
+    outage_slot_set: Set[Tuple[str, int]] = set()
     for d in all_dates_sorted:
         dt_label = _day_type(d, holidays, comp_workdays)
-        for h in range(24):
-            # Check if this (date_vn, hour_vn) falls inside the dataset's actual UTC coverage window
-            h_start_dt = datetime.strptime(f"{d} {h:02d}:00:00", "%Y-%m-%d %H:%M:%S").replace(tzinfo=vn_tz)
-            h_end_dt = h_start_dt + timedelta(hours=1) - timedelta(seconds=1)
-            if h_end_dt.timestamp() < min_dt_int or h_start_dt.timestamp() > max_dt_int:
+        day_start = datetime.strptime(f"{d} 00:00:00", "%Y-%m-%d %H:%M:%S").replace(tzinfo=vn_tz)
+        for s_idx in range(slots_per_day):
+            s_start_dt = day_start + timedelta(minutes=s_idx * slot_min)
+            s_end_dt = s_start_dt + timedelta(minutes=slot_min) - timedelta(seconds=1)
+            if s_end_dt.timestamp() < min_dt_int or s_start_dt.timestamp() > max_dt_int:
                 continue
-            pings = dh_dedup.get((d, h), 0)
-            med = baseline_medians.get((dt_label, h), 0.0)
-            ratio = round(pings / med, 4) if med > 0 else 1.0
-            if med > 0 and ratio < outage_ratio:
-                outage_set.add((d, h))
-                outage_rows.append({
+            pings, veh = slot_lookup.get((d, s_idx), (0, 0))
+            med_p = baseline_med_pings.get((dt_label, s_idx), 0.0)
+            med_v = baseline_med_veh.get((dt_label, s_idx), 0.0)
+            ratio_p = round(pings / med_p, 4) if med_p > 0 else 1.0
+            ratio_v = round(veh / med_v, 4) if med_v > 0 else 1.0
+            if (med_p > 0 and ratio_p < outage_ratio) or (med_v > 0 and ratio_v < outage_ratio):
+                outage_slot_set.add((d, s_idx))
+                row_obj = {
                     "date_vn": d,
-                    "hour_vn": h,
+                    "slot_start": s_start_dt.strftime("%H:%M"),
                     "day_type": dt_label,
-                    "pings_dedup": pings,
-                    "baseline_median": round(med, 1),
-                    "ratio_to_median": ratio,
+                    "pings": pings,
+                    "veh": veh,
+                    "med_pings": round(med_p, 1),
+                    "med_veh": round(med_v, 1),
+                    "ratio_pings": ratio_p,
+                    "ratio_veh": ratio_v,
+                }
+                outage_slot_rows.append(row_obj)
+                outage_slot_dts.append((s_start_dt, row_obj))
+
+    # Merge consecutive outage slots into contiguous episodes
+    outage_episodes: List[Dict[str, Any]] = []
+    if outage_slot_dts:
+        ep_start_dt, ep_first = outage_slot_dts[0]
+        ep_prev_dt = ep_start_dt
+        ep_count = 1
+        ep_min_rp = ep_first["ratio_pings"]
+        ep_min_rv = ep_first["ratio_veh"]
+        for curr_dt, row_obj in outage_slot_dts[1:]:
+            if curr_dt - ep_prev_dt == timedelta(minutes=slot_min):
+                ep_prev_dt = curr_dt
+                ep_count += 1
+                ep_min_rp = min(ep_min_rp, row_obj["ratio_pings"])
+                ep_min_rv = min(ep_min_rv, row_obj["ratio_veh"])
+            else:
+                outage_episodes.append({
+                    "start": ep_start_dt.strftime("%Y-%m-%d %H:%M"),
+                    "last_slot_start": ep_prev_dt.strftime("%Y-%m-%d %H:%M"),
+                    "end": (ep_prev_dt + timedelta(minutes=slot_min)).strftime("%Y-%m-%d %H:%M"),
+                    "slot_count": ep_count,
+                    "min_ratio_pings": ep_min_rp,
+                    "min_ratio_veh": ep_min_rv,
                 })
+                ep_start_dt = curr_dt
+                ep_prev_dt = curr_dt
+                ep_count = 1
+                ep_min_rp = row_obj["ratio_pings"]
+                ep_min_rv = row_obj["ratio_veh"]
+        outage_episodes.append({
+            "start": ep_start_dt.strftime("%Y-%m-%d %H:%M"),
+            "last_slot_start": ep_prev_dt.strftime("%Y-%m-%d %H:%M"),
+            "end": (ep_prev_dt + timedelta(minutes=slot_min)).strftime("%Y-%m-%d %H:%M"),
+            "slot_count": ep_count,
+            "min_ratio_pings": ep_min_rp,
+            "min_ratio_veh": ep_min_rv,
+        })
 
-    outage_csv = REPO_ROOT / "results" / "01_outage_hours.csv"
+    outage_csv = REPO_ROOT / "results" / "01_outage_slots.csv"
 
-    # Parade closure verification (minute-exact, deduped share-ratio, outage-masked)
+    # Parade closure verification (minute-exact, deduped share-ratio, SLOT-level outage mask)
     # Control dates: clean dates in train_start..val_end (excluding holidays, parade dates, boundary dates) with same weekday
     control_dates_by_dow: Dict[int, List[str]] = defaultdict(list)
     for d in all_dates_sorted:
@@ -680,27 +732,32 @@ def main() -> None:
         dow = datetime.strptime(ev_date, "%Y-%m-%d").weekday()
         ctrl_dates = control_dates_by_dow[dow]
 
-        # Collect minutes in [m_start, m_end]
         ev_city_unmasked = 0
         ev_poly_unmasked = 0
         ev_city_masked = 0
         ev_poly_masked = 0
-        valid_minutes: List[Tuple[int, int]] = []
-        outage_hours_in_window: Set[int] = set()
+        valid_minutes: List[Tuple[int, int, int]] = []  # (h, m, slot_idx)
+        outage_slots_in_window: Set[int] = set()
 
         for mod in range(m_start, m_end + 1):
             h, m = divmod(mod, 60)
+            s_idx = mod // slot_min
             cp, pp = min_lookup.get((ev_date, h, m), (0, 0))
             ev_city_unmasked += cp
             ev_poly_unmasked += pp
-            if (ev_date, h) in outage_set:
-                outage_hours_in_window.add(h)
+            if (ev_date, s_idx) in outage_slot_set:
+                outage_slots_in_window.add(s_idx)
             else:
                 ev_city_masked += cp
                 ev_poly_masked += pp
-                valid_minutes.append((h, m))
+                valid_minutes.append((h, m, s_idx))
 
-        # Control totals on unmasked window (for citywide completeness ratio) and on masked minutes (for share ratio)
+        effective_window = (
+            [f"{valid_minutes[0][0]:02d}:{valid_minutes[0][1]:02d}", f"{valid_minutes[-1][0]:02d}:{valid_minutes[-1][1]:02d}"]
+            if valid_minutes
+            else None
+        )
+
         ctrl_city_unmasked_list = []
         ctrl_city_masked_sum = 0
         ctrl_poly_masked_sum = 0
@@ -708,11 +765,12 @@ def main() -> None:
             c_unm = 0
             for mod in range(m_start, m_end + 1):
                 h, m = divmod(mod, 60)
-                if (cd, h) not in outage_set:
+                s_idx = mod // slot_min
+                if (cd, s_idx) not in outage_slot_set:
                     c_unm += min_lookup.get((cd, h, m), (0, 0))[0]
             ctrl_city_unmasked_list.append(c_unm)
-            for h, m in valid_minutes:
-                if (cd, h) not in outage_set:
+            for h, m, s_idx in valid_minutes:
+                if (cd, s_idx) not in outage_slot_set:
                     cp, pp = min_lookup.get((cd, h, m), (0, 0))
                     ctrl_city_masked_sum += cp
                     ctrl_poly_masked_sum += pp
@@ -734,8 +792,9 @@ def main() -> None:
             "date": ev_date,
             "stage": stage,
             "window_ict": win_ict,
+            "effective_window_after_slot_mask_ict": effective_window,
             "control_same_dow_dates": ctrl_dates,
-            "outage_hours_excluded": sorted(outage_hours_in_window),
+            "outage_slots_excluded_count": len(outage_slots_in_window),
             "event_citywide_pings_unmasked": ev_city_unmasked,
             "control_avg_citywide_pings": round(ctrl_avg_city_unmasked, 1),
             "citywide_completeness_ratio": round(city_completeness_ratio, 4),
@@ -747,17 +806,10 @@ def main() -> None:
             "status": status,
         }
 
-    parade_verification = []
-    for ev in cal["parade_closure_events"]:
-        parade_verification.append(_eval_parade_window(ev["date"], ev["stage"], ev["window_ict"]))
-        if ev["date"] == "2025-04-30":
-            parade_verification.append(
-                _eval_parade_window(
-                    ev["date"],
-                    f"{ev['stage']} (khung sạch trước outage)",
-                    apr30_clean_window,
-                )
-            )
+    parade_verification = [
+        _eval_parade_window(ev["date"], ev["stage"], ev["window_ict"])
+        for ev in cal["parade_closure_events"]
+    ]
 
     spark.stop()
     shutil.rmtree(tmp_dedup_dir, ignore_errors=True)
@@ -866,11 +918,12 @@ def main() -> None:
         "hour_histogram_vn": {str(h): hist_vn.get(h, 0) for h in range(24)},
         "daily_coverage_vn": daily_coverage,
         "outage_detection_relative": {
-            "rule": f"deduped pings(date_vn, hour_vn) < {outage_ratio} * median(same hour_vn & day_type on clean train/val)",
+            "slot_minutes": slot_min,
+            "rule": f"deduped pings(date_vn, slot) < {outage_ratio} * median_pings OR active_vehicles < {outage_ratio} * median_veh (same slot-of-day & day_type on clean train/val)",
             "baseline_dates_by_day_type": dict(baseline_dates_by_dt),
-            "outage_hours_count": len(outage_rows),
-            "outage_hours_csv": "results/01_outage_hours.csv",
-            "outage_hours": outage_rows,
+            "outage_slots_count": len(outage_slot_rows),
+            "outage_slots_csv": "results/01_outage_slots.csv",
+            "outage_episodes": outage_episodes,
         },
         "shard_time_summary": {
             "total_shards": len(shard_ranges),
@@ -895,10 +948,10 @@ def main() -> None:
     with outage_csv.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(
             fh,
-            fieldnames=["date_vn", "hour_vn", "day_type", "pings_dedup", "baseline_median", "ratio_to_median"],
+            fieldnames=["date_vn", "slot_start", "day_type", "pings", "veh", "med_pings", "med_veh", "ratio_pings", "ratio_veh"],
         )
         writer.writeheader()
-        writer.writerows(outage_rows)
+        writer.writerows(outage_slot_rows)
 
     shard_csv = REPO_ROOT / "results" / "01_shard_time_ranges.csv"
     with shard_csv.open("w", newline="", encoding="utf-8") as fh:
