@@ -1,0 +1,130 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/02_segments.py",
+    "git_sha": "7638bb1",
+    "generated_at": "2026-12-02T11:51:46+07:00",
+    "input": "data/lake/pings",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "0 < dt <= 60s, v_seg <= 85.0 km/h; moving = ~is_dwell_seg & ~is_layover (layover < 1.0 km/h > 300s)",
+    "rows_in": 93047506,
+    "runtime_s": 211.47,
+    "config_hash": "76efe60cddb3"
+  },
+  "data": {
+    "segment_funnel": {
+      "pings_in": 93047506,
+      "total_raw_consecutive_pairs": 93023431,
+      "invalid_dt_le_0": 0,
+      "invalid_dt_gt_max": 3375998,
+      "invalid_dt_gt_max_pct": 3.6292,
+      "invalid_v_gt_max": 41750,
+      "invalid_v_gt_max_pct_of_raw": 0.0449,
+      "valid_segments": 89605683,
+      "valid_segments_pct_of_raw_pairs": 96.3259,
+      "distinct_midpoint_cells": 4940
+    },
+    "segment_flags": {
+      "dwell_segments": 25610286,
+      "dwell_pct_of_valid": 28.5811,
+      "layover_segments": 33296347,
+      "layover_pct_of_valid": 37.1587,
+      "both_dwell_and_layover": 20825841,
+      "moving_segments_non_dwell_non_layover": 51524891,
+      "moving_pct_of_valid": 57.5018,
+      "outage_slot_segments": 800216,
+      "outage_slot_pct_of_valid": 0.893
+    },
+    "speed_validation_moving_segments": {
+      "v_seg_vs_reported_avg_all_moving": {
+        "n_segments": 51524891,
+        "pearson_r": 0.9452,
+        "mae_kmh": 2.7284,
+        "rmse_kmh": 4.2461,
+        "bias_vseg_minus_reported_kmh": 0.8492,
+        "mean_v_seg_kmh": 18.0018,
+        "mean_reported_kmh": 17.1525
+      },
+      "v_seg_vs_reported_end_all_moving": {
+        "n_segments": 51524891,
+        "pearson_r": 0.916,
+        "mae_kmh": 3.3651,
+        "rmse_kmh": 5.3854,
+        "bias_vseg_minus_reported_kmh": 0.8185,
+        "mean_v_seg_kmh": 18.0018,
+        "mean_reported_kmh": 17.1832
+      },
+      "v_seg_vs_reported_start_all_moving": {
+        "n_segments": 51524891,
+        "pearson_r": 0.8359,
+        "mae_kmh": 5.0875,
+        "rmse_kmh": 7.4837,
+        "bias_vseg_minus_reported_kmh": 0.8799,
+        "mean_v_seg_kmh": 18.0018,
+        "mean_reported_kmh": 17.1218
+      },
+      "v_seg_vs_reported_avg_non_outage": {
+        "n_segments": 51101244,
+        "pearson_r": 0.9454,
+        "mae_kmh": 2.724,
+        "rmse_kmh": 4.2377,
+        "bias_vseg_minus_reported_kmh": 0.8518,
+        "mean_v_seg_kmh": 18.003,
+        "mean_reported_kmh": 17.1511
+      },
+      "v_seg_vs_reported_avg_non_outage_non_aux": {
+        "n_segments": 48936079,
+        "pearson_r": 0.9504,
+        "mae_kmh": 2.6491,
+        "rmse_kmh": 4.0397,
+        "bias_vseg_minus_reported_kmh": 0.8596,
+        "mean_v_seg_kmh": 18.084,
+        "mean_reported_kmh": 17.2244
+      },
+      "v_seg_vs_reported_avg_positive_reported_speed": {
+        "n_segments": 45713356,
+        "pearson_r": 0.9298,
+        "mae_kmh": 2.9957,
+        "rmse_kmh": 4.4344,
+        "bias_vseg_minus_reported_kmh": 0.8776,
+        "mean_v_seg_kmh": 20.2108,
+        "mean_reported_kmh": 19.3331
+      },
+      "milestone_1_reference_r": 0.95
+    },
+    "moving_segments_distribution": {
+      "space_mean_speed_overall_kmh": 18.3823,
+      "v_seg_kmh_percentiles": {
+        "p5": 0.0,
+        "p25": 7.234,
+        "p50": 17.832,
+        "p75": 26.824,
+        "p95": 39.803
+      },
+      "dt_sec_percentiles": {
+        "p5": 10.0,
+        "p50": 10.0,
+        "p95": 30.0
+      },
+      "dist_m_percentiles": {
+        "p5": 0.0,
+        "p50": 57.78,
+        "p95": 211.0
+      }
+    },
+    "storage_and_runtime": {
+      "output_parquet_dir": "data/lake/segments",
+      "output_parquet_size_gb": 2.5816,
+      "output_parquet_files": 53,
+      "output_partitions_count": 53,
+      "stage_timings_s": {
+        "stage1_pair_counts_s": 14.25,
+        "stage2_write_segments_s": 174.75,
+        "stage3_validation_s": 20.91
+      },
+      "total_runtime_s": 211.47
+    }
+  }
+}
