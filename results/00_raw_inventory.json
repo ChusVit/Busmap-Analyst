@@ -1,14 +1,14 @@
 {
   "_meta": {
     "script": "scripts/inventory_raw.py",
-    "git_sha": "9471aa2",
-    "generated_at": "2026-12-01T23:52:56+07:00",
+    "git_sha": "83881eb",
+    "generated_at": "2026-12-03T00:04:53+07:00",
     "input": "data/raw",
     "date_range": null,
     "filters": "",
     "rows_in": null,
-    "runtime_s": 0.013,
-    "config_hash": "e11aa18a6a44"
+    "runtime_s": 0.015,
+    "config_hash": "62a0aebfbde6"
   },
   "data": {
     "raw_dir": "data/raw",
