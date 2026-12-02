@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/01_profile_raw.py",
-    "git_sha": "e4b8420",
-    "generated_at": "2026-12-02T08:41:25+07:00",
+    "git_sha": "83fa881",
+    "generated_at": "2026-12-02T09:26:16+07:00",
     "input": "data/lake/staging",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "lossless staging; dt/movement/near-dup/outage/parade computed on deterministic global exact-deduped (vehicle, datetime)",
     "rows_in": 103022631,
-    "runtime_s": 1195.51,
-    "config_hash": "1f0d5debf015"
+    "runtime_s": 1947.19,
+    "config_hash": "e66176f12138"
   },
   "data": {
     "overview": {
@@ -31,7 +31,7 @@
       "min_ts_vn": "2025-03-20 07:00:00",
       "max_ts_vn": "2025-05-11 06:59:59",
       "staging_size_gb": 1.357,
-      "runtime_s": 1195.51
+      "runtime_s": 1947.19
     },
     "duplicates": {
       "total_rows_raw": 103022631,
@@ -1507,7 +1507,8 @@
     ],
     "outage_detection_relative": {
       "slot_minutes": 15,
-      "rule": "deduped pings(date_vn, slot) < 0.5 * median_pings OR active_vehicles < 0.5 * median_veh (same slot-of-day & day_type on clean train/val)",
+      "outage_guard_slots": 1,
+      "rule": "deduped pings(date_vn, slot) < 0.5 * median_pings OR active_vehicles < 0.5 * median_veh (same slot-of-day & day_type on clean train/val), padded ±1 guard slot(s)",
       "baseline_dates_by_day_type": {
         "weekday": [
           "2025-03-21",
@@ -1543,78 +1544,98 @@
           "2025-04-13"
         ]
       },
-      "outage_slots_count": 214,
+      "outage_slots_count": 232,
+      "ratio_slots_count": 214,
+      "guard_slots_count": 18,
       "outage_slots_csv": "results/01_outage_slots.csv",
       "outage_episodes": [
         {
-          "start": "2025-03-20 12:15",
-          "last_slot_start": "2025-03-20 12:15",
-          "end": "2025-03-20 12:30",
-          "slot_count": 1,
+          "start": "2025-03-20 12:00",
+          "last_slot_start": "2025-03-20 12:30",
+          "end": "2025-03-20 12:45",
+          "slot_count": 3,
+          "ratio_slot_count": 1,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.4,
           "min_ratio_veh": 0.9885
         },
         {
-          "start": "2025-03-26 18:30",
-          "last_slot_start": "2025-03-26 19:15",
-          "end": "2025-03-26 19:30",
-          "slot_count": 4,
+          "start": "2025-03-26 18:15",
+          "last_slot_start": "2025-03-26 19:30",
+          "end": "2025-03-26 19:45",
+          "slot_count": 6,
+          "ratio_slot_count": 4,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.5516,
           "min_ratio_veh": 0.4434
         },
         {
-          "start": "2025-03-26 20:30",
-          "last_slot_start": "2025-03-26 20:30",
-          "end": "2025-03-26 20:45",
-          "slot_count": 1,
+          "start": "2025-03-26 20:15",
+          "last_slot_start": "2025-03-26 20:45",
+          "end": "2025-03-26 21:00",
+          "slot_count": 3,
+          "ratio_slot_count": 1,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.5512,
           "min_ratio_veh": 0.4444
         },
         {
-          "start": "2025-04-13 14:00",
-          "last_slot_start": "2025-04-13 14:15",
-          "end": "2025-04-13 14:30",
-          "slot_count": 2,
+          "start": "2025-04-13 13:45",
+          "last_slot_start": "2025-04-13 14:30",
+          "end": "2025-04-13 14:45",
+          "slot_count": 4,
+          "ratio_slot_count": 2,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.0102,
           "min_ratio_veh": 0.287
         },
         {
-          "start": "2025-04-21 11:00",
-          "last_slot_start": "2025-04-22 08:00",
-          "end": "2025-04-22 08:15",
-          "slot_count": 85,
+          "start": "2025-04-21 10:45",
+          "last_slot_start": "2025-04-22 08:15",
+          "end": "2025-04-22 08:30",
+          "slot_count": 87,
+          "ratio_slot_count": 85,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.2183,
           "min_ratio_veh": 0.2795
         },
         {
-          "start": "2025-04-22 16:30",
-          "last_slot_start": "2025-04-23 01:30",
-          "end": "2025-04-23 01:45",
-          "slot_count": 37,
+          "start": "2025-04-22 16:15",
+          "last_slot_start": "2025-04-23 01:45",
+          "end": "2025-04-23 02:00",
+          "slot_count": 39,
+          "ratio_slot_count": 37,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.0012,
           "min_ratio_veh": 0.0023
         },
         {
-          "start": "2025-04-24 12:15",
-          "last_slot_start": "2025-04-24 22:15",
-          "end": "2025-04-24 22:30",
-          "slot_count": 41,
+          "start": "2025-04-24 12:00",
+          "last_slot_start": "2025-04-24 22:30",
+          "end": "2025-04-24 22:45",
+          "slot_count": 43,
+          "ratio_slot_count": 41,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.0012,
           "min_ratio_veh": 0.0023
         },
         {
-          "start": "2025-04-30 08:00",
-          "last_slot_start": "2025-04-30 17:00",
-          "end": "2025-04-30 17:15",
-          "slot_count": 37,
+          "start": "2025-04-30 07:45",
+          "last_slot_start": "2025-04-30 17:15",
+          "end": "2025-04-30 17:30",
+          "slot_count": 39,
+          "ratio_slot_count": 37,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.0012,
           "min_ratio_veh": 0.0023
         },
         {
-          "start": "2025-05-05 10:45",
-          "last_slot_start": "2025-05-05 12:00",
-          "end": "2025-05-05 12:15",
-          "slot_count": 6,
+          "start": "2025-05-05 10:30",
+          "last_slot_start": "2025-05-05 12:15",
+          "end": "2025-05-05 12:30",
+          "slot_count": 8,
+          "ratio_slot_count": 6,
+          "guard_slot_count": 2,
           "min_ratio_pings": 0.0033,
           "min_ratio_veh": 0.0069
         }
@@ -1815,7 +1836,7 @@
         ],
         "effective_window_after_slot_mask_ict": [
           "03:00",
-          "07:59"
+          "07:44"
         ],
         "control_same_dow_dates": [
           "2025-03-26",
@@ -1823,15 +1844,15 @@
           "2025-04-09",
           "2025-04-16"
         ],
-        "outage_slots_excluded_count": 17,
+        "outage_slots_excluded_count": 18,
         "event_citywide_pings_unmasked": 373003,
         "control_avg_citywide_pings": 822977.8,
         "citywide_completeness_ratio": 0.4532,
-        "event_polygon_pings_non_outage": 136,
-        "event_citywide_pings_non_outage": 358930,
-        "event_polygon_share_pct": 0.0379,
-        "control_polygon_share_pct": 2.629,
-        "share_ratio_drop_pct": 98.56,
+        "event_polygon_pings_non_outage": 135,
+        "event_citywide_pings_non_outage": 345640,
+        "event_polygon_share_pct": 0.0391,
+        "control_polygon_share_pct": 2.5302,
+        "share_ratio_drop_pct": 98.46,
         "status": "verified_by_data"
       }
     ]
