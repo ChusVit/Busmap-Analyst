@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/streaming/verify_lambda_consistency.py",
-    "git_sha": "673ef07-dirty",
-    "generated_at": "2026-12-02T19:26:54+07:00",
+    "git_sha": "4ec6719-dirty",
+    "generated_at": "2026-12-02T19:27:35+07:00",
     "input": "postgres://localhost:5432/hcmc_traffic/cell_state_history + data/lake/cell_slot + data/lake/baselines/free_flow",
     "date_range": [
       "2025-04-01",
@@ -10,7 +10,7 @@
     ],
     "filters": "aligned 15-min slots (:00,:15,:30,:45 ICT), non-terminal v_ff cells, primary >=150m & unfiltered",
     "rows_in": 2533548,
-    "runtime_s": 5.49,
+    "runtime_s": 4.16,
     "config_hash": "0cbf5948ed8c"
   },
   "data": {
