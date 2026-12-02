@@ -361,7 +361,7 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 **S5.1 RQ3 – Bus delay** `pipelines/batch/06_rq3_hotspots.py`
 - **Đơn vị là lượt (pass)**: các segment moving liên tiếp của cùng một xe trong cùng một ô.
   - `delay_pass = max(0, Σdt − Σdist / v_ff(cell))`.
-  - **Không** kẹp về 0 theo từng segment. REVIEW #3b đo trên ngày 01/04: kẹp theo segment ra 1,517 bus-h, kẹp theo lượt ra 1,377 bus-h (thổi phồng 10%), không kẹp ra 1,228 bus-h. Script phải báo cả ba con số này.
+  - **Không** kẹp về 0 theo từng segment. Đo trên ngày 01/04, gồm cả ô terminal: kẹp theo segment ra 1,517 bus-h, kẹp theo lượt ra 1,386 bus-h (thổi phồng 9.4%), không kẹp ra 1,228 bus-h. *(REVIEW #4 đính chính: số 1,377 ghi ở REVIEW #3b sai vì lượt không được cắt khi có khoảng hở thời gian.)* Script phải báo cả ba con số này.
 - Phạm vi giống RQ1: ô có `v_ff`, NOT terminal, NOT outage. Profile điển hình loại khung cấm đường. Báo % bus-km nằm ngoài phạm vi.
 - Tổng hợp theo ô, theo (ô, giờ), theo (ô, day_type): `total_delay_bus_hours`, `delay_per_pass` (delay trung bình mỗi lượt xe đi qua ô), `n_passes`.
 - Xếp hạng top-50 theo (i) tổng delay (tác động) và (ii) delay/lượt (cường độ).
@@ -383,6 +383,13 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - Lễ 30/4–1/5: so với ngày thường → tốc độ tăng bao nhiêu ở các hotspot RQ3.
 - Output `results/rq4/`.
 - Gate: ô "mất xe" phải nằm trong/sát vùng cấm đường. Nếu không → xem lại ngày/polygon trước khi viết kết luận.
+- **Chế độ phân luồng nhiều ngày (REVIEW #4).** Từ 18/04 đến hết 30/04, bus-km trong polygon chỉ còn khoảng 42% mức bình thường, **suốt cả ngày** chứ không chỉ trong khung cấm. Tỷ lệ bus-km trong polygon là 1.7–1.9%, so với 4.2–4.5% ở các ngày khác. Hiện tượng bắt đầu từ 05:00 ngày 18/04 và hết vào 01/05.
+  - Nguồn tin mới khớp một phần: từ 17/04 thu hồi dải phân cách đường Lê Duẩn; từ 22–30/04 hạn chế xe theo khung giờ ở hơn 20 tuyến quận 1. Vì vậy đây là **phát hiện từ dữ liệu**.
+  - Phải phát hiện bằng script trong repo, bằng chuỗi tỷ lệ bus-km của polygon theo ngày, và ghi vào config: `calendar.polygon_diversion_regime` gồm start, end, nguồn và cách phát hiện.
+  - Ngày đối chứng của RQ4 **không được** nằm trong chế độ này. Bản S5.2 đầu dùng 20/04 làm đối chứng cho 27/04, và 23/04 làm đối chứng cho 30/04.
+  - Tách hai hiệu ứng: (a) chế độ phân luồng, tức ngày không có khung cấm so với trước chế độ; (b) khung cấm, tức ngày sự kiện so với các ngày trong chế độ không có khung cấm.
+  - Thay đổi `n_passes` và số ô detour phải ghi rõ là do (a) hay do (b).
+- **Suy luận:** CI bootstrap chỉ lấy mẫu lại trung bình của 4–5 ngày đối chứng, nên hẹp hơn dao động thật giữa các ngày. Phải kèm **test placebo**: lần lượt coi mỗi ngày đối chứng sạch cùng thứ (cả trước lẫn sau sự kiện) là "sự kiện giả", rồi tính DiD so với các ngày còn lại. Báo phân bố placebo, và thứ hạng của ngày sự kiện trong phân bố đó.
 
 **S5.3 (P1) Lọc gần trạm dừng**: chạy `fetch_osm_roads.py` (bus stops OSM) → cờ `near_stop` (≤ 30 m) + tốc độ thấp → so sánh kết quả RQ3 có/không có lọc.
 
@@ -417,6 +424,8 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
   - `test_no_leakage.py` pass.
   - **Kiểm tra tỉnh táo:** nếu GBT tốt hơn persistence > 40% MAE ở +15 phút → nghi leakage, dừng và kiểm tra.
   - Kết quả được báo cáo **trung thực kể cả khi GBT ≈ persistence**. Khi đó phân tích "onset" là câu chuyện chính.
+
+> **Lưu ý (REVIEW #4):** tập test (18/04–10/05) chứa chế độ phân luồng polygon 18–30/04 (xem S5.2). Báo lỗi dự báo riêng cho ô polygon và vành đai, trong và ngoài chế độ.
 
 **🔍 REVIEW #5** — gửi: code S6.1–S6.3 + `results/rq2/*`.
 
@@ -609,3 +618,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S3.4 | Thêm bước tái tạo bằng chứng phương pháp (5 khối) bằng script trong repo; Facts trong PLAN không phải nguồn hợp lệ cho report | REVIEW #2-P3c: Phase3-Report dẫn số 14% / 26.8% "theo PLAN Facts", nhưng các số đó chỉ có trong phân tích riêng của reviewer |
 | 02/12/2026 | S4.1b, S4.2, S4.3 | Thêm cờ `is_terminal_cell` (loại khỏi số liệu chính của RQ1); ngưỡng mẫu tối thiểu khi xếp hạng ô; S4.2(b) báo độ vững theo ngày; S4.2(c) không dùng tốc độ xe sót trong vùng cấm; facts RQ1 | REVIEW #3a: top-20 ô kẹt có 10 ô chỉ 1–3 slot; 26 ô có `v_ff` < 12 km/h (18 là ô bãi đỗ); đáy sáng chỉ thắng 0.01 km/h |
 | 02/12/2026 | S5.1, S5.2 | RQ3: delay tính theo lượt (kẹp về 0 theo lượt, không theo segment), báo cả 3 cách tính, phạm vi giống RQ1; RQ4: DiD 3 vùng (polygon / vành đai 1 km / còn lại), kết luận chính là lan tỏa ở vành đai và số lượt, có bootstrap | REVIEW #3b: kẹp theo segment thổi phồng delay 10% (ngày 01/04); tốc độ trong polygon lúc cấm chỉ là của xe còn sót |
+| 02/12/2026 | S5.1, S5.2, S6 | Đính chính số 01/04 (1,386 bus-h); S5.2 thêm chế độ phân luồng polygon 18–30/04 (cờ trong config, đối chứng không được nằm trong chế độ, tách hiệu ứng chế độ và khung cấm), thêm test placebo; Phase 6 báo lỗi riêng cho polygon và vành đai | REVIEW #4: placebo detour cho thấy 20/04 có 28 ô polygon mất lượt; tỷ lệ bus-km polygon 1.7–1.9% suốt 18–30/04 (bình thường 4.3%); DiD placebo tối thứ Sáu dao động ±3 km/h trong khi CI bootstrap chỉ rộng ±1 km/h |

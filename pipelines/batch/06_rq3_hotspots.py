@@ -78,6 +78,52 @@ def _jaccard(a: Set[str], b: Set[str]) -> float:
     return round(len(a & b) / u, 4) if u > 0 else 0.0
 
 
+def _cell_center(cell_id: str, lat_min: float, lng_min: float, step: float) -> Tuple[float, float]:
+    _, r_str, c_str = cell_id.split("_")
+    lat = lat_min + (int(r_str) + 0.5) * step
+    lng = lng_min + (int(c_str) + 0.5) * step
+    return round(lat, 6), round(lng, 6)
+
+
+def _point_in_polygon(x: float, y: float, polygon: List[List[float]]) -> bool:
+    pts = polygon[:-1] if polygon[0] == polygon[-1] else polygon
+    inside = False
+    n = len(pts)
+    for i in range(n):
+        x1, y1 = float(pts[i][0]), float(pts[i][1])
+        x2, y2 = float(pts[(i + 1) % n][0]), float(pts[(i + 1) % n][1])
+        if (y1 > y) != (y2 > y):
+            x_int = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+            if x < x_int:
+                inside = not inside
+    return inside
+
+
+def _dist_point_to_polygon_km(lng: float, lat: float, polygon: List[List[float]]) -> float:
+    if _point_in_polygon(lng, lat, polygon):
+        return 0.0
+    pts = polygon[:-1] if polygon[0] == polygon[-1] else polygon
+    km_per_deg_lat = 110.61
+    km_per_deg_lng = 111.32 * math.cos(math.radians(lat))
+    px, py = lng * km_per_deg_lng, lat * km_per_deg_lat
+    min_d = float("inf")
+    n = len(pts)
+    for i in range(n):
+        ax, ay = float(pts[i][0]) * km_per_deg_lng, float(pts[i][1]) * km_per_deg_lat
+        bx, by = float(pts[(i + 1) % n][0]) * km_per_deg_lng, float(pts[(i + 1) % n][1]) * km_per_deg_lat
+        abx, aby = bx - ax, by - ay
+        ab_len2 = abx * abx + aby * aby
+        if ab_len2 == 0.0:
+            d = math.hypot(px - ax, py - ay)
+        else:
+            t = max(0.0, min(1.0, ((px - ax) * abx + (py - ay) * aby) / ab_len2))
+            cx, cy = ax + t * abx, ay + t * aby
+            d = math.hypot(px - cx, py - cy)
+        if d < min_d:
+            min_d = d
+    return round(min_d, 4)
+
+
 def _build_passes(seg_df, parade_date_slots: List[str], holidays: Set[str]):
     """Groups consecutive segments of the same vehicle in the same cell into passes."""
     w = Window.partitionBy("vehicle", "date_vn").orderBy("start_ts", "end_ts")
@@ -285,10 +331,21 @@ def main() -> None:
 
     delay_3way_typ = _agg_3way(passes_typ)
     delay_3way_ref = _agg_3way(passes_all.filter(F.col("date_vn") == F.lit(ref_date)))
+    # Also verify reference date WITH terminal cells included (for exact comparison with PLAN S5.1 1,228 / 1,386 / 1,517)
+    seg_ref_with_term = (
+        seg_moving.filter(F.col("date_vn") == F.lit(ref_date))
+        .join(F.broadcast(ff_df.select("cell_id", "v_ff_kmh", "ff_source")), on="cell_id", how="inner")
+    )
+    delay_3way_ref_with_term = _agg_3way(_build_passes(seg_ref_with_term, parade_date_slots, holidays))
     print(
-        f"  Ref date {ref_date}: unclamped={delay_3way_ref['delay_unclamped_bus_hours']} | "
+        f"  Ref date {ref_date} (non-term): unclamped={delay_3way_ref['delay_unclamped_bus_hours']} | "
         f"pass-clamped={delay_3way_ref['delay_pass_clamped_bus_hours']} | "
-        f"seg-clamped={delay_3way_ref['delay_seg_clamped_bus_hours']} bus-h"
+        f"seg-clamped={delay_3way_ref['delay_seg_clamped_bus_hours']} bus-h (+{delay_3way_ref['pct_inflation_seg_vs_pass']}%)"
+    )
+    print(
+        f"  Ref date {ref_date} (with-term): unclamped={delay_3way_ref_with_term['delay_unclamped_bus_hours']} | "
+        f"pass-clamped={delay_3way_ref_with_term['delay_pass_clamped_bus_hours']} | "
+        f"seg-clamped={delay_3way_ref_with_term['delay_seg_clamped_bus_hours']} bus-h (+{delay_3way_ref_with_term['pct_inflation_seg_vs_pass']}%)"
     )
     print(
         f"  Typical total: op={delay_3way_typ['operating_bus_hours']:,.2f} bus-h | "
@@ -332,9 +389,9 @@ def main() -> None:
     ]
 
     # ------------------------------------------------------------------
-    # 5. Peak-hour reliability P90/P50 of v_sm per cell (from cell_slot, P1)
+    # 5. Peak-hour reliability P50/P10 of v_sm (= P90/P50 travel time) + P90/P50 speed upper-tail
     # ------------------------------------------------------------------
-    print("[S5.1] Computing peak-hour reliability (P90/P50 of v_sm) per cell...")
+    print("[S5.1b] Computing peak-hour reliability (P50/P10 of v_sm = P90/P50 travel time) per cell...")
     cs_peak = (
         spark.read.parquet(str(cs_dir))
         .filter(
@@ -346,15 +403,20 @@ def main() -> None:
         )
         .groupBy("cell_id")
         .agg(
+            F.expr("percentile(v_sm_kmh, 0.10)").alias("p10_v"),
             F.expr("percentile(v_sm_kmh, 0.50)").alias("p50_v"),
             F.expr("percentile(v_sm_kmh, 0.90)").alias("p90_v"),
         )
         .collect()
     )
+    p50_p10_map: Dict[str, float] = {}
     p90_p50_map: Dict[str, float] = {}
     for r in cs_peak:
+        cid = str(r["cell_id"])
+        if r["p10_v"] and float(r["p10_v"]) > 0 and r["p50_v"] is not None:
+            p50_p10_map[cid] = round(float(r["p50_v"]) / float(r["p10_v"]), 4)
         if r["p50_v"] and float(r["p50_v"]) > 0 and r["p90_v"] is not None:
-            p90_p50_map[str(r["cell_id"])] = round(float(r["p90_v"]) / float(r["p50_v"]), 4)
+            p90_p50_map[cid] = round(float(r["p90_v"]) / float(r["p50_v"]), 4)
 
     # ------------------------------------------------------------------
     # 6. Per-cell aggregation (typical) + Top-50 rankings (all & primary_ff)
@@ -392,7 +454,8 @@ def main() -> None:
             "delay_unclamped_bus_hours": round(float(r["d_uncl"]) / 3600.0, 3),
             "delay_per_pass_sec": round(d_per_pass, 3),
             "delay_share_pct": round(100.0 * d_h / op_h, 2) if op_h > 0 else 0.0,
-            "peak_p90_p50_v_sm": p90_p50_map.get(cid, ""),
+            "peak_p50_p10_v_sm": p50_p10_map.get(cid, ""),
+            "peak_p90_p50_v_sm_upper_tail": p90_p50_map.get(cid, ""),
             "road": road,
             "suburb": suburb,
         })
@@ -444,7 +507,8 @@ def main() -> None:
     }
 
     # Sanity bounds on eligible cells (Lesson 25)
-    p90_vals = [float(c["peak_p90_p50_v_sm"]) for c in eligible_cells if c["peak_p90_p50_v_sm"] != ""]
+    p50_p10_vals = [float(c["peak_p50_p10_v_sm"]) for c in eligible_cells if c["peak_p50_p10_v_sm"] != ""]
+    p90_vals = [float(c["peak_p90_p50_v_sm_upper_tail"]) for c in eligible_cells if c["peak_p90_p50_v_sm_upper_tail"] != ""]
     sanity_bounds = {
         "eligible_n_passes_min": min(c["n_passes"] for c in eligible_cells),
         "eligible_n_passes_max": max(c["n_passes"] for c in eligible_cells),
@@ -452,8 +516,10 @@ def main() -> None:
         "eligible_total_delay_bus_hours_max": max(c["total_delay_bus_hours"] for c in eligible_cells),
         "eligible_delay_per_pass_sec_min": min(c["delay_per_pass_sec"] for c in eligible_cells),
         "eligible_delay_per_pass_sec_max": max(c["delay_per_pass_sec"] for c in eligible_cells),
-        "eligible_peak_p90_p50_min": min(p90_vals) if p90_vals else None,
-        "eligible_peak_p90_p50_max": max(p90_vals) if p90_vals else None,
+        "eligible_peak_p50_p10_travel_time_ratio_min": min(p50_p10_vals) if p50_p10_vals else None,
+        "eligible_peak_p50_p10_travel_time_ratio_max": max(p50_p10_vals) if p50_p10_vals else None,
+        "eligible_peak_p90_p50_speed_upper_tail_min": min(p90_vals) if p90_vals else None,
+        "eligible_peak_p90_p50_speed_upper_tail_max": max(p90_vals) if p90_vals else None,
     }
 
     # ------------------------------------------------------------------
@@ -495,11 +561,12 @@ def main() -> None:
         .collect()
     }
     valid_weeks = sorted(w for w, cnt in wk_day_counts.items() if cnt >= 3)
-    sp_tot_list, sp_pp_list, jac_tot_list, jac_pp_list = [], [], [], []
+    sp_passes_list, sp_tot_list, sp_pp_list, jac_tot_list, jac_pp_list = [], [], [], [], []
     for w1, w2 in combinations(valid_weeks, 2):
         common = sorted(set(by_week[w1].keys()) & set(by_week[w2].keys()))
         if len(common) < 20:
             continue
+        sp_passes_list.append(_spearman_corr([float(by_week[w1][c][0]) for c in common], [float(by_week[w2][c][0]) for c in common]))
         sp_tot_list.append(_spearman_corr([by_week[w1][c][1] for c in common], [by_week[w2][c][1] for c in common]))
         sp_pp_list.append(_spearman_corr([by_week[w1][c][2] for c in common], [by_week[w2][c][2] for c in common]))
         top20_w1_tot = {c for c, _ in sorted(by_week[w1].items(), key=lambda kv: -kv[1][1])[:20]}
@@ -518,12 +585,69 @@ def main() -> None:
         }
 
     weekly_stability = {
+        "interpretation_note": (
+            "spearman_n_passes measures bus-volume stability across weeks; "
+            "spearman_delay_per_pass is the true stability evidence for congestion severity "
+            "(spearman_total_delay conflates volume and severity)."
+        ),
         "weeks_evaluated_ge_3_weekdays": valid_weeks,
         "weekday_counts_per_week": {w: wk_day_counts[w] for w in valid_weeks},
+        "spearman_n_passes_baseline": _stats(sp_passes_list),
         "spearman_total_delay": _stats(sp_tot_list),
         "spearman_delay_per_pass": _stats(sp_pp_list),
         "jaccard_top20_total_delay": _stats(jac_tot_list),
         "jaccard_top20_delay_per_pass": _stats(jac_pp_list),
+    }
+
+    # ------------------------------------------------------------------
+    # 7b. Diversion-regime sensitivity (exclude polygon_diversion_regime from polygon & ring_1km)
+    # ------------------------------------------------------------------
+    print("[S5.1b] Computing RQ3 diversion-regime sensitivity (excl. 18-30/04 from polygon & ring_1km)...")
+    sp_cfg = cfg["spatial"]
+    lat_min, lng_min, step = float(sp_cfg["lat_min"]), float(sp_cfg["lng_min"]), float(sp_cfg["grid_deg_step"])
+    polygon = cal["parade_closure_polygon_wgs84"]
+    ring_km = float(th["rq4_ring_km"])
+    reg_cfg = cal["polygon_diversion_regime"]
+    reg_start, reg_end = str(reg_cfg["start"]), str(reg_cfg["end"])
+
+    poly_ring_cells = [
+        c["cell_id"]
+        for c in all_cells
+        if _dist_point_to_polygon_km(*_cell_center(c["cell_id"], lat_min, lng_min, step)[::-1], polygon) <= ring_km
+    ]
+    passes_no_reg = passes_typ.filter(
+        ~(F.col("date_vn").between(reg_start, reg_end) & F.col("cell_id").isin(poly_ring_cells))
+    )
+    nr_3way = _agg_3way(passes_no_reg)
+    nr_cells = (
+        passes_no_reg.groupBy("cell_id")
+        .agg(F.count("*").alias("n_p"), F.sum("delay_pass_sec").alias("d_s"))
+        .filter(F.col("n_p") >= F.lit(min_rank_passes))
+        .collect()
+    )
+    nr_top20_tot = {str(r["cell_id"]) for r in sorted(nr_cells, key=lambda x: -float(x["d_s"]))[:20]}
+    nr_top20_pp = {str(r["cell_id"]) for r in sorted(nr_cells, key=lambda x: -float(x["d_s"]) / int(x["n_p"]))[:20]}
+    diversion_regime_sensitivity = {
+        "regime_dates_excluded_from_polygon_and_ring_1km": [reg_start, reg_end],
+        "polygon_and_ring_1km_cell_count": len(poly_ring_cells),
+        "baseline_delay_pass_bus_hours": delay_3way_typ["delay_pass_clamped_bus_hours"],
+        "excl_regime_delay_pass_bus_hours": nr_3way["delay_pass_clamped_bus_hours"],
+        "delta_delay_pass_bus_hours": round(
+            nr_3way["delay_pass_clamped_bus_hours"] - delay_3way_typ["delay_pass_clamped_bus_hours"], 2
+        ),
+        "delta_delay_pass_pct": round(
+            100.0
+            * (nr_3way["delay_pass_clamped_bus_hours"] - delay_3way_typ["delay_pass_clamped_bus_hours"])
+            / delay_3way_typ["delay_pass_clamped_bus_hours"],
+            4,
+        ),
+        "baseline_delay_share_pct": delay_3way_typ["delay_share_of_operating_hours_pct"],
+        "excl_regime_delay_share_pct": nr_3way["delay_share_of_operating_hours_pct"],
+        "delta_delay_share_pp": round(
+            nr_3way["delay_share_of_operating_hours_pct"] - delay_3way_typ["delay_share_of_operating_hours_pct"], 4
+        ),
+        "jaccard_top20_total_delay": _jaccard({x["cell_id"] for x in t50_tot[:20]}, nr_top20_tot),
+        "jaccard_top20_delay_per_pass": _jaccard({x["cell_id"] for x in t50_pp[:20]}, nr_top20_pp),
     }
 
     # ------------------------------------------------------------------
@@ -582,7 +706,8 @@ def main() -> None:
         "delay_3way_typical_all_days": delay_3way_typ,
         "delay_3way_reference_date": {
             "date": ref_date,
-            "metrics": delay_3way_ref,
+            "metrics_non_terminal": delay_3way_ref,
+            "metrics_with_terminal_cells": delay_3way_ref_with_term,
         },
         "gate_delay_vs_operating_bus_hours": {
             "operating_bus_hours": delay_3way_typ["operating_bus_hours"],
@@ -595,8 +720,13 @@ def main() -> None:
         "delay_by_day_type_typical": day_type_summary,
         "delay_by_hour_weekday_typical": delay_by_hour_wk,
         "weekly_stability": weekly_stability,
+        "diversion_regime_sensitivity": diversion_regime_sensitivity,
         "dwell_filter_sensitivity": dwell_sensitivity,
         "primary_ff_ranking_sensitivity": prim_ff_sens,
+        "reliability_metric_note": (
+            "peak_p50_p10_v_sm = P50(v_sm)/P10(v_sm) equals P90/P50 of cell travel time "
+            "(downside slow-tail unpredictability); peak_p90_p50_v_sm_upper_tail is retained for reference only."
+        ),
         "sanity_bounds_eligible_cells": sanity_bounds,
         "total_runtime_s": total_runtime_s,
     }

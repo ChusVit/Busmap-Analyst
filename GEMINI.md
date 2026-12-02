@@ -51,6 +51,12 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 27. **Tự trừ tay các hiệu số trong báo cáo** (Phase4-Report có 7 hiệu số như `+1.2529 km/h`, `+0.4257` điểm % do tự tính; lần này đều đúng). → Hiệu số và tỷ lệ phần trăm thay đổi dùng trong báo cáo phải do script ghi vào JSON (các trường `delta_*`); báo cáo chỉ chép lại.
 28. **Ô xếp hạng cao có `v_ff` từ nguồn khác** (top-20 có 10% ô dùng fallback, trong khi toàn bộ ô đủ điều kiện chỉ có 2.1%; đó chính là hạng 1 và hạng 3). → Bảng xếp hạng phải có cột `ff_source`, kèm một bản xếp hạng chỉ dùng ô `free_flow_hours` để kiểm độ vững.
 
+29. **Ngày đối chứng không được kiểm xem có "sạch" không** (RQ4 dùng 20/04 làm đối chứng cho 27/04, và 23/04 cho 30/04. Cả hai đều nằm trong đợt xe buýt tránh polygon cả ngày, kéo dài 18–30/04). Phát hiện bằng test placebo: coi 20/04 là sự kiện giả thì 28 ô polygon "mất lượt". → Trước khi dùng một ngày làm đối chứng, vẽ chuỗi theo ngày của đại lượng ở vùng treatment trên toàn kỳ dữ liệu, và chạy placebo cho từng ngày đối chứng.
+30. **CI bootstrap trên 4–5 ngày đối chứng được trình bày như độ bất định thật** (CI rộng ±1 km/h, nhưng DiD placebo của tối thứ Sáu dao động tới ±3 km/h). → Khi có ít ngày đối chứng, báo phân bố placebo và thứ hạng của ngày sự kiện. Ghi rõ CI bootstrap chỉ phản ánh sai số của trung bình nhóm đối chứng.
+31. **Nhãn không khớp thành phần dữ liệu** ("lễ 30/04–01/05", nhưng 30/04 chỉ góp 7,599/68,843 cell-slot vì khung cấm và outage; thực chất là 01/05). → Với mọi nhóm nhiều ngày, in số mẫu theo từng ngày, rồi đặt nhãn theo đúng phần đóng góp.
+32. **So sánh % tăng trên hai mức nền khác nhau** (hotspot +27.9% so với toàn mạng +18.4%, nhưng tính theo km/h thì hotspot tăng ít hơn: +2.73 so với +3.34). → Báo cả mức tăng tuyệt đối, mức tăng % và phút/km. Không kết luận "tăng nhiều hơn" khi các thước đo cho kết quả ngược nhau.
+33. ✅ **Nên tiếp tục làm:** reviewer tính lại bằng duckdb và khớp tuyệt đối toàn bộ RQ3 (13,309,209 lượt; 47,218.09 / 52,664.94 / 57,230.98 bus-h; top-20 trùng 20/20). S4.1c rerun không đổi số cũ nào. Jaccard theo tuần thấp vẫn được báo thẳng. Gate detour tách riêng 3 ngày không lễ. *(Nhắc lại bài học 6: câu "tỷ lệ thổi phồng vẫn đồng nhất (+8.17%)" chưa được kiểm; khi giữ ô terminal, tỷ lệ là 9.4%.)*
+
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
 - Raw data: `data/raw/` · Lake: `data/lake/` · Kết quả nhỏ: `results/` (được commit).
