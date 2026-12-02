@@ -78,6 +78,8 @@
 | Linear Regression | `0.2564` | `0.3968` | `0.4657` / `0.3457` | `0.2144` | `6.095` | `0.1638` / `0.3457` |
 | GBTRegressor | `0.2772` | `0.4013` | `0.4618` / `0.3548` | `0.2126` | `6.0426` | `0.1813` / `0.3548` |
 
+**Nhận xét trung thực về Onset:** trên cả `+15 phút` và `+30 phút`, baseline đơn giản **`Historical (slot đích)` vượt cả `GBTRegressor` lẫn `Linear Regression` về `F1`, `Recall`, và `MAE` trên tập onset thật** (trong khi `GBT`/`LR` có `Precision` cao hơn ở tập ứng viên và `Persistence` có `Recall = 0` tại `τ = 0.6`).
+
 ---
 
 ## 4. Phân tầng theo ngày test, độ tin cậy & Vùng × Chế độ phân luồng (`18–30/04`)

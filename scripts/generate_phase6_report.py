@@ -130,6 +130,8 @@ def main() -> None:
         lines.append("")
 
     lines += [
+        "**Nhận xét trung thực về Onset:** trên cả `+15 phút` và `+30 phút`, baseline đơn giản **`Historical (slot đích)` vượt cả `GBTRegressor` lẫn `Linear Regression` về `F1`, `Recall`, và `MAE` trên tập onset thật** (trong khi `GBT`/`LR` có `Precision` cao hơn ở tập ứng viên và `Persistence` có `Recall = 0` tại `τ = 0.6`).",
+        "",
         "---",
         "",
         "## 4. Phân tầng theo ngày test, độ tin cậy & Vùng × Chế độ phân luồng (`18–30/04`)",
