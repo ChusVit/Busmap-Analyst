@@ -236,7 +236,19 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
   - % segment hợp lệ, % dwell, % layover được ghi lại.
 
 **S2.3 Unit tests** cho: sửa tọa độ, haversine, gán ô, gán slot qua mốc nửa đêm, dedup, cờ dwell. Dùng fixture nhỏ tự viết với kết quả mong đợi tính tay.
-- Gate: `pytest tests/` pass.
+- **Test phải gọi đúng hàm mà batch job chạy** (REVIEW #2-P2). Mỗi logic (R1, R2, cell_id, slot, dwell_seg, layover) chỉ được có **một** bản cài đặt Spark trong `pipelines/common/`; `02_etl.py` / `02_segments.py` import hàm đó, không được viết lại inline. Không giữ hai bản Python và Spark khác nhau cho cùng một quy tắc.
+- Gate: `pytest tests/` pass. Sau khi refactor, chạy lại S2.1 và S2.2 phải ra **đúng** các số cũ (rows_out, valid, dwell, layover, moving, r).
+
+> **Facts Phase 2** (REVIEW #2-P2, đã dựng lại độc lập ngày 01/04 và khớp từng con số):
+> - 93,047,506 ping sạch; 89,605,683 segment hợp lệ; 57.5% là segment moving.
+> - Độ tương quan giữa `v_seg` và speed báo cáo (trung bình hai đầu) trên segment moving:
+>   - r = 0.945 trên toàn bộ;
+>   - r = 0.930 khi chỉ xét speed báo cáo > 0;
+>   - r = 0.950 khi bỏ cả outage và aux.
+> - Sai lệch hệ thống: v_seg cao hơn speed báo cáo +0.85 km/h.
+> - Space-mean trên segment moving là 18.38 km/h. Report phải nêu **cả ba** giá trị r, không chọn riêng con số đẹp.
+> - Layover khi máy vẫn nổ: 95% thời gian nằm trong 50 ô, và 99% trong số đó là ô bến/bãi. Chỉ 0.8% rơi vào giờ cao điểm ngoài bến bãi, nên layover **không** che mất kẹt xe.
+> - Segment phủ 4,940 ô (Milestone ghi 1,894 ô): S3 phải đặt ngưỡng độ phủ tối thiểu theo ô.
 
 **🔍 REVIEW #2-P2** (các vòng #2, #2b, #2c, #2d đã dùng cho Phase 1) — gửi: `02_etl_funnel.json`, `02_speed_validation.json`, code S2.1–S2.3.
 
@@ -526,3 +538,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S2.1 | Thêm bước loại xe-ngày > 50% ping ngoài bbox (tham số `cleaning.vehicle_day_max_outside_bbox_pct`); đổi tên điểm review Phase 2 thành REVIEW #2-P2 | REVIEW #2d: Phase 1 (S1.0–S1.2) đóng; quy tắc xe-ngày đã nằm trong facts nhưng chưa có trong S2.1 |
 | 02/12/2026 | S2.1b | Near-dup tách thành R1 (bỏ **cả hai** bản sao fix khi đang chạy, trong cửa sổ 30 s) + R2 (quy tắc cũ cho ping đứng yên); thêm cờ `is_aux_stream_vd`; thay gate ±3% số ping bằng gate tỷ lệ đoạn > 85 km/h ≤ 0.15% | REVIEW #2-P2a: bản sao lệch cả hai chiều, không field nào phân biệt hai luồng, chọn bản theo speed thì vòng vo với gate S2.2; mô phỏng 26/03 giảm từ 0.785% xuống 0.122% |
 | 02/12/2026 | S2.1c, S10.1 | Cờ `is_aux_stream_vd` đổi sang tiêu chí "% ping bị R1 bỏ > 10%"; định nghĩa ngày aux; gate không được PASS rỗng; S10.1 thêm bước kiểm provenance và runtime | REVIEW #2-P2b: G3 PASS rỗng (`non_aux_days_count = 0`); cờ cũ không đặc hiệu; giải thích "xe có chu kỳ gửi nhanh" không đúng (median dt vẫn 10 s); runtime bị tính cả thời gian máy sleep |
+| 02/12/2026 | S2.3b | Test phải gọi đúng hàm mà batch job chạy; mỗi quy tắc chỉ có một bản Spark trong `common/`; refactor xong phải tái lập đúng các số cũ; thêm facts Phase 2 | REVIEW #2-P2: test R1/R2/cell/slot/dwell đang kiểm các bản sao, không phải code chạy thật; layover chưa có test |

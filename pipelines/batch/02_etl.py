@@ -40,7 +40,16 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from pipelines.common.cleaning import dedup_exact_global, haversine_m_expr
+from pipelines.common.cleaning import (
+    add_vn_time_cols,
+    cell_id_expr,
+    dedup_exact_global,
+    flag_r1_moving_dup_fix,
+    flag_r2_near_dup,
+    haversine_m_expr,
+    normalize_coords_cols,
+    slot_cols,
+)
 from pipelines.common.config import load_config
 from pipelines.common.results import write_result
 
@@ -212,14 +221,7 @@ def main() -> None:
     rows_in = int(raw_df.count())
 
     dedup_raw = dedup_exact_global(raw_df, coord_round_decimals=coord_round_dec)
-    dedup_enriched = (
-        dedup_raw.withColumn("ts_utc", F.to_timestamp(F.from_unixtime(F.col("datetime"))))
-        .withColumn("ts_vn", F.from_utc_timestamp(F.col("ts_utc"), tz_name))
-        .withColumn("date_vn", F.date_format(F.col("ts_vn"), "yyyy-MM-dd"))
-        .withColumn("hour_vn", F.hour(F.col("ts_vn")))
-        .withColumn("minute_vn", F.minute(F.col("ts_vn")))
-        .drop("ts_utc", "ts_vn")
-    )
+    dedup_enriched = add_vn_time_cols(dedup_raw, cfg)
     dedup_enriched.write.mode("overwrite").parquet(tmp_dedup_dir)
     dedup_df = spark.read.parquet(tmp_dedup_dir)
     rows_after_exact_dedup = int(dedup_df.count())
@@ -232,15 +234,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     ts_stage = time.time()
     print("[S2.1b] Stage 2-4: Absurd coords, vehicle-day >50% outside bbox, and bbox filter...")
-    is_absurd = (
-        F.col("x").isNull()
-        | F.col("y").isNull()
-        | (F.abs(F.col("x")) > F.lit(180.0))
-        | (F.abs(F.col("y")) > F.lit(90.0))
-    )
-    is_std = F.col("x").between(lng_min, lng_max) & F.col("y").between(lat_min, lat_max)
-    is_swp = (~is_std) & F.col("x").between(lat_min, lat_max) & F.col("y").between(lng_min, lng_max)
-    in_bbox = is_std | is_swp
+    is_absurd, is_std, is_swp, in_bbox, lat_col, lng_col = normalize_coords_cols(cfg)
 
     vd_rows = (
         dedup_df.filter(~is_absurd)
@@ -307,8 +301,8 @@ def main() -> None:
     print("[S2.1b] Stage 5a: Computing pre-R1/R2 pairs, is_aux_stream_vd, and R1 moving dup-fix...")
     post_bbox_df = (
         dedup_df.filter((~is_absurd) & (~is_dropped_vd) & in_bbox)
-        .withColumn("lat", F.when(is_swp, F.col("x")).otherwise(F.col("y")))
-        .withColumn("lng", F.when(is_swp, F.col("y")).otherwise(F.col("x")))
+        .withColumn("lat", lat_col)
+        .withColumn("lng", lng_col)
         .withColumn("speed_kmh", F.coalesce(F.col("speed").cast("double"), F.lit(0.0)))
         .withColumn("ignition", F.coalesce(F.col("ignition"), F.lit(False)))
         .withColumn("door_up", F.coalesce(F.col("door_up"), F.lit(False)))
@@ -319,30 +313,16 @@ def main() -> None:
         .drop("speed", "x", "y", "heading", "msgType")
     )
 
-    # Pre-R1/R2 consecutive pairs (for is_aux_stream_vd and Gate 2 BEFORE)
+    # Pre-R1/R2 consecutive pairs (for Gate 2 BEFORE)
     w_veh = Window.partitionBy("vehicle").orderBy("datetime")
     pre_dt_prev = F.col("datetime") - F.lag("datetime").over(w_veh)
     pre_dist_prev_m = haversine_m_expr(
         F.col("lat"), F.col("lng"), F.lag("lat").over(w_veh), F.lag("lng").over(w_veh)
     )
 
-    # R1: group by (vehicle, round(lat,5), round(lng,5), speed_kmh) for speed_kmh > 0
-    # Zero-skew guard: when speed_kmh <= 0, include datetime in partition key so each row is singleton
-    r1_lat = F.round(F.col("lat"), nd_round_dec)
-    r1_lng = F.round(F.col("lng"), nd_round_dec)
-    r1_zero_guard = F.when(F.col("speed_kmh") > F.lit(0.0), F.lit(0)).otherwise(F.col("datetime"))
-    w_r1 = Window.partitionBy("vehicle", r1_lat, r1_lng, "speed_kmh", r1_zero_guard).orderBy("datetime")
-    r1_prev_dt = F.lag("datetime").over(w_r1)
-    r1_next_dt = F.lead("datetime").over(w_r1)
-    is_r1_dup_fix = (F.col("speed_kmh") > F.lit(0.0)) & (
-        (r1_prev_dt.isNotNull() & ((F.col("datetime") - r1_prev_dt) <= F.lit(dup_fix_window_sec)))
-        | (r1_next_dt.isNotNull() & ((r1_next_dt - F.col("datetime")) <= F.lit(dup_fix_window_sec)))
-    )
-
-    pre_r1_df = (
-        post_bbox_df.withColumn("pre_dt_prev", pre_dt_prev)
-        .withColumn("pre_dist_prev_m", pre_dist_prev_m)
-        .withColumn("is_r1_dup_fix", is_r1_dup_fix)
+    pre_r1_df = flag_r1_moving_dup_fix(
+        post_bbox_df.withColumn("pre_dt_prev", pre_dt_prev).withColumn("pre_dist_prev_m", pre_dist_prev_m),
+        cfg,
     )
     pre_r1_df.write.mode("overwrite").parquet(tmp_pre_r1_dir)
     pre_r1_read = spark.read.parquet(tmp_pre_r1_dir)
@@ -400,41 +380,15 @@ def main() -> None:
     ts_stage = time.time()
     print("[S2.1b] Stage 5b-6: Running R2 (dt<=9s) on post-R1 pings, speed filter, outage & aux flags...")
     post_r1_df = pre_r1_read.filter(~F.col("is_r1_dup_fix")).drop("pre_dt_prev", "pre_dist_prev_m", "is_r1_dup_fix")
+    post_r1_with_r2 = flag_r2_near_dup(post_r1_df, cfg)
 
-    r2_prev_dt = F.lag("datetime").over(w_veh)
-    r2_prev_lat = F.lag("lat").over(w_veh)
-    r2_prev_lng = F.lag("lng").over(w_veh)
-    r2_dt_prev = F.col("datetime") - r2_prev_dt
-    r2_dist_prev_m = haversine_m_expr(F.col("lat"), F.col("lng"), r2_prev_lat, r2_prev_lng)
-    r2_same_pos = (
-        (F.round(F.col("lat"), nd_round_dec) == F.round(r2_prev_lat, nd_round_dec))
-        & (F.round(F.col("lng"), nd_round_dec) == F.round(r2_prev_lng, nd_round_dec))
-    )
-    is_r2_near_dup = (
-        r2_prev_dt.isNotNull()
-        & (r2_dt_prev > F.lit(0))
-        & (r2_dt_prev <= F.lit(nd_max_dt))
-        & (r2_same_pos | (r2_dist_prev_m < F.lit(nd_max_dist_m)))
-    )
-
-    slot_15m_col = F.col("hour_vn") * F.lit(slots_per_hour) + F.floor(F.col("minute_vn") / F.lit(slot_min)).cast("int")
-    slot_start_col = F.format_string(
-        "%02d:%02d",
-        F.col("hour_vn"),
-        (F.floor(F.col("minute_vn") / F.lit(slot_min)) * F.lit(slot_min)).cast("int"),
-    )
+    slot_15m_col, slot_start_col = slot_cols(cfg)
     dow_spark = F.dayofweek(F.to_date(F.col("date_vn")))  # 1=Sun, 7=Sat
     day_type_col = (
         F.when(F.col("date_vn").isin(list(comp_workdays)), F.lit("weekday"))
         .when(F.col("date_vn").isin(list(holidays)) | (dow_spark == F.lit(1)), F.lit("sun_holiday"))
         .when(dow_spark == F.lit(7), F.lit("sat"))
         .otherwise(F.lit("weekday"))
-    )
-    cell_id_col = F.concat(
-        F.lit("hcmc_"),
-        F.floor((F.col("lat") - F.lit(lat_min)) / F.lit(grid_step)).cast("string"),
-        F.lit("_"),
-        F.floor((F.col("lng") - F.lit(lng_min)) / F.lit(grid_step)).cast("string"),
     )
 
     outage_lookup_df = (
@@ -452,13 +406,12 @@ def main() -> None:
     )
 
     r2_df = (
-        post_r1_df.withColumn("is_r2_near_dup", is_r2_near_dup)
-        .withColumn("is_valid_speed", F.col("speed_kmh").between(min_spd, max_spd))
+        post_r1_with_r2.withColumn("is_valid_speed", F.col("speed_kmh").between(min_spd, max_spd))
         .withColumn("is_dwell", (~F.col("ignition")) | F.col("door_up") | F.col("door_down"))
         .withColumn("slot_15m", slot_15m_col)
         .withColumn("slot_start", slot_start_col)
         .withColumn("day_type", day_type_col)
-        .withColumn("cell_id", cell_id_col)
+        .withColumn("cell_id", cell_id_expr(F.col("lat"), F.col("lng"), cfg))
         .withColumn("is_aux_stream_vd", is_aux_vd_col)
         .join(F.broadcast(outage_lookup_df), on=["date_vn", "slot_start"], how="left")
         .withColumn("is_outage_slot", F.coalesce(F.col("_is_outage"), F.lit(False)))

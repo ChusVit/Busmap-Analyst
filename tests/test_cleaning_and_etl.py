@@ -1,15 +1,17 @@
 """
-S2.3 — Unit tests for Phase 2 ETL & Cleaning (`tests/test_cleaning_and_etl.py`).
+S2.3b — Single-Source PySpark Unit Tests (`tests/test_cleaning_and_etl.py`).
 
-Uses hand-calculated synthetic fixtures (per `PLAN.md` S2.3 & REVIEW #2-P2b):
-  1. Coordinate normalization (standard x=lng/y=lat, swapped, outside bbox, absurd, null)
-  2. Haversine distance (pure Python + PySpark SQL expression agreement)
-  3. Grid cell assignment (~275m step from config/project.yaml)
-  4. Midnight-crossing 15-min slot & VN date assignment (UTC -> Asia/Ho_Chi_Minh)
-  5. Protobuf3 omitted defaults & dwell flag isolation
-  6. Deterministic global exact deduplication (non-null count tie-break -> smallest shard_id)
-  7. R1 moving duplicate fix (drops ALL copies within <= 30s; does NOT touch speed == 0)
-  8. R2 near-duplicate stationary filter (dt <= 9s and same round5 or dist < 5m; keeps dt > 9s)
+EVERY test calls the EXACT production Spark functions in `pipelines/common/cleaning.py`
+used by `02_etl.py` and `02_segments.py` (using a local SparkSession and `config/project.yaml`):
+  1. `normalize_coords_cols`: standard (x=lng, y=lat), swapped, outside bbox, absurd, null
+  2. `haversine_m_expr`: hand-calculated distances (0 m, 1 deg lat, 0.001 deg lat)
+  3. `cell_id_expr`: hand-calculated cells including exact boundary & sub-boundary point
+  4. `add_vn_time_cols` / `slot_cols`: ICT midnight crossing (23:59:59 vs 00:00:00)
+  5. `flag_dwell_seg`: door open at start, ignition=False at end, moving clean segment
+  6. `flag_layover`: (a) 310s continuous slow -> True; (b) 290s -> False; (c) 200s + gap + 200s -> False
+  7. `dedup_exact_global`: non-null count tie-break -> smallest shard_id -> rounded coords
+  8. `flag_r1_moving_dup_fix`: drops BOTH moving copies <= 30s; untouched when speed == 0
+  9. `flag_r2_near_dup`: drops dt <= 9s same round5 or < 5m; keeps dt > 9s and moved >= 5m
 """
 from __future__ import annotations
 
@@ -25,16 +27,22 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from pipelines.common.cleaning import (  # noqa: E402
-    clean_gps_record,
-    compute_grid_cell_id,
+    add_vn_time_cols,
+    cell_id_expr,
     dedup_exact_global,
+    flag_dwell_seg,
+    flag_layover,
     flag_r1_moving_dup_fix,
     flag_r2_near_dup,
-    haversine_m,
     haversine_m_expr,
-    is_dwell_event,
-    normalize_coordinates,
+    normalize_coords_cols,
 )
+from pipelines.common.config import load_config  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def cfg():
+    return load_config()
 
 
 @pytest.fixture(scope="module")
@@ -44,7 +52,7 @@ def spark():
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
     os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
     session = (
-        SparkSession.builder.appName("CO5135-S2.3-UnitTests")
+        SparkSession.builder.appName("CO5135-S2.3b-UnitTests")
         .master("local[2]")
         .config("spark.sql.shuffle.partitions", "2")
         .config("spark.sql.session.timeZone", "UTC")
@@ -57,132 +65,190 @@ def spark():
 
 
 # ------------------------------------------------------------------
-# 1. Coordinate normalization
+# 1. Coordinate normalization (Spark production helper)
 # ------------------------------------------------------------------
-def test_normalize_coordinates_standard_swapped_and_invalid():
-    # Standard real-data orientation: x = lng (~106.7), y = lat (~10.7) -> returns (lat, lng)
-    assert normalize_coordinates(106.6952, 10.7830) == (10.7830, 106.6952)
-    # Truly swapped orientation: x = lat, y = lng -> corrected to (lat, lng)
-    assert normalize_coordinates(10.7830, 106.6952) == (10.7830, 106.6952)
-    # Out of HCMC bbox / absurd / null -> None
-    assert normalize_coordinates(0.0, 0.0) is None
-    assert normalize_coordinates(105.8542, 21.0285) is None  # Hanoi
-    assert normalize_coordinates(106.7, 1.09e14) is None      # Absurd coordinate
-    assert normalize_coordinates(None, 10.78) is None
-    assert normalize_coordinates("bad", 10.78) is None
+def test_normalize_coords_cols(spark, cfg):
+    from pyspark.sql.types import DoubleType, StringType, StructField, StructType
+
+    schema = StructType([
+        StructField("id", StringType(), False),
+        StructField("x", DoubleType(), True),
+        StructField("y", DoubleType(), True),
+    ])
+    rows = [
+        ("std", 106.6952, 10.7830),         # standard x=lng, y=lat
+        ("swapped", 10.7830, 106.6952),     # swapped x=lat, y=lng
+        ("hanoi", 105.8542, 21.0285),       # outside HCMC bbox
+        ("absurd", 106.7, 1.09e14),         # absurd coordinate
+        ("null_y", 106.7, None),            # null
+    ]
+    df = spark.createDataFrame(rows, schema=schema)
+    is_absurd, is_std, is_swp, in_bbox, lat_col, lng_col = normalize_coords_cols(cfg)
+    out = {
+        r["id"]: r.asDict()
+        for r in df.select(
+            "id",
+            is_absurd.alias("is_absurd"),
+            is_std.alias("is_std"),
+            is_swp.alias("is_swp"),
+            in_bbox.alias("in_bbox"),
+            lat_col.alias("lat"),
+            lng_col.alias("lng"),
+        ).collect()
+    }
+
+    assert out["std"]["is_std"] is True and out["std"]["in_bbox"] is True
+    assert out["std"]["lat"] == pytest.approx(10.7830) and out["std"]["lng"] == pytest.approx(106.6952)
+
+    assert out["swapped"]["is_swp"] is True and out["swapped"]["in_bbox"] is True
+    assert out["swapped"]["lat"] == pytest.approx(10.7830) and out["swapped"]["lng"] == pytest.approx(106.6952)
+
+    assert out["hanoi"]["is_absurd"] is False and out["hanoi"]["in_bbox"] is False
+    assert out["absurd"]["is_absurd"] is True and out["absurd"]["in_bbox"] is False
+    assert out["null_y"]["is_absurd"] is True
 
 
 # ------------------------------------------------------------------
-# 2. Haversine distance (pure Python & PySpark SQL)
+# 2. Haversine distance (Spark SQL expression)
 # ------------------------------------------------------------------
-def test_haversine_hand_calculated_and_spark_parity(spark):
+def test_haversine_m_expr_hand_calculated(spark):
     from pyspark.sql import functions as F
 
-    # Identical point -> 0 m
-    assert haversine_m(10.77, 106.70, 10.77, 106.70) == pytest.approx(0.0, abs=1e-9)
-
-    # 1 degree of latitude on sphere R = 6,371,000 m: 6371000 * pi / 180 = 111,194.92664455873 m
-    expected_1deg = 6371000.0 * math.pi / 180.0
-    assert haversine_m(0.0, 0.0, 1.0, 0.0) == pytest.approx(expected_1deg, abs=1e-3)
-
-    # 0.001 degree of latitude in HCMC = 111.1949 m
-    expected_001deg = expected_1deg / 1000.0
-    d_py = haversine_m(10.7700, 106.7000, 10.7710, 106.7000)
-    assert d_py == pytest.approx(expected_001deg, abs=1e-3)
-
-    # Verify PySpark SQL expression matches Python exact formula
-    df = spark.createDataFrame([(10.7700, 106.7000, 10.7710, 106.7000)], ["lat1", "lng1", "lat2", "lng2"])
-    d_spark = df.select(haversine_m_expr(F.col("lat1"), F.col("lng1"), F.col("lat2"), F.col("lng2")).alias("d")).collect()[0]["d"]
-    assert d_spark == pytest.approx(d_py, abs=1e-4)
+    expected_1deg = 6371000.0 * math.pi / 180.0  # 111,194.92664455873 m
+    rows = [
+        ("same", 10.7700, 106.7000, 10.7700, 106.7000),
+        ("one_deg", 0.0, 0.0, 1.0, 0.0),
+        ("hcmc_001", 10.7700, 106.7000, 10.7710, 106.7000),
+    ]
+    df = spark.createDataFrame(rows, ["id", "lat1", "lng1", "lat2", "lng2"])
+    out = {
+        r["id"]: r["d"]
+        for r in df.select("id", haversine_m_expr(F.col("lat1"), F.col("lng1"), F.col("lat2"), F.col("lng2")).alias("d")).collect()
+    }
+    assert out["same"] == pytest.approx(0.0, abs=1e-9)
+    assert out["one_deg"] == pytest.approx(expected_1deg, abs=1e-3)
+    assert out["hcmc_001"] == pytest.approx(expected_1deg / 1000.0, abs=1e-3)
 
 
 # ------------------------------------------------------------------
-# 3. Grid cell assignment (~275m, step=0.0025 from config)
+# 3. Grid cell assignment (`cell_id_expr`, including cell boundary)
 # ------------------------------------------------------------------
-def test_compute_grid_cell_id_hand_calculated():
-    # Origin (lat_min=10.35, lng_min=106.35) -> hcmc_0_0
-    assert compute_grid_cell_id(10.35, 106.35) == "hcmc_0_0"
-    # lat = 10.775 -> (10.775 - 10.35) / 0.0025 = 170; lng = 106.700 -> (106.700 - 106.35) / 0.0025 = 140
-    assert compute_grid_cell_id(10.7751, 106.7001) == "hcmc_170_140"
+def test_cell_id_expr_hand_calculated_and_boundary(spark, cfg):
+    from pyspark.sql import functions as F
 
-
-# ------------------------------------------------------------------
-# 4. Midnight-crossing 15-min slot & VN date assignment
-# ------------------------------------------------------------------
-def test_midnight_crossing_slot_assignment_ict():
-    # 2025-04-24 16:59:50 UTC = 2025-04-24 23:59:50 ICT -> date 2025-04-24, slot 95 (23:45)
-    rec_before = clean_gps_record({
-        "vehicle": "V1",
-        "datetime": 1745513990,
-        "x": 106.70,
-        "y": 10.77,
-        "speed": 20.0,
-        "ignition": True,
-    })
-    assert rec_before is not None
-    assert rec_before["date_vn"] == "2025-04-24"
-    assert rec_before["hour_vn"] == 23
-    assert rec_before["time_slot_15m"] == 95
-    assert rec_before["slot_start"] == "23:45"
-
-    # 2025-04-24 17:00:05 UTC = 2025-04-25 00:00:05 ICT -> date 2025-04-25, slot 0 (00:00)
-    rec_after = clean_gps_record({
-        "vehicle": "V1",
-        "datetime": 1745514005,
-        "x": 106.70,
-        "y": 10.77,
-        "speed": 20.0,
-        "ignition": True,
-    })
-    assert rec_after is not None
-    assert rec_after["date_vn"] == "2025-04-25"
-    assert rec_after["hour_vn"] == 0
-    assert rec_after["time_slot_15m"] == 0
-    assert rec_after["slot_start"] == "00:00"
-
-    # 2025-04-24 17:15:00 UTC = 2025-04-25 00:15:00 ICT -> slot 1 (00:15)
-    rec_slot1 = clean_gps_record({
-        "vehicle": "V1",
-        "datetime": 1745514900,
-        "x": 106.70,
-        "y": 10.77,
-        "speed": 20.0,
-        "ignition": True,
-    })
-    assert rec_slot1 is not None
-    assert rec_slot1["time_slot_15m"] == 1
-    assert rec_slot1["slot_start"] == "00:15"
+    # lat_min=10.35, lng_min=106.35, step=0.0025:
+    # (10.775, 106.700) -> (0.425 / 0.0025 = 170.0, 0.350 / 0.0025 = 140.0) -> hcmc_170_140
+    # Just below boundary: (10.774999, 106.699999) -> (169.9996, 139.9996) -> hcmc_169_139
+    rows = [
+        ("origin", 10.35, 106.35),
+        ("on_boundary", 10.775, 106.700),
+        ("below_boundary", 10.774999, 106.699999),
+    ]
+    df = spark.createDataFrame(rows, ["id", "lat", "lng"])
+    out = {
+        r["id"]: r["cell_id"]
+        for r in df.select("id", cell_id_expr(F.col("lat"), F.col("lng"), cfg).alias("cell_id")).collect()
+    }
+    assert out["origin"] == "hcmc_0_0"
+    assert out["on_boundary"] == "hcmc_170_140"
+    assert out["below_boundary"] == "hcmc_169_139"
 
 
 # ------------------------------------------------------------------
-# 5. Protobuf3 omitted defaults & dwell flag
+# 4. Midnight-crossing 15-min slot & VN date (`add_vn_time_cols` / `slot_cols`)
 # ------------------------------------------------------------------
-def test_protobuf3_defaults_and_dwell_flag():
-    # Omitted ignition -> False -> is_dwell = True; omitted speed -> 0.0
-    rec_omitted = clean_gps_record({
-        "vehicle": "V2",
-        "datetime": 1745575200,
-        "x": 106.70,
-        "y": 10.77,
-    })
-    assert rec_omitted is not None
-    assert rec_omitted["ignition"] is False
-    assert rec_omitted["speed_kmh"] == 0.0
-    assert rec_omitted["door_up"] is False
-    assert rec_omitted["door_down"] is False
-    assert rec_omitted["is_dwell"] is True
+def test_slot_cols_midnight_crossing_ict(spark, cfg):
+    rows = [
+        # 2025-04-24 16:59:59 UTC = 2025-04-24 23:59:59 ICT -> slot 95 (23:45)
+        ("before_midnight", 1745513999),
+        # 2025-04-24 17:00:00 UTC = 2025-04-25 00:00:00 ICT -> slot 0 (00:00)
+        ("at_midnight", 1745514000),
+        # 2025-04-24 17:15:00 UTC = 2025-04-25 00:15:00 ICT -> slot 1 (00:15)
+        ("slot_1", 1745514900),
+    ]
+    df = spark.createDataFrame(rows, ["id", "datetime"])
+    out = {r["id"]: r.asDict() for r in add_vn_time_cols(df, cfg).collect()}
 
-    # Moving with ignition=True and doors closed -> is_dwell = False
-    assert is_dwell_event(25.0, False, False, True) is False
-    # Door open -> is_dwell = True
-    assert is_dwell_event(5.0, True, False, True) is True
-    assert is_dwell_event(5.0, False, True, True) is True
-    # Engine off -> is_dwell = True
-    assert is_dwell_event(0.0, False, False, False) is True
+    assert out["before_midnight"]["date_vn"] == "2025-04-24"
+    assert out["before_midnight"]["hour_vn"] == 23
+    assert out["before_midnight"]["slot_15m"] == 95
+    assert out["before_midnight"]["slot_start"] == "23:45"
+
+    assert out["at_midnight"]["date_vn"] == "2025-04-25"
+    assert out["at_midnight"]["hour_vn"] == 0
+    assert out["at_midnight"]["slot_15m"] == 0
+    assert out["at_midnight"]["slot_start"] == "00:00"
+
+    assert out["slot_1"]["date_vn"] == "2025-04-25"
+    assert out["slot_1"]["slot_15m"] == 1
+    assert out["slot_1"]["slot_start"] == "00:15"
 
 
 # ------------------------------------------------------------------
-# 6. Global exact deduplication tie-break
+# 5. Segment dwell flag (`flag_dwell_seg`)
+# ------------------------------------------------------------------
+def test_flag_dwell_seg(spark):
+    rows = [
+        # Door open at START of segment -> dwell = True
+        ("door_start", True, True, True, False, False, False),
+        # Ignition=False at END of segment -> dwell = True
+        ("ign_off_end", True, False, False, False, False, False),
+        # Both ends ignition=True and all doors closed -> dwell = False
+        ("clean_moving", True, True, False, False, False, False),
+    ]
+    cols = ["id", "prev_ignition", "ignition", "prev_door_up", "prev_door_down", "door_up", "door_down"]
+    df = spark.createDataFrame(rows, cols)
+    out = {r["id"]: r["is_dwell_seg"] for r in flag_dwell_seg(df).collect()}
+
+    assert out["door_start"] is True
+    assert out["ign_off_end"] is True
+    assert out["clean_moving"] is False
+
+
+# ------------------------------------------------------------------
+# 6. Contiguous layover flag (`flag_layover`) — 3 runs: 310s, 290s, 200s+gap+200s
+# ------------------------------------------------------------------
+def test_flag_layover_three_runs(spark, cfg):
+    # Config: layover_speed_kmh = 1.0, layover_min_minutes = 5 (300 s)
+    rows = []
+
+    # (a) Vehicle A: continuous slow (0.2 km/h) for 310 s (5*60 + 10 = 310s > 300s) -> ALL True
+    t = 1000
+    for dt in [60, 60, 60, 60, 60, 10]:
+        rows.append(("VA", "2025-04-01", t, t + dt, dt, 0.2))
+        t += dt
+
+    # (b) Vehicle B: continuous slow (0.2 km/h) for 290 s (4*60 + 50 = 290s <= 300s) -> ALL False
+    t = 2000
+    for dt in [60, 60, 60, 60, 50]:
+        rows.append(("VB", "2025-04-01", t, t + dt, dt, 0.2))
+        t += dt
+
+    # (c) Vehicle C: slow 200 s (4*50) + gap (120 s missing segment, dt>60 filtered out) + slow 200 s (4*50)
+    #     Total slow time is 400 s, but split by gap into two 200 s runs -> ALL False!
+    t = 3000
+    for dt in [50, 50, 50, 50]:
+        rows.append(("VC", "2025-04-01", t, t + dt, dt, 0.2))
+        t += dt
+    t += 120  # gap (segment with dt=120s was dropped as invalid)
+    for dt in [50, 50, 50, 50]:
+        rows.append(("VC", "2025-04-01", t, t + dt, dt, 0.2))
+        t += dt
+
+    df = spark.createDataFrame(rows, ["vehicle", "date_vn", "start_ts", "end_ts", "dt_sec", "v_seg_kmh"])
+    res = flag_layover(df, cfg).collect()
+
+    va_flags = [r["is_layover"] for r in res if r["vehicle"] == "VA"]
+    vb_flags = [r["is_layover"] for r in res if r["vehicle"] == "VB"]
+    vc_flags = [r["is_layover"] for r in res if r["vehicle"] == "VC"]
+
+    assert len(va_flags) == 6 and all(va_flags), f"Expected all True for 310s run, got {va_flags}"
+    assert len(vb_flags) == 5 and not any(vb_flags), f"Expected all False for 290s run, got {vb_flags}"
+    assert len(vc_flags) == 8 and not any(vc_flags), f"Expected all False for 200s+gap+200s, got {vc_flags}"
+
+
+# ------------------------------------------------------------------
+# 7. Global exact deduplication tie-break (`dedup_exact_global`)
 # ------------------------------------------------------------------
 def test_dedup_exact_global_tie_break(spark):
     from pyspark.sql.types import BooleanType, DoubleType, LongType, StringType, StructField, StructType
@@ -198,10 +264,8 @@ def test_dedup_exact_global_tie_break(spark):
         StructField("ignition", BooleanType(), True),
     ])
     rows = [
-        # Group 1 (V1, 1000): shard_002 has MORE non-null fields -> must win over shard_001
         ("sub_raw_001", "V1", 1000, 106.7000001, 10.7700001, None, None, None),
         ("sub_raw_002", "V1", 1000, 106.7000004, 10.7700004, "D1", 25.0, True),
-        # Group 2 (V1, 1020): tied non-null count -> smallest shard_id (sub_raw_010) must win
         ("sub_raw_050", "V1", 1020, 106.701, 10.771, "D1", 30.0, True),
         ("sub_raw_010", "V1", 1020, 106.701, 10.771, "D1", 30.0, True),
     ]
@@ -209,73 +273,46 @@ def test_dedup_exact_global_tie_break(spark):
     out = dedup_exact_global(df, coord_round_decimals=6).orderBy("datetime").collect()
 
     assert len(out) == 2
-    assert out[0]["datetime"] == 1000
-    assert out[0]["shard_id"] == "sub_raw_002"
-    assert out[0]["driver"] == "D1"
-    assert out[0]["x"] == 106.7
-    assert out[1]["datetime"] == 1020
+    assert out[0]["shard_id"] == "sub_raw_002" and out[0]["driver"] == "D1" and out[0]["x"] == 106.7
     assert out[1]["shard_id"] == "sub_raw_010"
 
 
 # ------------------------------------------------------------------
-# 7. R1 moving duplicate fix: drops ALL copies <= 30s; untouched if speed == 0
+# 8. R1 moving duplicate fix (`flag_r1_moving_dup_fix`)
 # ------------------------------------------------------------------
-def test_r1_drops_both_moving_copies_and_ignores_speed_zero(spark):
+def test_r1_drops_both_moving_copies_and_ignores_speed_zero(spark, cfg):
     rows = [
-        # Pair A: moving (speed=37.0), same round5 pos, dt=17s <= 30s -> BOTH dropped
         ("V1", 1000, 10.811733, 106.855630, 37.0),
         ("V1", 1017, 10.811733, 106.855630, 37.0),
-        # Pair B: moving (speed=20.0), same pos, dt=31s > 30s -> NEITHER dropped
         ("V1", 2000, 10.820000, 106.860000, 20.0),
         ("V1", 2031, 10.820000, 106.860000, 20.0),
-        # Pair C: moving, dt=10s <= 30s, same pos, DIFFERENT speed -> NEITHER dropped
         ("V1", 3000, 10.830000, 106.870000, 15.0),
         ("V1", 3010, 10.830000, 106.870000, 25.0),
-        # Pair D: stationary (speed=0.0), same pos, dt=5s <= 30s -> NEITHER touched by R1!
         ("V1", 4000, 10.840000, 106.880000, 0.0),
         ("V1", 4005, 10.840000, 106.880000, 0.0),
     ]
     df = spark.createDataFrame(rows, ["vehicle", "datetime", "lat", "lng", "speed_kmh"])
-    res = {
-        r["datetime"]: r["is_r1_dup_fix"]
-        for r in flag_r1_moving_dup_fix(df, dup_fix_window_sec=30, round_decimals=5).collect()
-    }
+    res = {r["datetime"]: r["is_r1_dup_fix"] for r in flag_r1_moving_dup_fix(df, cfg).collect()}
 
-    # Pair A: both copies dropped
-    assert res[1000] is True
-    assert res[1017] is True
-    # Pair B: dt=31s > 30s -> kept
-    assert res[2000] is False
-    assert res[2031] is False
-    # Pair C: different speed -> kept
-    assert res[3000] is False
-    assert res[3010] is False
-    # Pair D: speed == 0 -> NOT touched by R1
-    assert res[4000] is False
-    assert res[4005] is False
+    assert res[1000] is True and res[1017] is True
+    assert res[2000] is False and res[2031] is False
+    assert res[3000] is False and res[3010] is False
+    assert res[4000] is False and res[4005] is False
 
 
 # ------------------------------------------------------------------
-# 8. R2 near-duplicate stationary filter (dt <= 9s, round5 or dist < 5m)
+# 9. R2 near-duplicate stationary filter (`flag_r2_near_dup`)
 # ------------------------------------------------------------------
-def test_r2_near_dup_stationary_rules(spark):
+def test_r2_near_dup_stationary_rules(spark, cfg):
     rows = [
-        # Base ping at t=1000
         ("V1", 1000, 10.770000, 106.700000),
-        # t=1005 (dt=5s <= 9s, exact same pos) -> DROPPED by R2
         ("V1", 1005, 10.770000, 106.700000),
-        # t=1013 (dt=8s from 1005, ~1.1m away < 5m) -> DROPPED by R2
         ("V1", 1013, 10.770010, 106.700000),
-        # t=1023 (dt=10s > 9s from 1013, exact same pos) -> KEPT (R2 must NOT exceed 9s)
         ("V1", 1023, 10.770010, 106.700000),
-        # t=1028 (dt=5s <= 9s, ~111m away >= 5m) -> KEPT (moved significantly)
         ("V1", 1028, 10.771010, 106.700000),
     ]
     df = spark.createDataFrame(rows, ["vehicle", "datetime", "lat", "lng"])
-    res = {
-        r["datetime"]: r["is_r2_near_dup"]
-        for r in flag_r2_near_dup(df, max_dt_sec=9, round_decimals=5, max_dist_m=5.0).collect()
-    }
+    res = {r["datetime"]: r["is_r2_near_dup"] for r in flag_r2_near_dup(df, cfg).collect()}
 
     assert res[1000] is False
     assert res[1005] is True
