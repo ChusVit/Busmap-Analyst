@@ -91,6 +91,10 @@ thresholds:
   sensitivity_congested: [0.50, 0.60, 0.70]
   confidence_high_min_buses: 3
   confidence_medium_min_buses: 2
+  # S4.1b terminal cell exclusion & ranking eligibility
+  terminal_cell_dwell_share: 0.5
+  min_rank_peak_slots: 50
+  min_rank_peak_bus_km: 20
 
 forecasting:
   horizons_slots: [1, 2]          # +15 min, +30 min (1 slot = 15 min)

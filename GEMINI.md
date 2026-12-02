@@ -44,6 +44,10 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 
 21. **Dẫn số từ "PLAN.md Facts" vào báo cáo** (Phase3-Report dẫn 14% / 26.8% từ Facts, nhưng đó là số reviewer tự tính ngoài repo). → Facts trong PLAN chỉ là định hướng. Số đưa vào báo cáo phải do một script trong repo sinh ra và nằm trong `results/`; chưa có script thì viết script (S3.4) rồi mới dẫn.
 22. ✅ **Nên tiếp tục làm:** sửa đủ và đúng từng mục được giao, ghi miền ngay cạnh mỗi tỷ lệ, và ghi rõ "CHƯA KIỂM" cho giả thuyết (S3.3b).
+23. **Xếp hạng không có ngưỡng mẫu tối thiểu** (`congestion_by_cell`: 10/20 ô "kẹt nhất" chỉ có 1–3 slot, < 1 bus-km, nên "100% kẹt" là nhiễu). → Mọi bảng top-N phải có ngưỡng mẫu tối thiểu lấy từ config, và in n cạnh mỗi giá trị.
+24. **Gate qua sát nút mà vẫn trình bày như kết quả mạnh** (đáy sáng 7h chỉ thấp hơn 9h đúng 0.01 km/h; tính theo từng ngày thì 7h chỉ là đáy ở 18/33 ngày). → Luôn báo khoảng chênh so với phương án đứng thứ hai, và độ vững theo đơn vị độc lập (từng ngày).
+25. **Giá trị phi lý lọt qua không ai thấy** (`v_ff` = 2.2 km/h ở ô bến xe). → Với mọi đại lượng mới, in min/max và xem tận mắt các giá trị cực trị, rồi đặt ngưỡng hợp lý (sanity bound) hoặc gắn cờ.
+26. ✅ **Nên tiếp tục làm:** S3.4 tái tạo đủ 5 khối bằng chứng với sai lệch ≤ 5.1%; số tham chiếu chỉ dùng trong khối so sánh; `git_sha` được chốt một lần cho mọi file của cùng một lần chạy.
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.

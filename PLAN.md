@@ -321,6 +321,20 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
   - lọc slot mỏng (0 m so với 150 m);
   - có và không có xe-ngày `is_aux_stream_vd`;
   - có và không có confidence `n_buses ≥ 2`.
+- **Bổ sung REVIEW #3a:**
+  - **Ô bến/bãi:** `is_terminal_cell` = ô có thời gian (dwell + layover) / tổng thời gian segment hợp lệ > `thresholds.terminal_cell_dwell_share` (= 0.5).
+    - Số liệu chính của RQ1 **loại** các ô này; độ nhạy báo cả hai bản.
+    - Lý do: có 26 ô có `v_ff` < 12 km/h, 18 ô trong số đó thuộc top-200 ô bãi đỗ. Ở đó `v_ff` là tốc độ xe xoay trở, nên r không có nghĩa.
+    - Liệt kê mọi ô có `v_ff` < 10 km/h còn sót lại sau khi loại.
+  - **`congestion_by_cell`:** chỉ xếp hạng ô có `n_peak_slots ≥ thresholds.min_rank_peak_slots` (= 50) và `peak_bus_km ≥ thresholds.min_rank_peak_bus_km` (= 20).
+    - Lý do: 10/20 ô đứng đầu bảng hiện tại chỉ có 1–3 slot, < 1 bus-km.
+    - Ô không đủ mẫu vẫn giữ trong file nhưng gắn `rank_eligible = false`.
+> **Facts RQ1** (REVIEW #3a, reviewer đã tính lại khớp 4 chữ số thập phân; phạm vi: ban ngày 7–18h điển hình, ≥ 150 m, NOT outage, NOT khung cấm đường):
+> - Tốc độ toàn mạng: ngày thường 17.43 km/h, cuối tuần 18.52 km/h, ngày lễ 19.89 km/h.
+> - % r < 0.6 ngày thường: 22.4% theo slot, 20.0% theo bus-km.
+> - **Đáy chiều vững:** 17h là giờ chậm nhất ở 29/32 ngày thường.
+> - **Buổi sáng là cao nguyên 7–11h** (17.3–17.8 km/h), không có đỉnh rõ: giờ chậm nhất sáng rơi vào 7h ở 18/33 ngày, vào 9–10h ở 14 ngày. Report **không** được viết "đỉnh sáng 7h".
+> - 0–1h có tốc độ 6–9 km/h (xe di chuyển trong bãi), nên RQ1 chỉ dùng giờ phục vụ.
 - Output `results/rq1/`:
   - `time_of_day_profile.json`: median tốc độ & % ô congested theo giờ, tách weekday / weekend / holiday.
   - `congestion_by_cell.parquet|csv` (nhỏ): % thời gian congested ở giờ cao điểm cho mỗi ô.
@@ -333,8 +347,10 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 - (c) Kiểm chứng bằng sự kiện: ngày cấm đường diễu binh → ô vùng trung tâm mất xe/giảm tốc (liên kết RQ4).
 - (d) Định tính (P1): đối chiếu top-5 ô kẹt nhất với lớp traffic điển hình của Google Maps cùng khung giờ (ảnh chụp, ghi rõ là định tính).
 - Gate: (a)(b) pass. Nếu (b) fail → nghi ngờ timezone/free-flow, quay lại S1.1/S3.2.
+- (b) phải kèm **độ vững theo ngày**: phân phối giờ chậm nhất (sáng 5–11h, chiều 14–21h) tính trên từng ngày thường, cùng khoảng chênh (margin) giữa giờ đáy và giờ đứng thứ hai.
+- (c) tốc độ của các xe còn lại trong polygon lúc cấm đường **không phải** tốc độ giao thông chung (có thể là xe ở bến trong vùng). Chỉ dùng số cell-slot và bus-km làm bằng chứng.
 
-**S4.3 Gắn tên đường cho ô** (P1): reverse-geocode tâm ô của top-50 ô (OSM Nominatim, ≤1 request/s, cache kết quả vào `results/cell_names.csv`). Cần thiết để insight đọc được ("Cộng Hòa gần Lăng Cha Cả" thay cho "hcmc_181_120").
+**S4.3 Gắn tên đường cho ô** (P1): reverse-geocode tâm ô của top-50 ô **có `rank_eligible = true`, không phải ô bến/bãi** (OSM Nominatim, ≤1 request/s, cache kết quả vào `results/cell_names.csv`). Cần thiết để insight đọc được ("Cộng Hòa gần Lăng Cha Cả" thay cho "hcmc_181_120").
 
 **🔍 REVIEW #3** — gửi: `results/03_*`, `results/rq1/*`, hình vẽ.
 
@@ -584,3 +600,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S3.2b | Ngưỡng độ tin cậy cell-slot đổi từ `min_cell_slot_dt_sec` sang `min_cell_slot_dist_m` = 150 m; báo độ phủ có trọng số theo bus-km | REVIEW #2-P3a: lọc theo dt thiên vị slot chậm (giữ 83% slot chậm, chỉ 45% slot nhanh), `v_ff` giảm 3–9% trên cùng tập ô |
 | 02/12/2026 | S3.3b, S4.1 | Facts Phase 3; S4.1: lọc slot ≥ 150 m, loại khung cấm đường khỏi profile điển hình, mọi % có bản theo bus-km, thêm 4 trục độ nhạy | REVIEW #2-P3b: slot mỏng thiên chậm (cặp cùng ô chậm hơn 14%; r < 0.4 là 26.8% so với 6.0%); mẫu số (i) của S3.3 lệch miền |
 | 02/12/2026 | S3.4 | Thêm bước tái tạo bằng chứng phương pháp (5 khối) bằng script trong repo; Facts trong PLAN không phải nguồn hợp lệ cho report | REVIEW #2-P3c: Phase3-Report dẫn số 14% / 26.8% "theo PLAN Facts", nhưng các số đó chỉ có trong phân tích riêng của reviewer |
+| 02/12/2026 | S4.1b, S4.2, S4.3 | Thêm cờ `is_terminal_cell` (loại khỏi số liệu chính của RQ1); ngưỡng mẫu tối thiểu khi xếp hạng ô; S4.2(b) báo độ vững theo ngày; S4.2(c) không dùng tốc độ xe sót trong vùng cấm; facts RQ1 | REVIEW #3a: top-20 ô kẹt có 10 ô chỉ 1–3 slot; 26 ô có `v_ff` < 12 km/h (18 là ô bãi đỗ); đáy sáng chỉ thắng 0.01 km/h |
