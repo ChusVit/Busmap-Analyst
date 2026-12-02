@@ -134,6 +134,7 @@ def main() -> None:
 
     prof_cfg = cfg["profiling"]
     outage_ratio = float(prof_cfg["outage_relative_ratio"])
+    outage_guard_slots = int(prof_cfg["outage_guard_slots"])
     parade_verify_drop = float(prof_cfg["parade_verify_drop_pct"])
     parade_outage_city_min = float(prof_cfg["parade_outage_city_ratio_min"])
     mov_low = float(prof_cfg["moving_check_speed_kmh_low"])
@@ -647,9 +648,9 @@ def main() -> None:
             baseline_med_pings[(dt_label, s_idx)] = float(statistics.median(p_vals)) if p_vals else 0.0
             baseline_med_veh[(dt_label, s_idx)] = float(statistics.median(v_vals)) if v_vals else 0.0
 
-    outage_slot_rows: List[Dict[str, Any]] = []
-    outage_slot_dts: List[Tuple[datetime, Dict[str, Any]]] = []
-    outage_slot_set: Set[Tuple[str, int]] = set()
+    # Build full in-range slot metadata map so guard slots get real pings/veh/ratio values
+    in_range_slots: Dict[datetime, Dict[str, Any]] = {}
+    ratio_flagged_dts: Set[datetime] = set()
     for d in all_dates_sorted:
         dt_label = _day_type(d, holidays, comp_workdays)
         day_start = datetime.strptime(f"{d} 00:00:00", "%Y-%m-%d %H:%M:%S").replace(tzinfo=vn_tz)
@@ -663,34 +664,73 @@ def main() -> None:
             med_v = baseline_med_veh.get((dt_label, s_idx), 0.0)
             ratio_p = round(pings / med_p, 4) if med_p > 0 else 1.0
             ratio_v = round(veh / med_v, 4) if med_v > 0 else 1.0
+            in_range_slots[s_start_dt] = {
+                "date_vn": d,
+                "slot_idx": s_idx,
+                "slot_start": s_start_dt.strftime("%H:%M"),
+                "day_type": dt_label,
+                "pings": pings,
+                "veh": veh,
+                "med_pings": round(med_p, 1),
+                "med_veh": round(med_v, 1),
+                "ratio_pings": ratio_p,
+                "ratio_veh": ratio_v,
+            }
             if (med_p > 0 and ratio_p < outage_ratio) or (med_v > 0 and ratio_v < outage_ratio):
-                outage_slot_set.add((d, s_idx))
-                row_obj = {
-                    "date_vn": d,
-                    "slot_start": s_start_dt.strftime("%H:%M"),
-                    "day_type": dt_label,
-                    "pings": pings,
-                    "veh": veh,
-                    "med_pings": round(med_p, 1),
-                    "med_veh": round(med_v, 1),
-                    "ratio_pings": ratio_p,
-                    "ratio_veh": ratio_v,
-                }
-                outage_slot_rows.append(row_obj)
-                outage_slot_dts.append((s_start_dt, row_obj))
+                ratio_flagged_dts.add(s_start_dt)
 
-    # Merge consecutive outage slots into contiguous episodes
+    # Expand ±outage_guard_slots around every ratio-flagged slot (only within in_range_slots)
+    guard_flagged_dts: Set[datetime] = set()
+    if outage_guard_slots > 0:
+        for r_dt in ratio_flagged_dts:
+            for delta in range(-outage_guard_slots, outage_guard_slots + 1):
+                if delta == 0:
+                    continue
+                cand_dt = r_dt + timedelta(minutes=delta * slot_min)
+                if cand_dt in in_range_slots and cand_dt not in ratio_flagged_dts:
+                    guard_flagged_dts.add(cand_dt)
+
+    all_flagged_dts = sorted(ratio_flagged_dts | guard_flagged_dts)
+    outage_slot_rows: List[Dict[str, Any]] = []
+    outage_slot_dts: List[Tuple[datetime, Dict[str, Any]]] = []
+    outage_slot_set: Set[Tuple[str, int]] = set()
+    for s_dt in all_flagged_dts:
+        info = in_range_slots[s_dt]
+        reason = "ratio" if s_dt in ratio_flagged_dts else "guard"
+        outage_slot_set.add((info["date_vn"], info["slot_idx"]))
+        row_obj = {
+            "date_vn": info["date_vn"],
+            "slot_start": info["slot_start"],
+            "day_type": info["day_type"],
+            "pings": info["pings"],
+            "veh": info["veh"],
+            "med_pings": info["med_pings"],
+            "med_veh": info["med_veh"],
+            "ratio_pings": info["ratio_pings"],
+            "ratio_veh": info["ratio_veh"],
+            "flag_reason": reason,
+        }
+        outage_slot_rows.append(row_obj)
+        outage_slot_dts.append((s_dt, row_obj))
+
+    # Merge consecutive padded outage slots into contiguous episodes (with ratio vs guard counts)
     outage_episodes: List[Dict[str, Any]] = []
     if outage_slot_dts:
         ep_start_dt, ep_first = outage_slot_dts[0]
         ep_prev_dt = ep_start_dt
         ep_count = 1
+        ep_ratio_cnt = 1 if ep_first["flag_reason"] == "ratio" else 0
+        ep_guard_cnt = 1 if ep_first["flag_reason"] == "guard" else 0
         ep_min_rp = ep_first["ratio_pings"]
         ep_min_rv = ep_first["ratio_veh"]
         for curr_dt, row_obj in outage_slot_dts[1:]:
             if curr_dt - ep_prev_dt == timedelta(minutes=slot_min):
                 ep_prev_dt = curr_dt
                 ep_count += 1
+                if row_obj["flag_reason"] == "ratio":
+                    ep_ratio_cnt += 1
+                else:
+                    ep_guard_cnt += 1
                 ep_min_rp = min(ep_min_rp, row_obj["ratio_pings"])
                 ep_min_rv = min(ep_min_rv, row_obj["ratio_veh"])
             else:
@@ -699,12 +739,16 @@ def main() -> None:
                     "last_slot_start": ep_prev_dt.strftime("%Y-%m-%d %H:%M"),
                     "end": (ep_prev_dt + timedelta(minutes=slot_min)).strftime("%Y-%m-%d %H:%M"),
                     "slot_count": ep_count,
+                    "ratio_slot_count": ep_ratio_cnt,
+                    "guard_slot_count": ep_guard_cnt,
                     "min_ratio_pings": ep_min_rp,
                     "min_ratio_veh": ep_min_rv,
                 })
                 ep_start_dt = curr_dt
                 ep_prev_dt = curr_dt
                 ep_count = 1
+                ep_ratio_cnt = 1 if row_obj["flag_reason"] == "ratio" else 0
+                ep_guard_cnt = 1 if row_obj["flag_reason"] == "guard" else 0
                 ep_min_rp = row_obj["ratio_pings"]
                 ep_min_rv = row_obj["ratio_veh"]
         outage_episodes.append({
@@ -712,6 +756,8 @@ def main() -> None:
             "last_slot_start": ep_prev_dt.strftime("%Y-%m-%d %H:%M"),
             "end": (ep_prev_dt + timedelta(minutes=slot_min)).strftime("%Y-%m-%d %H:%M"),
             "slot_count": ep_count,
+            "ratio_slot_count": ep_ratio_cnt,
+            "guard_slot_count": ep_guard_cnt,
             "min_ratio_pings": ep_min_rp,
             "min_ratio_veh": ep_min_rv,
         })
@@ -919,9 +965,12 @@ def main() -> None:
         "daily_coverage_vn": daily_coverage,
         "outage_detection_relative": {
             "slot_minutes": slot_min,
-            "rule": f"deduped pings(date_vn, slot) < {outage_ratio} * median_pings OR active_vehicles < {outage_ratio} * median_veh (same slot-of-day & day_type on clean train/val)",
+            "outage_guard_slots": outage_guard_slots,
+            "rule": f"deduped pings(date_vn, slot) < {outage_ratio} * median_pings OR active_vehicles < {outage_ratio} * median_veh (same slot-of-day & day_type on clean train/val), padded ±{outage_guard_slots} guard slot(s)",
             "baseline_dates_by_day_type": dict(baseline_dates_by_dt),
             "outage_slots_count": len(outage_slot_rows),
+            "ratio_slots_count": len(ratio_flagged_dts),
+            "guard_slots_count": len(guard_flagged_dts),
             "outage_slots_csv": "results/01_outage_slots.csv",
             "outage_episodes": outage_episodes,
         },
@@ -948,7 +997,7 @@ def main() -> None:
     with outage_csv.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(
             fh,
-            fieldnames=["date_vn", "slot_start", "day_type", "pings", "veh", "med_pings", "med_veh", "ratio_pings", "ratio_veh"],
+            fieldnames=["date_vn", "slot_start", "day_type", "pings", "veh", "med_pings", "med_veh", "ratio_pings", "ratio_veh", "flag_reason"],
         )
         writer.writeheader()
         writer.writerows(outage_slot_rows)

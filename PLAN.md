@@ -141,8 +141,15 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 >     - 22/04 16:30 → 23/04 ~01:00;
 >     - 24/04 12:00 → ~22:15;
 >     - **30/04 07:49 → 17:00**;
->     - 05/05 11h.
+>     - 05/05 10:45–12:15.
 >   - Biên outage **không khớp ranh giới giờ**, nên mask phải ở mức **slot 15 phút**, không phải mức giờ.
+>   - **Trong tập train cũng có outage** (S1.1b phát hiện; REVIEW #2c kiểm theo từng phút, đều là thật):
+>     - 20/03 12:13–12:29 (dữ liệu chập chờn);
+>     - 26/03 18:30–19:30 (chỉ còn 192/433 xe), buổi tối suy giảm kéo dài đến khoảng 21:00;
+>     - 13/04 14:0x–14:30.
+>
+>     → Các baseline/free-flow ở S3 cũng phải lọc theo cờ outage, không chỉ riêng tập test.
+>   - Outage thường bắt đầu hoặc kết thúc giữa slot (vd 21/04 10:45, 30/04 07:45), nên slot biên bị suy giảm một phần mà vẫn trên ngưỡng 0.5. → Đệm **±`outage_guard_slots` (= 1) slot** quanh mỗi episode.
 > - **Near-duplicate (REVIEW #2b xác định nguyên nhân):**
 >   - Không phải do shard chồng thời gian: 94% nằm **cùng shard**.
 >   - Đây là một **luồng ping phụ báo lại vị trí cũ với timestamp mới**: xe đỗ ping đều 20 s, nhưng xen thêm các ping ở :29 và :59 với vị trí y hệt.
@@ -497,3 +504,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 02/12/2026 | S1.1, S2.1, S5.2 | Thêm file outage theo quy tắc; tie-break dedup theo số field không-null; RQ4 chỉ dùng các ngày cấm đường đã xác minh | REVIEW #2: có outage toàn TP trùng khung cấm đường; "30% xung đột" chủ yếu là sai số float |
 | 02/12/2026 | S1.1 (làm lại) | Review sâu (đọc code + quét lại 517 shard): thêm outage 21/04, near-duplicate, xe ngoài vùng, chỉ số verify theo tỷ trọng; S1.1 phải sửa và chạy lại trước S2.1 | REVIEW #2 (bản đầy đủ) |
 | 02/12/2026 | S1.1b, S2.1 | Outage chuyển sang mức slot 15 phút (`01_outage_slots.csv`, kết hợp tỷ lệ ping và tỷ lệ số xe); bỏ tham số riêng `parade_apr30_clean_window_ict`; S2.1 gộp near-duplicate (luồng ping phụ báo lại vị trí cũ); sửa lại facts về xung đột tọa độ | REVIEW #2b: outage không khớp ranh giới giờ (21/04 10:45, 22/04 02–03h bị sót, 30/04 07:49); near-dup là luồng cùng shard, làm méo tốc độ từng đoạn |
+| 02/12/2026 | S1.1c | Đệm ±1 slot quanh episode outage (`outage_guard_slots`), CSV có cột `flag_reason`; ghi rõ outage trong tập train | REVIEW #2c: slot biên 21/04 10:45, 30/04 07:45, 26/03 20:15/20:45 bị suy giảm một phần nhưng không bị gắn cờ; 4 episode mới trong train đều là outage thật |

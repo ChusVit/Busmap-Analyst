@@ -48,6 +48,7 @@ cleaning:
 
 profiling:
   outage_relative_ratio: 0.50
+  outage_guard_slots: 1
   parade_verify_drop_pct: 25.0
   parade_outage_city_ratio_min: 0.10
   moving_check_speed_kmh_low: 5.0
