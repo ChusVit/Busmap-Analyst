@@ -1,0 +1,155 @@
+{
+  "_meta": {
+    "script": "pipelines/streaming/verify_lambda_consistency.py",
+    "git_sha": "5e551a0-dirty",
+    "generated_at": "2026-12-02T16:15:35+07:00",
+    "input": "Kafka bus-gps-raw -> Spark Structured Streaming -> PostgreSQL cell_state_history vs data/lake/cell_slot",
+    "date_range": [
+      "2025-04-01",
+      "2025-04-27"
+    ],
+    "filters": "slot-aligned 15m windows (:00,:15,:30,:45 ICT), non-terminal v_ff cells, batch >=150m and >=0m",
+    "rows_in": 566974,
+    "runtime_s": 0.79,
+    "config_hash": "0cbf5948ed8c"
+  },
+  "data": {
+    "architecture_note": "Replayed from data/lake/pings (post-R1/R2 stateful cleaning in Batch ETL) on non-aux days (2025-04-01 normal weekday, 2025-04-27 verified parade closure). Speed layer runs real Kafka 4.4 + Spark 3.5 Structured Streaming (15m window, 5m slide, 5m watermark, dropDuplicatesWithinWatermark) -> PostgreSQL 16 (live_cell_state + cell_state_history).",
+    "s22_speed_bias_reference": {
+      "source_file": "results/02_speed_validation.json",
+      "r_all_moving": 0.9452,
+      "r_positive_reported_speed": 0.9298,
+      "bias_vseg_minus_reported_kmh": 0.8492,
+      "explanation": "Stream computes arithmetic mean of reported GPS speed on moving pings (speed > 0), whereas Batch computes space-mean speed sum(dist)/sum(dt) over moving segments. Per S2.2, v_seg vs reported speed has r=0.9298 (speed>0) and bias=+0.8492 km/h, plus arithmetic mean weights fast pings equally rather than by travel time."
+    },
+    "replay_runs": [
+      {
+        "day": "2025-04-01",
+        "producer": {
+          "day": "2025-04-01",
+          "hours_ict": [
+            7,
+            10
+          ],
+          "pings_sent": 301776,
+          "event_span_minutes": 179.98,
+          "replay_speed_x": 360.0,
+          "wall_seconds": 30.0,
+          "throughput_msgs_per_sec": 10059.2,
+          "topic": "bus-gps-raw",
+          "source": "data/lake/pings/date_vn=2025-04-01 (post-R1/R2)"
+        },
+        "spark_streaming": {
+          "run_id": "s7_20250401",
+          "replay_day": "2025-04-01",
+          "wall_runtime_s": 106.35,
+          "n_non_empty_microbatches": 10,
+          "total_input_rows": 280063,
+          "avg_processed_rows_per_sec": 23021.32,
+          "max_processed_rows_per_sec": 27994.4,
+          "total_history_rows_written": 73043,
+          "avg_trigger_execution_ms": 1247.3,
+          "max_trigger_execution_ms": 1535,
+          "avg_pg_write_ms": 1178.14,
+          "n_pg_write_batches": 11
+        },
+        "consistency_and_latency": {
+          "day": "2025-04-01",
+          "run_id": "s7_20250401",
+          "total_distinct_stream_cell_windows": 53351,
+          "slot_aligned_15m_stream_cell_windows": 17217,
+          "e2e_latency_pg_write_minus_replay_window_end": {
+            "n_windows": 53351,
+            "p50_ms": 2343.0,
+            "p95_ms": 3712.0,
+            "max_ms": 4260.0
+          },
+          "lambda_consistency_batch_dist_ge_150m": {
+            "n_matched_cell_windows": 14905,
+            "mae_r": 0.1817,
+            "bias_r_stream_minus_batch": 0.0429,
+            "mae_kmh": 5.2807,
+            "bias_kmh_stream_minus_batch": 1.0844,
+            "level_agreement_4class_pct": 45.64,
+            "binary_congested_r_lt_0_6_agreement_pct": 74.64
+          },
+          "lambda_consistency_batch_dist_ge_0m": {
+            "n_matched_cell_windows": 15878,
+            "mae_r": 0.1872,
+            "bias_r_stream_minus_batch": 0.0465,
+            "mae_kmh": 5.4501,
+            "bias_kmh_stream_minus_batch": 1.1888,
+            "level_agreement_4class_pct": 44.82,
+            "binary_congested_r_lt_0_6_agreement_pct": 73.81
+          }
+        }
+      },
+      {
+        "day": "2025-04-27",
+        "producer": {
+          "day": "2025-04-27",
+          "hours_ict": [
+            7,
+            10
+          ],
+          "pings_sent": 296060,
+          "event_span_minutes": 179.98,
+          "replay_speed_x": 360.0,
+          "wall_seconds": 30.0,
+          "throughput_msgs_per_sec": 9868.67,
+          "topic": "bus-gps-raw",
+          "source": "data/lake/pings/date_vn=2025-04-27 (post-R1/R2)"
+        },
+        "spark_streaming": {
+          "run_id": "s7_20250427",
+          "replay_day": "2025-04-27",
+          "wall_runtime_s": 72.32,
+          "n_non_empty_microbatches": 10,
+          "total_input_rows": 286911,
+          "avg_processed_rows_per_sec": 23508.99,
+          "max_processed_rows_per_sec": 26890.5,
+          "total_history_rows_written": 69524,
+          "avg_trigger_execution_ms": 1255.6,
+          "max_trigger_execution_ms": 1685,
+          "avg_pg_write_ms": 1148.58,
+          "n_pg_write_batches": 11
+        },
+        "consistency_and_latency": {
+          "day": "2025-04-27",
+          "run_id": "s7_20250427",
+          "total_distinct_stream_cell_windows": 50835,
+          "slot_aligned_15m_stream_cell_windows": 16405,
+          "e2e_latency_pg_write_minus_replay_window_end": {
+            "n_windows": 50835,
+            "p50_ms": 2307.0,
+            "p95_ms": 3642.0,
+            "max_ms": 4294.0
+          },
+          "lambda_consistency_batch_dist_ge_150m": {
+            "n_matched_cell_windows": 14228,
+            "mae_r": 0.1747,
+            "bias_r_stream_minus_batch": 0.0206,
+            "mae_kmh": 5.0046,
+            "bias_kmh_stream_minus_batch": 0.4392,
+            "level_agreement_4class_pct": 52.92,
+            "binary_congested_r_lt_0_6_agreement_pct": 85.77
+          },
+          "lambda_consistency_batch_dist_ge_0m": {
+            "n_matched_cell_windows": 15108,
+            "mae_r": 0.1807,
+            "bias_r_stream_minus_batch": 0.0242,
+            "mae_kmh": 5.1762,
+            "bias_kmh_stream_minus_batch": 0.5457,
+            "level_agreement_4class_pct": 52.03,
+            "binary_congested_r_lt_0_6_agreement_pct": 84.72
+          }
+        }
+      }
+    ],
+    "gate_replay_ge_30min_no_crash_real_metrics": {
+      "min_replayed_event_minutes": 179.98,
+      "threshold_min_minutes": 30.0,
+      "pass": true
+    }
+  }
+}
