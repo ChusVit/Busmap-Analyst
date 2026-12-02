@@ -359,33 +359,32 @@ def main() -> None:
             if not lp:
                 continue
             bid = int(lp.get("batchId", -1))
-            if bid in seen_batch_ids or bid < 0:
+            n_in = int(lp.get("numInputRows", 0))
+            if n_in <= 0 or bid < 0 or bid in seen_batch_ids:
                 continue
             seen_batch_ids.add(bid)
-            n_in = int(lp.get("numInputRows", 0))
-            if n_in > 0:
-                saw_data = True
-                last_data_wall = time.time()
-                state_ops = lp.get("stateOperators") or []
-                state_mem = sum(int(op.get("memoryUsedBytes", 0) or 0) for op in state_ops)
-                state_rows = sum(int(op.get("numRowsTotal", 0) or 0) for op in state_ops)
-                rec = {
-                    "batch_id": bid,
-                    "wall_elapsed_s": round(time.time() - t_run0, 2),
-                    "num_input_rows": n_in,
-                    "input_rows_per_sec": round(float(lp.get("inputRowsPerSecond", 0.0) or 0.0), 2),
-                    "processed_rows_per_sec": round(float(lp.get("processedRowsPerSecond", 0.0) or 0.0), 2),
-                    "trigger_execution_ms": int((lp.get("durationMs") or {}).get("triggerExecution", 0) or 0),
-                    "state_memory_bytes": state_mem,
-                    "state_rows_total": state_rows,
-                }
-                progress_records.append(rec)
-                if len(progress_records) % 10 == 1:
-                    print(
-                        f"  [S7.2b] t={rec['wall_elapsed_s']:.0f}s batch={bid} in={n_in:,} | "
-                        f"proc={rec['processed_rows_per_sec']:,.0f} rows/s | trig={rec['trigger_execution_ms']} ms | "
-                        f"state_mem={state_mem / (1024 * 1024):.1f} MB ({state_rows:,} rows)"
-                    )
+            saw_data = True
+            last_data_wall = time.time()
+            state_ops = lp.get("stateOperators") or []
+            state_mem = sum(int(op.get("memoryUsedBytes", 0) or 0) for op in state_ops)
+            state_rows = sum(int(op.get("numRowsTotal", 0) or 0) for op in state_ops)
+            rec = {
+                "batch_id": bid,
+                "wall_elapsed_s": round(time.time() - t_run0, 2),
+                "num_input_rows": n_in,
+                "input_rows_per_sec": round(float(lp.get("inputRowsPerSecond", 0.0) or 0.0), 2),
+                "processed_rows_per_sec": round(float(lp.get("processedRowsPerSecond", 0.0) or 0.0), 2),
+                "trigger_execution_ms": int((lp.get("durationMs") or {}).get("triggerExecution", 0) or 0),
+                "state_memory_bytes": state_mem,
+                "state_rows_total": state_rows,
+            }
+            progress_records.append(rec)
+            if len(progress_records) % 10 == 1:
+                print(
+                    f"  [S7.2b] t={rec['wall_elapsed_s']:.0f}s batch={bid} in={n_in:,} | "
+                    f"proc={rec['processed_rows_per_sec']:,.0f} rows/s | trig={rec['trigger_execution_ms']} ms | "
+                    f"state_mem={state_mem / (1024 * 1024):.1f} MB ({state_rows:,} rows)"
+                )
 
     while query.isActive:
         time.sleep(0.5)

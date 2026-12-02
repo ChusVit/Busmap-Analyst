@@ -23,6 +23,7 @@ Writes `results/07_streaming_metrics.json`.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
 import os
@@ -31,8 +32,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import duckdb
 import psycopg2
+import pyarrow.parquet as pq
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -80,47 +81,53 @@ def _cohens_kappa(y_true: List[Any], y_pred: List[Any]) -> Optional[float]:
 
 
 def _load_batch_aligned(day: str, cfg: Dict[str, Any]) -> Dict[Tuple[str, int], Dict[str, Any]]:
-    cs_glob = str(REPO_ROOT / cfg["paths"]["lake_cell_slot"] / f"date_vn={day}" / "*.parquet")
-    ff_glob = str(REPO_ROOT / cfg["paths"]["baselines_dir"] / "free_flow" / "*.parquet")
-    seg_glob = str(REPO_ROOT / cfg["paths"]["lake_segments"] / "date_vn=*" / "*.parquet")
-    term_thr = float(cfg["thresholds"]["terminal_cell_dwell_share"])
+    cs_dir = REPO_ROOT / cfg["paths"]["lake_cell_slot"] / f"date_vn={day}"
+    ff_dir = REPO_ROOT / cfg["paths"]["baselines_dir"] / "free_flow"
+    cbc_csv = REPO_ROOT / "results" / "rq1" / "congestion_by_cell.csv"
     free_min = float(cfg["thresholds"]["free_flow_min"])
     mod_min = float(cfg["thresholds"]["moderate_min"])
     cong_min = float(cfg["thresholds"]["congested_min"])
 
-    con = duckdb.connect()
-    rows = con.execute(f"""
-        WITH term AS (
-            SELECT cell_id,
-                   SUM(CASE WHEN is_dwell_seg OR is_layover THEN dt_sec ELSE 0.0 END) / SUM(dt_sec) > {term_thr} AS is_term
-            FROM read_parquet('{seg_glob}', hive_partitioning=true)
-            WHERE NOT is_outage_slot
-            GROUP BY cell_id
-        ),
-        ff AS (
-            SELECT f.cell_id, f.v_ff_kmh
-            FROM read_parquet('{ff_glob}') f
-            LEFT JOIN term t ON f.cell_id = t.cell_id
-            WHERE f.v_ff_kmh IS NOT NULL AND NOT COALESCE(t.is_term, FALSE)
-        )
-        SELECT c.cell_id, c.slot_id, c.v_sm_kmh, c.sum_dist_m, c.n_buses, c.is_reliable,
-               f.v_ff_kmh,
-               c.v_sm_kmh / f.v_ff_kmh AS r_batch
-        FROM read_parquet('{cs_glob}') c
-        INNER JOIN ff f ON c.cell_id = f.cell_id
-        WHERE NOT c.is_outage_slot AND c.v_sm_kmh IS NOT NULL
-    """).fetchall()
-    con.close()
+    terminal_cells = set()
+    with cbc_csv.open("r", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if str(row.get("is_terminal_cell", "")).lower() == "true":
+                terminal_cells.add(str(row["cell_id"]))
 
+    ff_tbl = pq.read_table(str(ff_dir), columns=["cell_id", "v_ff_kmh"])
+    ff_map: Dict[str, float] = {}
+    for cid, vff in zip(ff_tbl["cell_id"].to_pylist(), ff_tbl["v_ff_kmh"].to_pylist()):
+        if vff is not None and str(cid) not in terminal_cells:
+            ff_map[str(cid)] = float(vff)
+
+    cs_tbl = pq.read_table(
+        str(cs_dir),
+        columns=["cell_id", "slot_id", "v_sm_kmh", "sum_dist_m", "n_buses", "is_reliable", "is_outage_slot"],
+    )
     out: Dict[Tuple[str, int], Dict[str, Any]] = {}
-    for cid, slot_id, v_sm, sum_dist, n_b, is_rel, v_ff, r_b in rows:
+    for cid, slot_id, v_sm, sum_dist, n_b, is_rel, is_out in zip(
+        cs_tbl["cell_id"].to_pylist(),
+        cs_tbl["slot_id"].to_pylist(),
+        cs_tbl["v_sm_kmh"].to_pylist(),
+        cs_tbl["sum_dist_m"].to_pylist(),
+        cs_tbl["n_buses"].to_pylist(),
+        cs_tbl["is_reliable"].to_pylist(),
+        cs_tbl["is_outage_slot"].to_pylist(),
+    ):
+        if is_out or v_sm is None:
+            continue
+        cid_s = str(cid)
+        v_ff = ff_map.get(cid_s)
+        if v_ff is None or v_ff <= 0:
+            continue
+        r_b = float(v_sm) / v_ff
         lvl = (
             "free_flow" if r_b >= free_min
             else "moderate" if r_b >= mod_min
             else "congested" if r_b >= cong_min
             else "severe"
         )
-        out[(str(cid), int(slot_id))] = {
+        out[(cid_s, int(slot_id))] = {
             "v_sm_kmh": float(v_sm),
             "sum_dist_m": float(sum_dist),
             "n_buses": int(n_b),
