@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/03_coverage.py",
-    "git_sha": "9367463",
-    "generated_at": "2026-12-02T12:54:26+07:00",
+    "git_sha": "a453432",
+    "generated_at": "2026-12-02T13:05:30+07:00",
     "input": "data/lake/segments + data/lake/baselines/free_flow + results/01_outage_slots.csv",
     "date_range": [
       "2025-03-20",
@@ -10,7 +10,7 @@
     ],
     "filters": "moving segments (~dwell & ~layover & ~outage); noise requires both adjacent windows total_dist_m >= 150m",
     "rows_in": 51101244,
-    "runtime_s": 69.48,
+    "runtime_s": 70.84,
     "config_hash": "a319f051131a"
   },
   "data": {
@@ -35,17 +35,25 @@
     "by_window_size": [
       {
         "window_minutes": 5,
-        "runtime_s": 21.91,
-        "denom_i_observed_cell_windows": {
-          "definition": "all non-outage cell-windows with >= 1 moving segment",
+        "runtime_s": 22.64,
+        "denom_i_observed_all_domain": {
+          "domain": "all cells, all hours (00:00-24:00), all 53 dates (incl. 2 boundary days), NOT outage; >= 1 moving segment",
           "total_observed_windows": 10000096,
           "windows_ge_2_buses": 3837434,
           "pct_ge_2_buses": 38.374,
           "windows_ge_3_buses": 1258149,
           "pct_ge_3_buses": 12.5814
         },
+        "denom_i_prime_observed_vff_service_domain": {
+          "domain": "cells_with_v_ff (1934), service hours (05:00-22:00), 51 full VN days, NOT outage; >= 1 moving segment (same domain as denom_ii)",
+          "observed_ge_1_seg_windows": 9229224,
+          "windows_ge_2_buses": 3657925,
+          "pct_ge_2_buses": 39.6342,
+          "windows_ge_3_buses": 1203805,
+          "pct_ge_3_buses": 13.0434
+        },
         "denom_ii_vff_service_grid": {
-          "definition": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
+          "domain": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
           "full_days_count": 51,
           "non_outage_service_date_windows": 9858,
           "total_grid_cell_windows": 19065372,
@@ -66,6 +74,7 @@
           "std_diff_kmh": 8.6447
         },
         "weighted_coverage_bus_km": {
+          "domain": "all cells, all hours, all 53 dates, moving & NOT outage",
           "total_moving_non_outage_bus_km": 3644486.23,
           "bus_km_in_ge_2_buses": 2236810.93,
           "pct_bus_km_ge_2_buses": 61.3752,
@@ -75,17 +84,25 @@
       },
       {
         "window_minutes": 15,
-        "runtime_s": 18.9,
-        "denom_i_observed_cell_windows": {
-          "definition": "all non-outage cell-windows with >= 1 moving segment",
+        "runtime_s": 20.11,
+        "denom_i_observed_all_domain": {
+          "domain": "all cells, all hours (00:00-24:00), all 53 dates (incl. 2 boundary days), NOT outage; >= 1 moving segment",
           "total_observed_windows": 5189562,
           "windows_ge_2_buses": 3689558,
           "pct_ge_2_buses": 71.0957,
           "windows_ge_3_buses": 2321633,
           "pct_ge_3_buses": 44.7366
         },
+        "denom_i_prime_observed_vff_service_domain": {
+          "domain": "cells_with_v_ff (1934), service hours (05:00-22:00), 51 full VN days, NOT outage; >= 1 moving segment (same domain as denom_ii)",
+          "observed_ge_1_seg_windows": 4666934,
+          "windows_ge_2_buses": 3483425,
+          "pct_ge_2_buses": 74.6405,
+          "windows_ge_3_buses": 2217870,
+          "pct_ge_3_buses": 47.5231
+        },
         "denom_ii_vff_service_grid": {
-          "definition": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
+          "domain": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
           "full_days_count": 51,
           "non_outage_service_date_windows": 3286,
           "total_grid_cell_windows": 6355124,
@@ -106,6 +123,7 @@
           "std_diff_kmh": 6.6149
         },
         "weighted_coverage_bus_km": {
+          "domain": "all cells, all hours, all 53 dates, moving & NOT outage",
           "total_moving_non_outage_bus_km": 3644486.23,
           "bus_km_in_ge_2_buses": 3289187.51,
           "pct_bus_km_ge_2_buses": 90.2511,
@@ -115,17 +133,25 @@
       },
       {
         "window_minutes": 30,
-        "runtime_s": 16.3,
-        "denom_i_observed_cell_windows": {
-          "definition": "all non-outage cell-windows with >= 1 moving segment",
+        "runtime_s": 15.3,
+        "denom_i_observed_all_domain": {
+          "domain": "all cells, all hours (00:00-24:00), all 53 dates (incl. 2 boundary days), NOT outage; >= 1 moving segment",
           "total_observed_windows": 2956270,
           "windows_ge_2_buses": 2434075,
           "pct_ge_2_buses": 82.336,
           "windows_ge_3_buses": 2034998,
           "pct_ge_3_buses": 68.8367
         },
+        "denom_i_prime_observed_vff_service_domain": {
+          "domain": "cells_with_v_ff (1934), service hours (05:00-22:00), 51 full VN days, NOT outage; >= 1 moving segment (same domain as denom_ii)",
+          "observed_ge_1_seg_windows": 2569342,
+          "windows_ge_2_buses": 2244816,
+          "pct_ge_2_buses": 87.3693,
+          "windows_ge_3_buses": 1916251,
+          "pct_ge_3_buses": 74.5814
+        },
         "denom_ii_vff_service_grid": {
-          "definition": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
+          "domain": "cells_with_v_ff (1934) x non-outage service windows (05:00-22:00) across 51 full VN days",
           "full_days_count": 51,
           "non_outage_service_date_windows": 1639,
           "total_grid_cell_windows": 3169826,
@@ -146,6 +172,7 @@
           "std_diff_kmh": 5.7535
         },
         "weighted_coverage_bus_km": {
+          "domain": "all cells, all hours, all 53 dates, moving & NOT outage",
           "total_moving_non_outage_bus_km": 3644486.23,
           "bus_km_in_ge_2_buses": 3520319.98,
           "pct_bus_km_ge_2_buses": 96.593,
@@ -157,8 +184,8 @@
     "milestone_1_comparison": {
       "milestone_reported_5min_pct_ge_2_buses": 24.0,
       "milestone_reported_15min_pct_ge_2_buses": 64.0,
-      "milestone_denominator_note": "khong ro (Milestone 1 chi ghi 24% cho 5 phut va 64% cho 15 phut, khong neu ro mau so la cell-window quan sat hay toan luoi dich vu)"
+      "milestone_denominator_note": "mẫu số của Milestone: không rõ"
     },
-    "total_runtime_s": 69.48
+    "total_runtime_s": 70.84
   }
 }
