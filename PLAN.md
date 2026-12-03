@@ -549,6 +549,14 @@ Ký hiệu ưu tiên: **P0** = bắt buộc để nộp được · **P1** = nê
 
 Yêu cầu: chủ đề **khác 10 bài giảng**, được phép lấy từ mini-project; slides & video **khác** của mini-project.
 
+**SS.0 Đọc tài liệu môn học (bắt buộc trước SS.1)** — thư mục `../Big Data/` (15 file PDF):
+- Đọc **toàn bộ** `_Intro_Big data_2026-2027-HK1 (IMP).pdf` (23 trang). Các điểm chính (reviewer đã đọc ngày 03/12):
+  - Danh sách 10 bài giảng ở trang 14: Intro · MapReduce & Spark · Finding similar items (LSH) · Dimensionality reduction · Data streaming · PageRank · Recommender systems · Clustering · Graph computing · Visualization & Review.
+  - Yêu cầu seminar ở trang 16: chủ đề **khác 10 bài giảng**, được lấy từ mini-project; nộp **slides + tài liệu + link video**; hạn 12/12/2026; chiếm 20%.
+  - Danh sách chủ đề gợi ý ở trang 20–23. Giảng viên là Thoai Nam (HPC Lab), khớp với README.
+- Đọc 14 file bài giảng còn lại; có bản trùng (LSH ×2, dimred ×2, recsys ×2, clustering ×2). Nhiều file **chủ yếu là hình**, nên phải render từng trang thành ảnh và xem, không chỉ trích chữ.
+- Kết quả quét từ khóa của reviewer: `Data Streaming_Lecture.pdf` có Kafka (13 lần), "exactly-once", Bloom và Count-Min, nên **phương án 3 bị trùng → loại**. Không bài nào nhắc H3, Geohash, spatial index, Sedona hay map-matching.
+
 **SS.1 Chốt chủ đề** — đối chiếu danh sách 10 bài giảng trên LMS trước. Đề xuất (theo thứ tự ưu tiên):
 1. **Spatial indexing & distributed geospatial processing cho dữ liệu quỹ đạo lớn** — Geohash vs Uber H3 vs Google S2, Apache Sedona trên Spark. Gắn trực tiếp với lưới ô của project; demo nhỏ: so sánh lưới vuông với H3 trên dữ liệu bus.
 2. **Map-matching quỹ đạo GPS** (HMM map-matching, OSRM/Valhalla) — vì sao project dùng lưới ô thay vì map-matching.
@@ -679,3 +687,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 03/12/2026 | S10.1 | README: số sinh từ JSON/config, test kiểm đường dẫn và lệnh make, README nằm trong phạm vi bộ kiểm số | REVIEW #9a: README ghi 129,828,539 pings / 55 ngày / lưới 500 m và gọi 4 script không tồn tại; provenance đã đồng bộ sạch (data không đổi) |
 | 03/12/2026 | S10.1b, S10.2 | README sinh từ dữ liệu; đã kiểm trên bản clone sạch; v1.0-final chờ nội dung nhóm, video và seminar | REVIEW #9b: 24/24 test, README 0 đường dẫn thiếu và 0 số không có nguồn; còn tag cũ prototype-sim-v0 chờ nhóm quyết |
 | 03/12/2026 | S10.3 | Thêm make dist, SUBMISSION.md, finalize_placeholders.py; team.yaml (có MSSV) không được commit; thứ tự chốt: điền team.yaml → finalize → make dist → tag v1.0-final | REVIEW #9c: phần kỹ thuật xong; còn chờ nhóm (thông tin report, video, seminar) |
+| 03/12/2026 | Track S | Thêm SS.0: đọc file intro và 10 bài giảng trước khi chọn chủ đề; loại phương án 3 (exactly-once) vì trùng bài Data Streaming | Reviewer đọc intro: seminar phải khác 10 bài giảng, nộp slides + tài liệu + video, chiếm 20% |
