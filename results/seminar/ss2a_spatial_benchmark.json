@@ -1,0 +1,298 @@
+{
+  "_meta": {
+    "script": "seminar/demo/run_spatial_demo.py",
+    "git_sha": "6acb924",
+    "generated_at": "2026-12-04T00:13:43+07:00",
+    "input": "data/lake/pings/date_vn=2025-04-01 + data/lake/pings/date_vn=2025-04-27 + config/project.yaml",
+    "date_range": [
+      "2025-04-01",
+      "2025-04-27"
+    ],
+    "filters": "Part(i): clean normal weekday 2025-04-01 (0 outage slots); Part(ii): Parade Rehearsal event day 2025-04-27 (0 outage slots)",
+    "rows_in": 3815092,
+    "runtime_s": 19.26,
+    "config_hash": "62a0aebfbde6"
+  },
+  "data": {
+    "machine_specs": {
+      "os": "Darwin 26.5.1 (arm64)",
+      "cpu": "Apple M5",
+      "logical_cores": 10,
+      "ram_gb": 16.0,
+      "python": "3.11.18",
+      "libraries": {
+        "h3": "4.5.1",
+        "shapely": "2.2.0",
+        "pyspark": "3.5.3",
+        "apache_sedona_python": "1.9.1",
+        "apache_sedona_jar": "org.apache.sedona:sedona-spark-shaded-3.5_2.12:1.9.1"
+      },
+      "n_timing_runs": 3
+    },
+    "part_i_normal_day_grid_comparison": {
+      "date_vn": "2025-04-01",
+      "day_classification": "normal_weekday_clean",
+      "verification_evidence": {
+        "is_public_holiday": false,
+        "is_parade_event": false,
+        "in_diversion_regime_18_30_apr": false,
+        "outage_slots": 0,
+        "n_pings": 1926819
+      },
+      "closest_h3_resolution_by_area": 9,
+      "schemes": {
+        "square_0025deg": {
+          "grid_deg_step": 0.0025,
+          "n_active_cells": 2636,
+          "area_km2": {
+            "min": 0.075852,
+            "median": 0.075908,
+            "max": 0.075959,
+            "max_to_min_ratio": 1.0014
+          },
+          "neighbors": {
+            "count_4_conn": 4,
+            "count_8_conn": 8,
+            "geometry_note": "4 edge neighbors at distance d + 4 diagonal neighbors at sqrt(2)*d"
+          },
+          "cell_slot_15m_coverage": {
+            "total_cell_slots": 110360,
+            "cell_slots_ge_2_buses": 78372,
+            "pct_ge_2_buses": 71.01
+          },
+          "assign_runtime": {
+            "runs_s": [
+              0.0098,
+              0.0075,
+              0.0041
+            ],
+            "mean_s": 0.0071,
+            "std_s": 0.0029,
+            "min_s": 0.0041,
+            "max_s": 0.0098
+          },
+          "throughput_pings_per_sec": 270505617.7
+        },
+        "h3_res8": {
+          "resolution": 8,
+          "n_active_cells": 508,
+          "area_km2": {
+            "min": 0.84507,
+            "median": 0.846587,
+            "max": 0.848184,
+            "max_to_min_ratio": 1.0037
+          },
+          "neighbors": {
+            "count": 6,
+            "geometry_note": "6 edge-adjacent hexagonal neighbors at uniform center-to-center distance"
+          },
+          "cell_slot_15m_coverage": {
+            "total_cell_slots": 26382,
+            "cell_slots_ge_2_buses": 21116,
+            "pct_ge_2_buses": 80.04
+          },
+          "assign_runtime": {
+            "runs_s": [
+              0.4904,
+              0.5021,
+              0.5014
+            ],
+            "mean_s": 0.4979,
+            "std_s": 0.0066,
+            "min_s": 0.4904,
+            "max_s": 0.5021
+          },
+          "throughput_pings_per_sec": 3869635.3
+        },
+        "h3_res9": {
+          "resolution": 9,
+          "n_active_cells": 1936,
+          "area_km2": {
+            "min": 0.120724,
+            "median": 0.12094,
+            "max": 0.121172,
+            "max_to_min_ratio": 1.0037
+          },
+          "neighbors": {
+            "count": 6,
+            "geometry_note": "6 edge-adjacent hexagonal neighbors at uniform center-to-center distance"
+          },
+          "cell_slot_15m_coverage": {
+            "total_cell_slots": 83341,
+            "cell_slots_ge_2_buses": 61551,
+            "pct_ge_2_buses": 73.85
+          },
+          "assign_runtime": {
+            "runs_s": [
+              0.5198,
+              0.5327,
+              0.5312
+            ],
+            "mean_s": 0.5279,
+            "std_s": 0.007,
+            "min_s": 0.5198,
+            "max_s": 0.5327
+          },
+          "throughput_pings_per_sec": 3650020.4
+        }
+      }
+    },
+    "part_ii_event_day_spatial_join": {
+      "date_vn": "2025-04-27",
+      "day_classification": "event_day_parade_rehearsal",
+      "event_note": "2025-04-27 is State Parade Rehearsal (District 1 closure 03:00-13:00 ICT; inside 18-30/04 diversion regime). Used explicitly as a SEPARATE event example for polygon spatial join.",
+      "outage_slots": 0,
+      "n_pings": 1888273,
+      "polygon_vertices": 7,
+      "exact_pings_inside_polygon": 15836,
+      "all_exact_methods_match": true,
+      "methods": {
+        "sequential_per_point_shapely": {
+          "indexed": false,
+          "exact": true,
+          "pings_inside": 15836,
+          "runtime": {
+            "runs_s": [
+              2.4622,
+              2.4846,
+              2.472
+            ],
+            "mean_s": 2.4729,
+            "std_s": 0.0112,
+            "min_s": 2.4622,
+            "max_s": 2.4846
+          }
+        },
+        "shapely_vectorized_c_scan": {
+          "indexed": false,
+          "exact": true,
+          "pings_inside": 15836,
+          "runtime": {
+            "runs_s": [
+              0.0175,
+              0.0175,
+              0.0178
+            ],
+            "mean_s": 0.0176,
+            "std_s": 0.0002,
+            "min_s": 0.0175,
+            "max_s": 0.0178
+          }
+        },
+        "shapely_strtree_rtree": {
+          "indexed": true,
+          "exact": true,
+          "pings_inside": 15836,
+          "build_runtime": {
+            "runs_s": [
+              0.1591,
+              0.1717,
+              0.1522
+            ],
+            "mean_s": 0.161,
+            "std_s": 0.0099,
+            "min_s": 0.1522,
+            "max_s": 0.1717
+          },
+          "query_runtime": {
+            "runs_s": [
+              0.0025,
+              0.004,
+              0.0024
+            ],
+            "mean_s": 0.003,
+            "std_s": 0.0009,
+            "min_s": 0.0024,
+            "max_s": 0.004
+          },
+          "total_runtime": {
+            "runs_s": [
+              0.1616,
+              0.1757,
+              0.1546
+            ],
+            "mean_s": 0.164,
+            "std_s": 0.0108,
+            "min_s": 0.1546,
+            "max_s": 0.1757
+          }
+        },
+        "apache_sedona_spark_353": {
+          "indexed": true,
+          "exact": true,
+          "engine": "Apache Sedona 1.9.1 on PySpark 3.5.3 local[8] (rtree + kdbtree)",
+          "maven_jar": "org.apache.sedona:sedona-spark-shaded-3.5_2.12:1.9.1",
+          "pings_inside": 15836,
+          "runtime": {
+            "runs_s": [
+              0.2233,
+              0.2395,
+              0.2132
+            ],
+            "mean_s": 0.2253,
+            "std_s": 0.0133,
+            "min_s": 0.2132,
+            "max_s": 0.2395
+          }
+        },
+        "h3_res9_polyfill_only": {
+          "indexed": true,
+          "exact": false,
+          "n_polyfill_cells": 30,
+          "pings_inside": 21312,
+          "discrepancy_vs_exact": 5476,
+          "false_positives_outside_polygon": 7444,
+          "false_negatives_inside_polygon": 1968,
+          "total_misclassified_boundary_pings": 9412,
+          "runtime_given_indexed_h3_col": {
+            "runs_s": [
+              0.0239,
+              0.0118,
+              0.0117
+            ],
+            "mean_s": 0.0158,
+            "std_s": 0.007,
+            "min_s": 0.0117,
+            "max_s": 0.0239
+          }
+        },
+        "h3_res9_polyfill_plus_boundary_refine": {
+          "indexed": true,
+          "exact": true,
+          "n_interior_cells": 16,
+          "n_boundary_cells": 23,
+          "pings_inside": 15836,
+          "runtime_given_indexed_h3_col": {
+            "runs_s": [
+              0.0675,
+              0.0673,
+              0.0672
+            ],
+            "mean_s": 0.0673,
+            "std_s": 0.0001,
+            "min_s": 0.0672,
+            "max_s": 0.0675
+          }
+        }
+      },
+      "speedups_vs_sequential_per_point": {
+        "apache_sedona_spark_353": 10.98,
+        "shapely_strtree_query_only": 833.41,
+        "shapely_strtree_total": 15.08,
+        "h3_res9_exact_given_h3_col": 36.72
+      }
+    },
+    "part_iii_q1_map": {
+      "figure_path": "seminar/figures/q1_square_vs_h3_grid.png",
+      "square_0025deg_q1_cells": {
+        "interior": 28,
+        "boundary": 31
+      },
+      "h3_res9_q1_cells": {
+        "interior": 16,
+        "boundary": 23
+      }
+    },
+    "total_runtime_s": 19.26
+  }
+}
