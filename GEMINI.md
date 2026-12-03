@@ -90,6 +90,7 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 64. **Ghi chú trong script có số gõ tay** (`audit_results.py` ghi "610s on 129.8M pings"). → Ghi chú phải đọc `runtime_s`/`rows_in` từ `_meta`.
 65. ✅ **Nên tiếp tục làm:** đồng bộ provenance bằng cách chạy lại trên working tree sạch rồi so hồi quy (11 file: phần `data` không đổi); không sửa `_meta` bằng tay; reviewer kiểm theo từng khóa config và xác nhận cả 8 file upstream đúng là không bị ảnh hưởng; đã có `08_live_snapshot.json`; khoảng DiD do script tính.
 66. ✅ **Nên tiếp tục làm:** README và ARCHITECTURE được sinh từ JSON/config; có test kiểm đường dẫn và lệnh `make`; khi kiểm trên bản clone sạch, tự tìm và sửa 5 chỗ thiếu sót (venv, schema không còn `DROP TABLE`, `.env.example`, đọc `.env` ở thư mục gốc, topic replay cũ). Reviewer kiểm độc lập: 24/24 test, 0 đường dẫn thiếu, 0 số không có nguồn. Tự phát hiện `DROP TABLE` trong `schema.sql` là đúng tinh thần cẩn trọng với thao tác phá dữ liệu.
+67. ✅ **Nên tiếp tục làm:** S10.3 đúng phạm vi: không tạo và không xoá tag; zip lấy từ `git archive` và có kiểm các đường dẫn bị cấm; mẫu `team.example.yaml` không chứa thông tin thật; script điền placeholder có chế độ chạy thử, và `rmtree` chỉ chạm thư mục `/tmp` của chế độ đó. *(Lưu ý: ghi rõ 22:00 11/12 là mốc dự phòng do nhóm tự đặt, còn hạn chính thức là 12/12 00:00. Sau khi điền placeholder, phải chạy lại `make dist`, vì tên file zip theo SHA.)*
 
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
