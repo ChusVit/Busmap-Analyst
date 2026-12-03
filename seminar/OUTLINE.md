@@ -58,7 +58,7 @@
 - **Nguồn:** `config/project.yaml`, `results/01_outage_slots.csv`, `results/seminar/ss2a_spatial_benchmark.json`.
 
 ### Slide 11 — Kết quả Demo (i): Lưới vuông `0.0025°` vs Uber H3 (Res 8 & Res 9) ngày `2025-04-01`
-- **Nội dung:** Bảng số liệu định lượng đọc trực tiếp từ `results/seminar/ss2a_spatial_benchmark.json` (diện tích ô `0.0025°` ≈ 0.076 km² gần nhất với **H3 res 9** ≈ 0.105 km²; so sánh số ô, độ biến thiên diện tích, tỷ lệ cell-slot $\ge 2$ xe, thời gian gán ô). Phân tích đánh đổi độ phân giải không gian vs độ thưa mẫu xe buýt.
+- **Nội dung:** Bảng số liệu định lượng đọc trực tiếp từ `results/seminar/ss2a_spatial_benchmark.json` (diện tích ô `0.0025°` trung vị `0.076 km²` gần nhất với **H3 res 9** trung vị `0.121 km²` tại vĩ độ TP.HCM; so sánh số ô, độ biến thiên diện tích, tỷ lệ cell-slot $\ge 2$ xe, thời gian gán ô). Phân tích đánh đổi độ phân giải không gian vs độ thưa mẫu xe buýt.
 - **Nguồn:** `results/seminar/ss2a_spatial_benchmark.json`.
 
 ### Slide 12 — Trực quan Hóa: Phủ Lưới Vuông vs Lục giác H3 trên Đa giác Cấm đường Quận 1

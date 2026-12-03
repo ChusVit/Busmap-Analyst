@@ -458,7 +458,7 @@ def run_part_ii_event_spatial_join(cfg: Dict[str, Any], outage_counts: Dict[str,
     }
 
 
-def make_q1_grid_map(cfg: Dict[str, Any], out_path: Path) -> Dict[str, Any]:
+def make_q1_grid_map(cfg: Dict[str, Any], out_path: Path, h3_res9_median_km2: float) -> Dict[str, Any]:
     poly_coords = cfg["calendar"]["parade_closure_polygon_wgs84"]
     poly = Polygon(poly_coords)
     minx, miny, maxx, maxy = poly.bounds
@@ -544,7 +544,7 @@ def make_q1_grid_map(cfg: Dict[str, Any], out_path: Path) -> Dict[str, Any]:
         h3_outside,
         h3_boundary,
         h3_interior,
-        f"Uber H3 Resolution 9 (~0.105 km²)\nTrong: {len(h3_interior)} ô · Cắt biên: {len(h3_boundary)} ô · Hàng xóm: 6 cạnh đều nhau",
+        f"Uber H3 Resolution 9 (trung vị {h3_res9_median_km2:.3f} km²)\nTrong: {len(h3_interior)} ô · Cắt biên: {len(h3_boundary)} ô · Hàng xóm: 6 cạnh đều nhau",
     )
 
     legend_handles = [
@@ -596,7 +596,11 @@ def main() -> None:
 
     print("[SS.2a] Computing Part (iii) Q1 cell counts (before write_result so git tree stays clean)...")
     fig_path = REPO_ROOT / "seminar" / "figures" / "q1_square_vs_h3_grid.png"
-    part_iii_counts = make_q1_grid_map(cfg, Path("/tmp/ss2a_q1_map_tmp.png"))
+    part_iii_counts = make_q1_grid_map(
+        cfg,
+        Path("/tmp/ss2a_q1_map_tmp.png"),
+        h3_res9_median_km2=part_i["schemes"]["h3_res9"]["area_km2"]["median"],
+    )
     part_iii_counts["figure_path"] = str(fig_path.relative_to(REPO_ROOT))
 
     total_rt = round(time.perf_counter() - t_all, 2)
