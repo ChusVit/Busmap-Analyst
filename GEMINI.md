@@ -97,6 +97,8 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 70. **Bảng "trích nguyên văn" trộn suy luận của mình** (ghi chú "chỉ áp dụng cho Project" chèn vào dòng #14). → Phần trích nguyên văn chỉ chứa chữ gốc; suy luận để ở chú thích riêng, ghi rõ "(suy luận)".
 71. ✅ **Nên tiếp tục làm:** SS.0 đọc đủ 15 file và render các trang ít chữ. Reviewer đếm lại: số trang khớp 15/15; các trang có từ khóa (Kafka, GPS, h3, s2, spatial, trino) khớp, chỉ sót exactly-once ở p.22; phần đối chiếu 4 cặp file trùng đúng (Autoencoder p.76–83, Silhouette p.37, Bisecting p.38–39, MR-KMeans p.60, ABPA p.13, vệ tinh/GCN p.76–79). Các kết quả khớp từ khóa ngắn (h3, S2) được xử lý đúng là dương tính giả.
 
+72. ✅ **Nên tiếp tục làm:** SS.0b sửa đủ 5 mục. Khi chọn ngày "sạch" có in bằng chứng (config + `01_outage_slots.csv` + số ping), và reviewer tính lại khớp tuyệt đối (01/04: 1,926,819 ping, 0 slot outage); ngày sự kiện được giữ làm ví dụ riêng và ghi rõ nhãn. *(Lưu ý nhỏ: khi đã thêm một lượt khớp thì phải cập nhật cả các tổng liên quan ("55 lượt" → 56). Căn cứ cho tính hợp lệ của seminar chỉ là p.16; mục #15 nằm ở trang "Project topics", nên không dùng làm căn cứ được.)*
+
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
 - Raw data: `data/raw/` · Lake: `data/lake/` · Kết quả nhỏ: `results/` (được commit).

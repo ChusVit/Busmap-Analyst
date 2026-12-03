@@ -42,7 +42,7 @@
 ---
 
 ### (C) Exactly-Once Stream Processing (Kafka + Spark Structured Streaming / Flink) — **LOẠI**
-- **Kết quả grep từ khóa trên 15 file PDF:** **55 lượt khớp**, tập trung dày đặc trong **`Data Streaming_Lecture.pdf`** (Bài 5 — 53/55 lượt):
+- **Kết quả grep từ khóa trên 15 file PDF** *(tập từ khóa: `kafka`, `exactly-once` / `exactly one`, `at-least-once`, `at-most-once`, `watermark`, `checkpoint`, `idempoten`, `flink`, `structured streaming`, `spark streaming`, `stateful`, `storm`, `samza`, `window`)*: **56 lượt khớp**, tập trung dày đặc trong **`Data Streaming_Lecture.pdf`** (Bài 5 — **54/56 lượt**; 2 lượt còn lại ở `_Intro_` p. 21):
   - **`Kafka` (13 lần trong `Data Streaming_Lecture.pdf`):** p. 12 (1), p. 15 (2), p. 16 (1), p. 19 (2), p. 20 (2), p. 21 (3), p. 22 (1), p. 32 (1); và thêm 2 lần ở `_Intro_Big data_2026-2027-HK1 (IMP).pdf` p. 21.
   - **`Exactly-once` / `Exactly one` (5 lượt khớp):** `Data Streaming_Lecture.pdf` **p. 14** (định nghĩa 3 ngữ nghĩa At most once / At least once / Exactly-once), **p. 15 (×2)** (slide riêng *"Exactly-once semantics"* phân tích offset Kafka & phối hợp producer–consumer), **p. 22** (*"Exactly one: Guarantees that all messages will always be delivered exactly once — Only possible through the Streams API in Apache Kafka"*), **p. 31** (slide *"Message delivery semantics"* lặp lại cả 3 mức cho stream processing).
   - **`At-least-once` / `At-most-once`:** `Data Streaming_Lecture.pdf` **p. 14, p. 22, p. 31**.
