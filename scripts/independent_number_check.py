@@ -72,7 +72,10 @@ def _strip_non_metric_context(text: str) -> str:
     text = re.sub(r"\b\d{2}/\d{2}(?:/\d{4})?\b", " ", text)
     text = re.sub(r"\b(?:CO5135|ISO-8601|JDK 17|PySpark 3\.5\.3|Kafka 4\.4\.0|PostgreSQL 16\.16|3\.5\.3|4\.4\.0|16\.16)\b", " ", text)
     text = re.sub(r":(?:8000|3000|5432|9092)\b", " ", text)
-    text = re.sub(r"\(\d{4}\)", " ", text)  # citation years like (2009), (2015), (2016), (2022)
+    text = re.sub(r"\bDOI[:\s]+10\.\d{4,9}/\S+", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\(\d{4}(?:[/,][^)]*)?\)", " ", text)  # citation years like (1984), (2008, geohash.org), (2018/2019)
+    text = re.sub(r"\b(?:năm|of the)\s+(?:19|20)\d{2}\b", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\b(?:19|20)\d{2}\b(?=\s*(?:[;,.)]|$))", " ", text)  # bare citation years in prose/refs
     text = re.sub(r"^#+\s+.*$", " ", text, flags=re.MULTILINE)
     return text
 
@@ -116,6 +119,9 @@ def main() -> None:
         REPO_ROOT / "docs" / "reports" / "Phase8-Report.md",
         REPO_ROOT / "report" / "final_report.md",
         REPO_ROOT / "report" / "slides.md",
+        REPO_ROOT / "seminar" / "slides.md",
+        REPO_ROOT / "seminar" / "document.md",
+        REPO_ROOT / "seminar" / "video_script.md",
     ]
     for tf in sorted((REPO_ROOT / "report" / "assets").glob("table_*.md")):
         targets.append(tf)
