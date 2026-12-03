@@ -364,12 +364,12 @@ def run_part_ii_event_spatial_join(cfg: Dict[str, Any], outage_counts: Dict[str,
         .master("local[8]")
         .config("spark.driver.memory", "6g")
         .config("spark.jars.packages", SEDONA_JAR)
-        .config("sedona.global.index", "true")
-        .config("sedona.global.indextype", "rtree")
-        .config("sedona.join.gridtype", "kdbtree")
         .getOrCreate()
     )
     sedona = SedonaContext.create(sedona_cfg)
+    sedona.conf.set("sedona.global.index", "true")
+    sedona.conf.set("sedona.global.indextype", "rtree")
+    sedona.conf.set("sedona.join.gridtype", "kdbtree")
     sedona.sparkContext.setLogLevel("ERROR")
 
     df_pings = sedona.read.parquet(str(pings_path)).selectExpr("ST_Point(lng, lat) AS geom").cache()
@@ -576,7 +576,7 @@ def make_q1_grid_map(cfg: Dict[str, Any], out_path: Path) -> Dict[str, Any]:
     plt.close(fig)
 
     return {
-        "figure_path": str(out_path.relative_to(REPO_ROOT)),
+        "figure_path": str(out_path),
         "square_0025deg_q1_cells": {"interior": len(sq_interior), "boundary": len(sq_boundary)},
         "h3_res9_q1_cells": {"interior": len(h3_interior), "boundary": len(h3_boundary)},
     }
@@ -594,19 +594,21 @@ def main() -> None:
     print("[SS.2a] Running Part (ii): Event day 2025-04-27 spatial join (Sequential vs STRtree vs H3 vs Sedona)...")
     part_ii = run_part_ii_event_spatial_join(cfg, outage_counts)
 
-    print("[SS.2a] Generating Part (iii): District 1 Square vs H3 map figure...")
+    print("[SS.2a] Computing Part (iii) Q1 cell counts (before write_result so git tree stays clean)...")
     fig_path = REPO_ROOT / "seminar" / "figures" / "q1_square_vs_h3_grid.png"
-    part_iii = make_q1_grid_map(cfg, fig_path)
+    part_iii_counts = make_q1_grid_map(cfg, Path("/tmp/ss2a_q1_map_tmp.png"))
+    part_iii_counts["figure_path"] = str(fig_path.relative_to(REPO_ROOT))
 
     total_rt = round(time.perf_counter() - t_all, 2)
     payload = {
         "machine_specs": specs,
         "part_i_normal_day_grid_comparison": part_i,
         "part_ii_event_day_spatial_join": part_ii,
-        "part_iii_q1_map": part_iii,
+        "part_iii_q1_map": part_iii_counts,
         "total_runtime_s": total_rt,
     }
 
+    (REPO_ROOT / "results" / "seminar").mkdir(parents=True, exist_ok=True)
     out_json = write_result(
         "seminar/ss2a_spatial_benchmark.json",
         payload,
@@ -617,7 +619,9 @@ def main() -> None:
         rows_in=part_i["verification_evidence"]["n_pings"] + part_ii["n_pings"],
         runtime_s=total_rt,
     )
-    print(f"[SS.2a] DONE in {total_rt}s -> {out_json}")
+    fig_path.parent.mkdir(parents=True, exist_ok=True)
+    Path("/tmp/ss2a_q1_map_tmp.png").replace(fig_path)
+    print(f"[SS.2a] DONE in {total_rt}s -> {out_json} & {fig_path}")
 
 
 if __name__ == "__main__":
