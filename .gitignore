@@ -1,6 +1,7 @@
 # Environment & Secrets
 .env
 .env.local
+team.yaml
 
 # Python
 __pycache__/

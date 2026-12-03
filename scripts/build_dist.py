@@ -23,6 +23,7 @@ FORBIDDEN_PATTERNS = [
     re.compile(r"(^|/)data/raw(/|$)"),
     re.compile(r"(^|/)data/lake(/|$)"),
     re.compile(r"(^|/)\.env(\.local)?$"),
+    re.compile(r"(^|/)team\.yaml$"),
     re.compile(r"(^|/)\.venv(/|$)"),
     re.compile(r"(^|/)node_modules(/|$)"),
     re.compile(r"\.(db|sqlite|sqlite3)$", re.IGNORECASE),

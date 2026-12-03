@@ -1,6 +1,6 @@
 # CO5135 Big Data — Submission Checklist (S10.3)
 
-> *(Sinh tự động bởi `scripts/build_submission.py` tại commit `4d3999e`. Tag `v1.0-final` **CHƯA** được tạo cho tới khi nhóm hoàn tất các mục bên dưới.)*
+> *(Sinh tự động bởi `scripts/build_submission.py` tại commit `08a4ca6`. Tag `v1.0-final` **CHƯA** được tạo cho tới khi nhóm hoàn tất các mục bên dưới.)*
 
 ---
 
@@ -21,11 +21,23 @@
 - [ ] Đổi tên `report/final_report.pdf` → `CO5135_MiniProject_Final_<Nhom>.pdf`
 - [ ] Kiểm tra mở link D4 và D6 trong cửa sổ ẩn danh (incognito)
 - [ ] Tạo tag `v1.0-final` trên commit sạch cuối cùng và chạy `make dist` để xuất file `.zip` D2
-- [ ] Nộp trên LMS trước **22:00 ngày 11/12/2026** và chụp màn hình xác nhận nộp
+- [ ] **Hạn chính thức: 12/12/2026 00:00 (LMS); mốc nộp dự phòng của nhóm: 22:00 11/12** — chụp màn hình xác nhận nộp
 
 ---
 
-## 2. Danh sách Placeholder Còn Sót (Quét Tự Động)
+## 2. Thứ tự chốt (Quy trình trước khi nộp)
+
+1. **Điền `team.yaml`** (`cp team.example.yaml team.yaml` — file `team.yaml` đã được thêm vào `.gitignore`, tuyệt đối không commit vì chứa MSSV).
+2. **Chạy `scripts/finalize_placeholders.py`** (`.venv/bin/python scripts/finalize_placeholders.py --team team.yaml`) để điền placeholder vào report/slides/video_script/README, xuất lại PDF và chạy các bộ kiểm số.
+3. **Đọc soát toàn bộ** `report/final_report.pdf`, `report/slides.pdf`, `README.md`, và test mở link video D4/D6 trong cửa sổ ẩn danh.
+4. **Chạy `make dist`** để tạo file `dist/hcmc-traffic-platform-<sha>.zip` sạch (assert 0 file cấm).
+5. **Tạo tag `v1.0-final`** trên commit sạch cuối cùng (`git tag -a v1.0-final -m "CO5135 final submission"`).
+6. **Push** nhánh `main` và tag lên GitHub (`git push origin main --tags`).
+7. **Nộp LMS** đủ D1–D6 (hạn chính thức: **12/12/2026 00:00**; mốc dự phòng của nhóm: **22:00 11/12**) và lưu ảnh chụp xác nhận nộp.
+
+---
+
+## 3. Danh sách Placeholder Còn Sót (Quét Tự Động)
 
 Tổng cộng còn **12** placeholder cần nhóm điền trước khi xuất bản nộp cuối:
 
@@ -46,7 +58,7 @@ Tổng cộng còn **12** placeholder cần nhóm điền trước khi xuất b�
 
 ---
 
-## 3. Hướng dẫn Hoàn tất Placeholder Tự Động
+## 4. Hướng dẫn Hoàn tất Placeholder Tự Động
 
 ```bash
 # 1. Sao chép file mẫu và điền thông tin thật của nhóm
