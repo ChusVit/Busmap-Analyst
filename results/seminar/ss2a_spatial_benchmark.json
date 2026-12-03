@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "seminar/demo/run_spatial_demo.py",
-    "git_sha": "160a081",
-    "generated_at": "2026-12-04T00:44:04+07:00",
+    "git_sha": "e902e79",
+    "generated_at": "2026-12-04T01:22:19+07:00",
     "input": "data/lake/pings/date_vn=2025-04-01 + data/lake/pings/date_vn=2025-04-27 + config/project.yaml",
     "date_range": [
       "2025-04-01",
@@ -10,7 +10,7 @@
     ],
     "filters": "Part(i): clean normal weekday 2025-04-01 (0 outage slots); Part(ii)&(iv): Parade Rehearsal event day 2025-04-27 (0 outage slots)",
     "rows_in": 3815092,
-    "runtime_s": 107.41,
+    "runtime_s": 218.04,
     "config_hash": "62a0aebfbde6"
   },
   "data": {
@@ -31,7 +31,7 @@
       "random_seed": 42
     },
     "baseline_note": {
-      "single_polygon_baseline": "For M=1 polygon on in-memory points, `shapely_vectorized_c_scan` is the primary fair unindexed baseline (NOT the Python per-point loop). Spatial indexes only pay off once amortized across multiple polygons (M >= break-even) or repeated queries.",
+      "single_polygon_baseline": "For in-memory points, `bbox_prefilter_vectorized` (NumPy MBR filter + Shapely `contains_xy` on candidates, no tree index) is the strongest unindexed baseline, beating raw vectorized C-scan by ~3-8x. An in-memory R-Tree (`STRtree`) only beats `bbox_prefilter_vectorized` when M reaches hundreds to thousands of polygons; Apache Sedona targets datasets exceeding single-machine RAM.",
       "sedona_overhead_vs_scale": "Apache Sedona runtimes on Spark local[8] include Spark job scheduling and JVM serialization overhead; Sedona is designed for distributed out-of-core datasets exceeding single-machine RAM.",
       "cell_assignment_apples_to_apples": "In Part (i), Square Grid assignment is timed BOTH via NumPy (vectorized C) and via a Python loop matching the exact Python-loop calling pattern of `h3.latlng_to_cell`.",
       "cell_area_confounder_in_coverage": "Comparing 0.0025 deg square (0.076 km^2) directly against H3 res 9 (0.121 km^2) confounds cell area with cell shape. The `square_same_area_as_h3_res9` control row isolates shape from area.",
@@ -72,28 +72,28 @@
           },
           "assign_runtime_numpy": {
             "runs_s": [
-              0.0062,
-              0.0052,
+              0.0157,
+              0.0072,
               0.0039
             ],
-            "mean_s": 0.0051,
-            "std_s": 0.0011,
+            "mean_s": 0.0089,
+            "std_s": 0.0061,
             "min_s": 0.0039,
-            "max_s": 0.0062
+            "max_s": 0.0157
           },
           "assign_runtime_python_loop": {
             "runs_s": [
-              0.0836,
-              0.083,
-              0.0831
+              0.0913,
+              0.0819,
+              0.0819
             ],
-            "mean_s": 0.0832,
-            "std_s": 0.0003,
-            "min_s": 0.083,
-            "max_s": 0.0836
+            "mean_s": 0.085,
+            "std_s": 0.0054,
+            "min_s": 0.0819,
+            "max_s": 0.0913
           },
-          "throughput_numpy_pings_per_sec": 378656332.5,
-          "throughput_python_loop_pings_per_sec": 23157911.9
+          "throughput_numpy_pings_per_sec": 216204325.1,
+          "throughput_python_loop_pings_per_sec": 22656530.8
         },
         "square_same_area_as_h3_res9": {
           "grid_deg_step": 0.003156,
@@ -116,28 +116,28 @@
           },
           "assign_runtime_numpy": {
             "runs_s": [
-              0.0038,
-              0.0038,
-              0.0037
+              0.004,
+              0.0037,
+              0.0038
             ],
-            "mean_s": 0.0038,
-            "std_s": 0.0001,
+            "mean_s": 0.0039,
+            "std_s": 0.0002,
             "min_s": 0.0037,
-            "max_s": 0.0038
+            "max_s": 0.004
           },
           "assign_runtime_python_loop": {
             "runs_s": [
-              0.0829,
-              0.0825,
-              0.0822
+              0.0826,
+              0.0823,
+              0.0824
             ],
-            "mean_s": 0.0825,
-            "std_s": 0.0004,
-            "min_s": 0.0822,
-            "max_s": 0.0829
+            "mean_s": 0.0824,
+            "std_s": 0.0001,
+            "min_s": 0.0823,
+            "max_s": 0.0826
           },
-          "throughput_numpy_pings_per_sec": 510021571.7,
-          "throughput_python_loop_pings_per_sec": 23352846.0
+          "throughput_numpy_pings_per_sec": 500158515.5,
+          "throughput_python_loop_pings_per_sec": 23373880.1
         },
         "h3_res8": {
           "resolution": 8,
@@ -159,16 +159,16 @@
           },
           "assign_runtime_python_loop": {
             "runs_s": [
-              0.4829,
-              0.4958,
-              0.4951
+              0.4793,
+              0.4962,
+              0.4937
             ],
-            "mean_s": 0.4913,
-            "std_s": 0.0073,
-            "min_s": 0.4829,
-            "max_s": 0.4958
+            "mean_s": 0.4897,
+            "std_s": 0.0091,
+            "min_s": 0.4793,
+            "max_s": 0.4962
           },
-          "throughput_python_loop_pings_per_sec": 3922097.3
+          "throughput_python_loop_pings_per_sec": 3934658.7
         },
         "h3_res9": {
           "resolution": 9,
@@ -190,16 +190,16 @@
           },
           "assign_runtime_python_loop": {
             "runs_s": [
-              0.512,
-              0.5213,
-              0.5236
+              0.5101,
+              0.5258,
+              0.5241
             ],
-            "mean_s": 0.519,
-            "std_s": 0.0062,
-            "min_s": 0.512,
-            "max_s": 0.5236
+            "mean_s": 0.52,
+            "std_s": 0.0086,
+            "min_s": 0.5101,
+            "max_s": 0.5258
           },
-          "throughput_python_loop_pings_per_sec": 3712832.8
+          "throughput_python_loop_pings_per_sec": 3705601.9
         }
       }
     },
@@ -212,23 +212,39 @@
       "polygon_vertices": 7,
       "exact_pings_inside_polygon": 15836,
       "all_exact_methods_match": true,
-      "primary_baseline": "shapely_vectorized_c_scan",
-      "single_polygon_finding": "For M=1 polygon on 1,888,273 in-memory points, unindexed vectorized C-scan (0.0179s) is faster than STRtree total (0.1563s, query-only 0.0025s), H3+refine (0.0670s), and Apache Sedona (0.2437s, which incurs Spark local job-scheduling overhead and is designed for out-of-core/cluster scale).",
+      "primary_baseline": "bbox_prefilter_vectorized",
+      "single_polygon_finding": "For M=1 polygon on 1,888,273 in-memory points, unindexed NumPy bbox prefilter + vectorized C-scan (0.0029s) is fastest (even faster than raw vectorized C-scan 0.0178s), beating STRtree total (0.1676s), H3+refine (0.0688s), and Apache Sedona (0.2368s, which incurs Spark local job-scheduling overhead).",
       "methods": {
+        "bbox_prefilter_vectorized": {
+          "indexed": false,
+          "exact": true,
+          "pings_inside": 15836,
+          "runtime": {
+            "runs_s": [
+              0.0033,
+              0.0026,
+              0.0026
+            ],
+            "mean_s": 0.0029,
+            "std_s": 0.0004,
+            "min_s": 0.0026,
+            "max_s": 0.0033
+          }
+        },
         "shapely_vectorized_c_scan": {
           "indexed": false,
           "exact": true,
           "pings_inside": 15836,
           "runtime": {
             "runs_s": [
-              0.0185,
-              0.0178,
-              0.0175
+              0.0179,
+              0.0182,
+              0.0174
             ],
-            "mean_s": 0.0179,
-            "std_s": 0.0005,
-            "min_s": 0.0175,
-            "max_s": 0.0185
+            "mean_s": 0.0178,
+            "std_s": 0.0004,
+            "min_s": 0.0174,
+            "max_s": 0.0182
           }
         },
         "sequential_per_point_shapely": {
@@ -237,14 +253,14 @@
           "pings_inside": 15836,
           "runtime": {
             "runs_s": [
-              2.453,
-              2.4359,
-              2.4816
+              2.465,
+              2.4472,
+              2.4421
             ],
-            "mean_s": 2.4568,
-            "std_s": 0.0231,
-            "min_s": 2.4359,
-            "max_s": 2.4816
+            "mean_s": 2.4514,
+            "std_s": 0.012,
+            "min_s": 2.4421,
+            "max_s": 2.465
           }
         },
         "shapely_strtree_rtree": {
@@ -253,36 +269,36 @@
           "pings_inside": 15836,
           "build_runtime": {
             "runs_s": [
-              0.1586,
-              0.1574,
-              0.1455
+              0.1794,
+              0.1714,
+              0.1438
             ],
-            "mean_s": 0.1538,
-            "std_s": 0.0073,
-            "min_s": 0.1455,
-            "max_s": 0.1586
+            "mean_s": 0.1648,
+            "std_s": 0.0187,
+            "min_s": 0.1438,
+            "max_s": 0.1794
           },
           "query_runtime": {
             "runs_s": [
-              0.0025,
+              0.0036,
               0.0023,
-              0.0027
+              0.0024
             ],
-            "mean_s": 0.0025,
-            "std_s": 0.0002,
+            "mean_s": 0.0028,
+            "std_s": 0.0007,
             "min_s": 0.0023,
-            "max_s": 0.0027
+            "max_s": 0.0036
           },
           "total_runtime": {
             "runs_s": [
-              0.1611,
-              0.1597,
-              0.1482
+              0.183,
+              0.1737,
+              0.1462
             ],
-            "mean_s": 0.1563,
-            "std_s": 0.0071,
-            "min_s": 0.1482,
-            "max_s": 0.1611
+            "mean_s": 0.1676,
+            "std_s": 0.0191,
+            "min_s": 0.1462,
+            "max_s": 0.183
           }
         },
         "apache_sedona_spark_353": {
@@ -293,14 +309,14 @@
           "pings_inside": 15836,
           "runtime": {
             "runs_s": [
-              0.237,
-              0.2147,
-              0.2795
+              0.2171,
+              0.2513,
+              0.242
             ],
-            "mean_s": 0.2437,
-            "std_s": 0.0329,
-            "min_s": 0.2147,
-            "max_s": 0.2795
+            "mean_s": 0.2368,
+            "std_s": 0.0177,
+            "min_s": 0.2171,
+            "max_s": 0.2513
           }
         },
         "h3_res9_polyfill_only": {
@@ -314,14 +330,14 @@
           "total_misclassified_boundary_pings": 9412,
           "runtime_given_indexed_h3_col": {
             "runs_s": [
-              0.0231,
-              0.0118,
-              0.012
+              0.0243,
+              0.0127,
+              0.0126
             ],
-            "mean_s": 0.0156,
-            "std_s": 0.0065,
-            "min_s": 0.0118,
-            "max_s": 0.0231
+            "mean_s": 0.0165,
+            "std_s": 0.0068,
+            "min_s": 0.0126,
+            "max_s": 0.0243
           }
         },
         "h3_res9_polyfill_plus_boundary_refine": {
@@ -333,28 +349,36 @@
           "runtime_given_indexed_h3_col": {
             "runs_s": [
               0.0672,
-              0.0668,
-              0.067
+              0.0716,
+              0.0675
             ],
-            "mean_s": 0.067,
-            "std_s": 0.0002,
-            "min_s": 0.0668,
-            "max_s": 0.0672
+            "mean_s": 0.0688,
+            "std_s": 0.0024,
+            "min_s": 0.0672,
+            "max_s": 0.0716
           }
         }
       },
+      "speedups_vs_bbox_prefilter_vectorized": {
+        "shapely_strtree_query_only": 1.02,
+        "shapely_strtree_total": 0.02,
+        "apache_sedona_spark_353": 0.01,
+        "h3_res9_exact_given_h3_col": 0.04
+      },
       "speedups_vs_vectorized_c_scan": {
-        "shapely_strtree_query_only": 7.14,
+        "bbox_prefilter_vectorized": 6.25,
+        "shapely_strtree_query_only": 6.41,
         "shapely_strtree_total": 0.11,
-        "apache_sedona_spark_353": 0.07,
-        "h3_res9_exact_given_h3_col": 0.27
+        "apache_sedona_spark_353": 0.08,
+        "h3_res9_exact_given_h3_col": 0.26
       },
       "speedups_vs_sequential_python_loop": {
-        "shapely_vectorized_c_scan": 137.03,
-        "shapely_strtree_query_only": 977.93,
-        "shapely_strtree_total": 15.72,
-        "apache_sedona_spark_353": 10.08,
-        "h3_res9_exact_given_h3_col": 36.67
+        "bbox_prefilter_vectorized": 859.56,
+        "shapely_vectorized_c_scan": 137.46,
+        "shapely_strtree_query_only": 880.82,
+        "shapely_strtree_total": 14.62,
+        "apache_sedona_spark_353": 10.35,
+        "h3_res9_exact_given_h3_col": 35.65
       }
     },
     "part_iii_q1_map": {
@@ -373,180 +397,349 @@
       "day_classification": "event_day_parade_rehearsal",
       "event_note": "2025-04-27 (Parade Rehearsal event day; 1,888,273 pings, 0 outage slots).",
       "buffer_construction": "Circular 300 m buffers around M randomly sampled pings (seed=42), approximated as 16-vertex ellipses in WGS84 degrees using local dlat = 300/111320 and dlng = 300/(111320*cos(lat)).",
-      "strtree_one_time_build_s": 0.2747,
-      "breakeven_M_strtree_total_beats_vec": 100,
-      "breakeven_M_sedona_beats_vec": 100,
+      "primary_baseline": "bbox_prefilter_vectorized",
+      "strtree_build_runtime": {
+        "runs_s": [
+          0.1683,
+          0.1657,
+          0.1458
+        ],
+        "mean_s": 0.1599,
+        "std_s": 0.0123,
+        "min_s": 0.1458,
+        "max_s": 0.1683
+      },
+      "breakeven_M_strtree_total_beats_bbox_vec": 300,
+      "breakeven_M_sedona_beats_bbox_vec": null,
+      "sedona_vs_bbox_vec_note": "Apache Sedona on Spark local[8] does NOT beat single-machine NumPy bbox+vectorized at any tested M <= 3000; Sedona's value is distributed execution when data exceeds single-machine RAM.",
+      "breakeven_M_strtree_total_beats_raw_vec": 10,
+      "breakeven_M_sedona_beats_raw_vec": 100,
       "by_M": [
         {
           "M_polygons": 1,
-          "exact_matched_pairs": 83421,
-          "all_3_methods_match": true,
+          "exact_matched_pairs": 1774,
+          "all_run_methods_match": true,
+          "bbox_prefilter_vectorized": {
+            "runs_s": [
+              0.0023,
+              0.0021,
+              0.002
+            ],
+            "mean_s": 0.0021,
+            "std_s": 0.0002,
+            "min_s": 0.002,
+            "max_s": 0.0023
+          },
           "vectorized_c_scan_loop": {
             "runs_s": [
-              0.0207,
-              0.0193,
-              0.0177
+              0.0318,
+              0.0254,
+              0.0222
             ],
-            "mean_s": 0.0192,
-            "std_s": 0.0015,
-            "min_s": 0.0177,
-            "max_s": 0.0207
+            "mean_s": 0.0265,
+            "std_s": 0.0049,
+            "min_s": 0.0222,
+            "max_s": 0.0318
           },
           "shapely_strtree_query_only": {
             "runs_s": [
-              0.006,
-              0.0036,
-              0.0038
+              0.0004,
+              0.0001,
+              0.0001
             ],
-            "mean_s": 0.0044,
-            "std_s": 0.0013,
-            "min_s": 0.0036,
-            "max_s": 0.006
+            "mean_s": 0.0002,
+            "std_s": 0.0002,
+            "min_s": 0.0001,
+            "max_s": 0.0004
           },
-          "shapely_strtree_build_plus_query_mean_s": 0.2791,
+          "shapely_strtree_build_plus_query_mean_s": 0.1601,
           "apache_sedona_spark_353": {
             "runs_s": [
-              0.1944,
-              0.1822,
-              0.1824
+              0.2869,
+              0.1856,
+              0.1768
             ],
-            "mean_s": 0.1864,
-            "std_s": 0.007,
-            "min_s": 0.1822,
-            "max_s": 0.1944
+            "mean_s": 0.2164,
+            "std_s": 0.0612,
+            "min_s": 0.1768,
+            "max_s": 0.2869
           },
-          "speedup_strtree_total_vs_vec": 0.07,
-          "speedup_strtree_query_vs_vec": 4.32,
-          "speedup_sedona_vs_vec": 0.1
+          "speedup_strtree_total_vs_bbox_vec": 0.01,
+          "speedup_strtree_query_vs_bbox_vec": 11.51,
+          "speedup_sedona_vs_bbox_vec": 0.01,
+          "speedup_strtree_total_vs_raw_vec": 0.17,
+          "speedup_sedona_vs_raw_vec": 0.12
         },
         {
           "M_polygons": 10,
-          "exact_matched_pairs": 269872,
-          "all_3_methods_match": true,
+          "exact_matched_pairs": 106624,
+          "all_run_methods_match": true,
+          "bbox_prefilter_vectorized": {
+            "runs_s": [
+              0.0286,
+              0.0216,
+              0.0215
+            ],
+            "mean_s": 0.0239,
+            "std_s": 0.0041,
+            "min_s": 0.0215,
+            "max_s": 0.0286
+          },
           "vectorized_c_scan_loop": {
             "runs_s": [
-              0.1942,
-              0.1931,
-              0.2391
+              0.1778,
+              0.181,
+              0.1839
             ],
-            "mean_s": 0.2088,
-            "std_s": 0.0263,
-            "min_s": 0.1931,
-            "max_s": 0.2391
+            "mean_s": 0.1809,
+            "std_s": 0.003,
+            "min_s": 0.1778,
+            "max_s": 0.1839
           },
           "shapely_strtree_query_only": {
             "runs_s": [
-              0.0392,
-              0.0201,
-              0.0189
+              0.0265,
+              0.0055,
+              0.0055
             ],
-            "mean_s": 0.026,
-            "std_s": 0.0114,
-            "min_s": 0.0189,
-            "max_s": 0.0392
+            "mean_s": 0.0125,
+            "std_s": 0.0121,
+            "min_s": 0.0055,
+            "max_s": 0.0265
           },
-          "shapely_strtree_build_plus_query_mean_s": 0.3007,
+          "shapely_strtree_build_plus_query_mean_s": 0.1724,
           "apache_sedona_spark_353": {
             "runs_s": [
-              0.251,
-              0.2687,
-              0.2301
+              0.1969,
+              0.1898,
+              0.1929
             ],
-            "mean_s": 0.2499,
-            "std_s": 0.0193,
-            "min_s": 0.2301,
-            "max_s": 0.2687
+            "mean_s": 0.1932,
+            "std_s": 0.0035,
+            "min_s": 0.1898,
+            "max_s": 0.1969
           },
-          "speedup_strtree_total_vs_vec": 0.69,
-          "speedup_strtree_query_vs_vec": 8.02,
-          "speedup_sedona_vs_vec": 0.84
+          "speedup_strtree_total_vs_bbox_vec": 0.14,
+          "speedup_strtree_query_vs_bbox_vec": 1.91,
+          "speedup_sedona_vs_bbox_vec": 0.12,
+          "speedup_strtree_total_vs_raw_vec": 1.05,
+          "speedup_sedona_vs_raw_vec": 0.94
         },
         {
           "M_polygons": 100,
-          "exact_matched_pairs": 2606111,
-          "all_3_methods_match": true,
+          "exact_matched_pairs": 2026186,
+          "all_run_methods_match": true,
+          "bbox_prefilter_vectorized": {
+            "runs_s": [
+              0.2463,
+              0.2432,
+              0.2446
+            ],
+            "mean_s": 0.2447,
+            "std_s": 0.0016,
+            "min_s": 0.2432,
+            "max_s": 0.2463
+          },
           "vectorized_c_scan_loop": {
             "runs_s": [
-              1.8596,
-              1.942,
-              1.9319
+              1.8407,
+              1.8753,
+              1.8869
             ],
-            "mean_s": 1.9112,
-            "std_s": 0.0449,
-            "min_s": 1.8596,
-            "max_s": 1.942
+            "mean_s": 1.8676,
+            "std_s": 0.024,
+            "min_s": 1.8407,
+            "max_s": 1.8869
           },
           "shapely_strtree_query_only": {
             "runs_s": [
-              0.298,
-              0.2398,
-              0.2375
+              0.1774,
+              0.1246,
+              0.1207
             ],
-            "mean_s": 0.2584,
-            "std_s": 0.0343,
-            "min_s": 0.2375,
-            "max_s": 0.298
+            "mean_s": 0.1409,
+            "std_s": 0.0317,
+            "min_s": 0.1207,
+            "max_s": 0.1774
           },
-          "shapely_strtree_build_plus_query_mean_s": 0.5331,
+          "shapely_strtree_build_plus_query_mean_s": 0.3008,
           "apache_sedona_spark_353": {
             "runs_s": [
-              0.6336,
-              0.7889,
-              0.5933
+              0.4694,
+              0.4626,
+              0.4635
             ],
-            "mean_s": 0.6719,
-            "std_s": 0.1033,
-            "min_s": 0.5933,
-            "max_s": 0.7889
+            "mean_s": 0.4652,
+            "std_s": 0.0037,
+            "min_s": 0.4626,
+            "max_s": 0.4694
           },
-          "speedup_strtree_total_vs_vec": 3.59,
-          "speedup_strtree_query_vs_vec": 7.4,
-          "speedup_sedona_vs_vec": 2.84
+          "speedup_strtree_total_vs_bbox_vec": 0.81,
+          "speedup_strtree_query_vs_bbox_vec": 1.74,
+          "speedup_sedona_vs_bbox_vec": 0.53,
+          "speedup_strtree_total_vs_raw_vec": 6.21,
+          "speedup_sedona_vs_raw_vec": 4.01
+        },
+        {
+          "M_polygons": 300,
+          "exact_matched_pairs": 6536643,
+          "all_run_methods_match": true,
+          "bbox_prefilter_vectorized": {
+            "runs_s": [
+              0.767,
+              0.7509,
+              0.7445
+            ],
+            "mean_s": 0.7541,
+            "std_s": 0.0116,
+            "min_s": 0.7445,
+            "max_s": 0.767
+          },
+          "vectorized_c_scan_loop": {
+            "runs_s": [
+              5.6175,
+              5.5653,
+              5.5825
+            ],
+            "mean_s": 5.5885,
+            "std_s": 0.0266,
+            "min_s": 5.5653,
+            "max_s": 5.6175
+          },
+          "shapely_strtree_query_only": {
+            "runs_s": [
+              0.3945,
+              0.3945,
+              0.3977
+            ],
+            "mean_s": 0.3956,
+            "std_s": 0.0019,
+            "min_s": 0.3945,
+            "max_s": 0.3977
+          },
+          "shapely_strtree_build_plus_query_mean_s": 0.5555,
+          "apache_sedona_spark_353": {
+            "runs_s": [
+              1.0173,
+              1.0144,
+              1.0174
+            ],
+            "mean_s": 1.0164,
+            "std_s": 0.0017,
+            "min_s": 1.0144,
+            "max_s": 1.0174
+          },
+          "speedup_strtree_total_vs_bbox_vec": 1.36,
+          "speedup_strtree_query_vs_bbox_vec": 1.91,
+          "speedup_sedona_vs_bbox_vec": 0.74,
+          "speedup_strtree_total_vs_raw_vec": 10.06,
+          "speedup_sedona_vs_raw_vec": 5.5
         },
         {
           "M_polygons": 1000,
-          "exact_matched_pairs": 22848645,
-          "all_3_methods_match": true,
+          "exact_matched_pairs": 22558395,
+          "all_run_methods_match": true,
+          "bbox_prefilter_vectorized": {
+            "runs_s": [
+              2.5374,
+              2.5417,
+              2.5281
+            ],
+            "mean_s": 2.5357,
+            "std_s": 0.0069,
+            "min_s": 2.5281,
+            "max_s": 2.5417
+          },
           "vectorized_c_scan_loop": {
             "runs_s": [
-              18.4253,
-              18.4903,
-              18.5007
+              18.6093,
+              18.736,
+              18.7162
             ],
-            "mean_s": 18.4721,
-            "std_s": 0.0409,
-            "min_s": 18.4253,
-            "max_s": 18.5007
+            "mean_s": 18.6872,
+            "std_s": 0.0682,
+            "min_s": 18.6093,
+            "max_s": 18.736
           },
           "shapely_strtree_query_only": {
             "runs_s": [
-              1.5089,
-              1.3968,
-              1.4209
+              1.4196,
+              1.3882,
+              1.3671
             ],
-            "mean_s": 1.4422,
-            "std_s": 0.059,
-            "min_s": 1.3968,
-            "max_s": 1.5089
+            "mean_s": 1.3916,
+            "std_s": 0.0264,
+            "min_s": 1.3671,
+            "max_s": 1.4196
           },
-          "shapely_strtree_build_plus_query_mean_s": 1.7169,
+          "shapely_strtree_build_plus_query_mean_s": 1.5516,
           "apache_sedona_spark_353": {
             "runs_s": [
-              3.2998,
-              3.2941,
-              3.2879
+              3.2046,
+              3.2181,
+              3.1774
             ],
-            "mean_s": 3.2939,
-            "std_s": 0.006,
-            "min_s": 3.2879,
-            "max_s": 3.2998
+            "mean_s": 3.2,
+            "std_s": 0.0207,
+            "min_s": 3.1774,
+            "max_s": 3.2181
           },
-          "speedup_strtree_total_vs_vec": 10.76,
-          "speedup_strtree_query_vs_vec": 12.81,
-          "speedup_sedona_vs_vec": 5.61
+          "speedup_strtree_total_vs_bbox_vec": 1.63,
+          "speedup_strtree_query_vs_bbox_vec": 1.82,
+          "speedup_sedona_vs_bbox_vec": 0.79,
+          "speedup_strtree_total_vs_raw_vec": 12.04,
+          "speedup_sedona_vs_raw_vec": 5.84
+        },
+        {
+          "M_polygons": 3000,
+          "exact_matched_pairs": 70142159,
+          "all_run_methods_match": true,
+          "bbox_prefilter_vectorized": {
+            "runs_s": [
+              7.6785,
+              7.6328,
+              7.5936
+            ],
+            "mean_s": 7.6349,
+            "std_s": 0.0425,
+            "min_s": 7.5936,
+            "max_s": 7.6785
+          },
+          "vectorized_c_scan_loop": {
+            "skipped": true,
+            "reason": "Skipped for M > 1000 (~55s x 3 runs); strictly dominated by bbox_prefilter_vectorized."
+          },
+          "shapely_strtree_query_only": {
+            "runs_s": [
+              4.5,
+              4.2924,
+              4.2882
+            ],
+            "mean_s": 4.3602,
+            "std_s": 0.1211,
+            "min_s": 4.2882,
+            "max_s": 4.5
+          },
+          "shapely_strtree_build_plus_query_mean_s": 4.5201,
+          "apache_sedona_spark_353": {
+            "runs_s": [
+              10.5177,
+              10.5814,
+              10.622
+            ],
+            "mean_s": 10.5737,
+            "std_s": 0.0526,
+            "min_s": 10.5177,
+            "max_s": 10.622
+          },
+          "speedup_strtree_total_vs_bbox_vec": 1.69,
+          "speedup_strtree_query_vs_bbox_vec": 1.75,
+          "speedup_sedona_vs_bbox_vec": 0.72,
+          "speedup_strtree_total_vs_raw_vec": null,
+          "speedup_sedona_vs_raw_vec": null
         }
       ]
     },
-    "total_runtime_s": 107.41
+    "total_runtime_s": 218.04
   }
 }

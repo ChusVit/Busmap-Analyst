@@ -14,7 +14,7 @@
 - **Nguồn:** `seminar/README.md` (`_Intro_` trang 16), `results/01_data_profile.json`.
 
 ### Slide 2 — Bài toán: Vì sao cần Chỉ mục Không gian cho 103 Triệu Ping GPS?
-- **Nội dung:** Bối cảnh thực tế từ mini-project TP.HCM (`103,022,631` ping thô, `98,339,279` ping sau dedup, `528` xe buýt, `51` ngày đủ). 3 truy vấn không gian cốt lõi: (1) gán điểm vào ô lưới (point-to-cell aggregation), (2) tìm lân cận $k$-ring để dự báo lan truyền (RQ2 dùng 8 hàng xóm ô vuông), (3) spatial join điểm với $M$ đa giác (từ 1 đa giác cấm đường Q1 trong RQ4 đến $M = 100\text{–}1,000$ vùng trạm/khu vực). Quét tuần tự $O(N \cdot M)$ chỉ nhanh khi $M$ nhỏ, bùng nổ khi $M$ lớn.
+- **Nội dung:** Bối cảnh thực tế từ mini-project TP.HCM (`103,022,631` ping thô, `98,339,279` ping sau dedup, `528` xe buýt, `51` ngày đủ). 3 truy vấn không gian cốt lõi: (1) gán điểm vào ô lưới (point-to-cell aggregation), (2) tìm lân cận $k$-ring để dự báo lan truyền (RQ2 dùng 8 hàng xóm ô vuông), (3) spatial join điểm với $M$ đa giác (từ 1 đa giác cấm đường Q1 trong RQ4 đến $M = 1\text{–}3,000$ vùng buffer bán kính 300 m quanh $M$ ping chọn ngẫu nhiên). Quét tuần tự $O(N \cdot M)$ chỉ nhanh khi $M$ nhỏ, bùng nổ khi $M$ lớn.
 - **Nguồn:** `results/01_data_profile.json`, `config/project.yaml`, `results/rq4/rq4_summary.json`.
 
 ### Slide 3 — Phân biệt Phạm vi: Khác gì Bài 3 (LSH) & Bài 9 (k-NN Graph)? *(Slide bắt buộc)*
@@ -58,8 +58,8 @@
 ### Slide 10 — Thiết kế Thực nghiệm Công bằng trên Dữ liệu Xe buýt TP.HCM
 - **Nội dung:** 3 bài đo thực tế (tách biệt hoàn toàn pipeline mini-project; mọi thời gian là TB 3 lần chạy trên Apple M5 / 16 GB RAM):
   - **Bài đo (i) — Ngày thường chuẩn `2025-04-01`** (`1,926,819` pings, 0 outage, ngoài 18–30/04): so lưới vuông `0.0025°` (đo cả NumPy lẫn vòng lặp Python cùng điều kiện với H3), **lưới vuông cùng diện tích H3 res 9 (`0.003156°`)** để cô lập yếu tố diện tích khỏi hình lục giác, và H3 res 8 / res 9.
-  - **Bài đo (ii) — Ngày sự kiện Tổng duyệt `2025-04-27`** *(1 polygon Q1, `1,888,273` pings)*: so với **baseline mạnh nhất `shapely_vectorized_c_scan`** (`0.0176 s`), STRtree, H3 polyfill (± refine) và Sedona 1.9.1.
-  - **Bài đo (iv) — Điểm hòa vốn nhiều polygon `M ∈ {1, 10, 100, 1000}`** (ngày `2025-04-27`, buffer 300 m quanh $M$ ping ngẫu nhiên `seed=42`): tìm điểm hòa vốn $M$ nơi chỉ mục thắng quét vector hóa.
+  - **Bài đo (ii) — Ngày sự kiện Tổng duyệt `2025-04-27`** *(1 polygon Q1, `1,888,273` pings)*: so với **baseline mạnh nhất `bbox_prefilter_vectorized`** (lọc MBR bằng NumPy rồi `contains_xy`, không cần cây chỉ mục), quét vector hóa thuần, STRtree (dựng TB 3 lần), H3 polyfill (± refine) và Sedona 1.9.1.
+  - **Bài đo (iv) — Điểm hòa vốn nhiều polygon `M ∈ {1, 10, 100, 300, 1000, 3000}`** (ngày `2025-04-27`, buffer 300 m quanh $M$ ping ngẫu nhiên `seed=42`): tìm điểm hòa vốn $M$ so với `bbox_prefilter_vectorized`.
 - **Nguồn:** `config/project.yaml`, `results/01_outage_slots.csv`, `results/seminar/ss2a_spatial_benchmark.json`.
 
 ### Slide 11 — Kết quả Demo (i): Lưới vuông vs H3 & Kiểm soát Yếu tố Diện tích (`2025-04-01`)
@@ -74,20 +74,22 @@
 
 ### Slide 13 — Kết quả Demo (ii) & (iv): 1 Polygon vs Nhiều Polygon & Điểm Hòa vốn `M` (`2025-04-27`)
 - **Nội dung:**
-  - **Với `M = 1` polygon (Q1):** quét vector hóa C không chỉ mục (`0.0176 s`) **nhanh nhất**, vượt STRtree tổng (`0.1640 s`), H3+refine (`0.0673 s`) và Sedona (`0.2253 s` — gánh chi phí lập lịch Spark local).
-  - **Với nhiều polygon `M ∈ {1, 10, 100, 1000}`** *(khớp tuyệt đối tổng số cặp `(ping, polygon)` ở cả 3 phương pháp: `83,421` → `22,848,645` cặp)*:
-    - `M = 1, 10`: quét vector hóa vẫn nhanh hơn (`0.0192 s`, `0.2088 s`).
-    - **Điểm hòa vốn đo được: giữa `M = 10` và `M = 100`** (ở `M = 100`, STRtree tổng `0.5331 s` thắng **`3.59×`** và Sedona `0.6719 s` thắng **`2.84×`** so với quét vector hóa `1.9112 s`).
-    - Tại `M = 1,000`: STRtree tổng `1.7169 s` (**`10.76×`**), Sedona `3.2939 s` (**`5.61×`**) so với `18.4721 s`. Ghi rõ Sedona hướng tới quy mô vượt RAM 1 máy.
-- **Nguồn:** `results/seminar/ss2a_spatial_benchmark.json`.
+  - **Thông điệp cốt lõi:** Cơ chế **filter-and-refine bằng MBR (`bbox + vectorized`)** mang lại phần tăng tốc chính (~7–8× so với quét vector hóa thuần) mà **không cần cấu trúc cây**.
+  - **Với `M = 1` polygon (Q1):** `bbox + vectorized` là nhanh nhất, vượt xa STRtree tổng, H3+refine và Sedona (gánh chi phí lập lịch Spark local).
+  - **Với nhiều polygon `M ∈ {1, 10, 100, 300, 1000, 3000}`** *(khớp tuyệt đối tổng số cặp `(ping, polygon)` ở mọi phương pháp chạy)*:
+    - `M = 1, 10, 100`: `bbox + vectorized` vẫn nhanh hơn STRtree tổng.
+    - **Điểm hòa vốn của STRtree so với `bbox + vectorized`: `M = 300`** (nhanh hơn `1.36×` tại `M = 300`, `1.63×` tại `M = 1,000`, `1.69×` tại `M = 3,000`).
+    - **Apache Sedona trên 1 máy (`local[8]`):** **không thắng `bbox + vectorized` ở bất kỳ mức `M ≤ 3,000` nào** (`10.57 s` vs `7.63 s` tại `M = 3,000`) do chi phí lập lịch Spark/JVM; Sedona dùng khi dữ liệu vượt RAM 1 máy.
+  - Biểu đồ log-log thời gian theo `M` đánh dấu điểm hòa vốn (`seminar/figures/multi_polygon_breakeven_loglog.png`).
+- **Nguồn:** `results/seminar/ss2a_spatial_benchmark.json`, `seminar/figures/multi_polygon_breakeven_loglog.png`.
 
 ### Slide 14 — Hướng dẫn Lựa chọn Dựa trên Điểm Hòa vốn Đo được
 - **Nội dung:** Cây quyết định thực tiễn neo trực tiếp vào kết quả đo:
   - Gán ô nội đô, không cần phân cấp toàn cầu, ưu tiên tốc độ → **Lat/Lng grid** (NumPy/Spark expression).
   - Cần **6 hàng xóm cách đều** (dự báo lan truyền k-ring), gom/tách đa mức hoặc hệ mã toàn cầu → **Uber H3** (hoặc **Google S2** nếu cần bao hàm cha–con chính xác tuyệt đối).
-  - Spatial join với **$M$ nhỏ (`M ≤ 10`) và dữ liệu vừa RAM 1 máy** → **quét vector hóa C** (không cần dựng chỉ mục).
-  - Spatial join với **nhiều polygon (`M ≥ 100`, điểm hòa vốn đo được) hoặc truy vấn lặp lại trên 1 máy** → **R-Tree cục bộ (`STRtree`)** hoặc **H3 filter + boundary refine**.
-  - Dữ liệu **vượt RAM 1 máy / nhiều polygon trên cụm Spark** → **Apache Sedona** (R-Tree/QuadTree + KDB-Tree partitioning).
+  - Spatial join trên 1 máy với **`M ≤ 100` polygon** → **lọc MBR (`bbox`) + quét vector hóa** (tối ưu rẻ, không cần cây chỉ mục).
+  - Spatial join trên 1 máy với **hàng trăm–nghìn polygon (`M ≥ 300`, điểm hòa vốn đo được) hoặc truy vấn lặp lại** → **R-Tree cục bộ (`STRtree`)** (hoặc **H3 filter + boundary refine** khi đã có sẵn cột H3).
+  - Dữ liệu **vượt RAM 1 máy / cụm Spark phân tán** → **Apache Sedona** (R-Tree/QuadTree + KDB-Tree partitioning).
 - **Nguồn:** `results/seminar/ss2a_spatial_benchmark.json`, tài liệu tham khảo.
 
 ### Slide 15 — Kết luận & Tài liệu Tham khảo
@@ -98,10 +100,10 @@
 
 ## Tài liệu Tham khảo Chính thức (Đã kiểm tra Crossref API)
 
-1. **Guttman, A. (1984).** *R-trees.* Proceedings of the 1984 ACM SIGMOD International Conference on Management of Data (SIGMOD '84), p. 47. DOI: `https://doi.org/10.1145/602259.602266`
+1. **Guttman, A. (1984).** *R-trees: a dynamic index structure for spatial searching.* Proceedings of the 1984 ACM SIGMOD International Conference on Management of Data (SIGMOD '84), pp. 47–57. DOI: `https://doi.org/10.1145/602259.602266`
 2. **Morton, G. M. (1966).** *A Computer Oriented Geodetic Data Base and a New Technique in File Sequencing.* Technical Report, IBM Ltd., Ottawa, Canada.
 3. **Niemeyer, G. (2008).** *Geohash.* Official site: `https://geohash.org/` *(nguồn phụ: `https://en.wikipedia.org/wiki/Geohash`)*.
 4. **Google S2 Geometry Library.** Official Documentation (Cube-to-sphere projection, 31 levels 0–30, Hilbert curve): `https://s2geometry.io/`
 5. **Brodsky, I. (2018).** *H3: Uber's Hexagonal Hierarchical Spatial Index.* Uber Engineering Blog (June 2018) & Official H3 Documentation: `https://h3geo.org/`
-6. **Yu, J., Wu, J., & Sarwat, M. (2015).** *GeoSpark.* Proceedings of the 23rd SIGSPATIAL International Conference on Advances in Geographic Information Systems (SIGSPATIAL '15), pp. 1–4. DOI: `https://doi.org/10.1145/2820783.2820860`
+6. **Yu, J., Wu, J., & Sarwat, M. (2015).** *GeoSpark: a cluster computing framework for processing large-scale spatial data.* Proceedings of the 23rd SIGSPATIAL International Conference on Advances in Geographic Information Systems (SIGSPATIAL '15), pp. 1–4. DOI: `https://doi.org/10.1145/2820783.2820860`
 7. **Yu, J., Zhang, Z., & Sarwat, M. (2018/2019).** *Spatial data management in apache spark: the GeoSpark perspective and beyond.* *GeoInformatica*, Vol. 23, Issue 1, pp. 37–78 (published online Oct 2018; print issue Jan 2019). DOI: `https://doi.org/10.1007/s10707-018-0330-9` & Apache Sedona Official Docs: `https://sedona.apache.org/`
