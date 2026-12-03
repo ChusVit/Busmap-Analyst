@@ -1,16 +1,16 @@
 {
   "_meta": {
     "script": "seminar/demo/run_spatial_demo.py",
-    "git_sha": "6acb924",
-    "generated_at": "2026-12-04T00:13:43+07:00",
+    "git_sha": "160a081",
+    "generated_at": "2026-12-04T00:44:04+07:00",
     "input": "data/lake/pings/date_vn=2025-04-01 + data/lake/pings/date_vn=2025-04-27 + config/project.yaml",
     "date_range": [
       "2025-04-01",
       "2025-04-27"
     ],
-    "filters": "Part(i): clean normal weekday 2025-04-01 (0 outage slots); Part(ii): Parade Rehearsal event day 2025-04-27 (0 outage slots)",
+    "filters": "Part(i): clean normal weekday 2025-04-01 (0 outage slots); Part(ii)&(iv): Parade Rehearsal event day 2025-04-27 (0 outage slots)",
     "rows_in": 3815092,
-    "runtime_s": 19.26,
+    "runtime_s": 107.41,
     "config_hash": "62a0aebfbde6"
   },
   "data": {
@@ -27,7 +27,15 @@
         "apache_sedona_python": "1.9.1",
         "apache_sedona_jar": "org.apache.sedona:sedona-spark-shaded-3.5_2.12:1.9.1"
       },
-      "n_timing_runs": 3
+      "n_timing_runs": 3,
+      "random_seed": 42
+    },
+    "baseline_note": {
+      "single_polygon_baseline": "For M=1 polygon on in-memory points, `shapely_vectorized_c_scan` is the primary fair unindexed baseline (NOT the Python per-point loop). Spatial indexes only pay off once amortized across multiple polygons (M >= break-even) or repeated queries.",
+      "sedona_overhead_vs_scale": "Apache Sedona runtimes on Spark local[8] include Spark job scheduling and JVM serialization overhead; Sedona is designed for distributed out-of-core datasets exceeding single-machine RAM.",
+      "cell_assignment_apples_to_apples": "In Part (i), Square Grid assignment is timed BOTH via NumPy (vectorized C) and via a Python loop matching the exact Python-loop calling pattern of `h3.latlng_to_cell`.",
+      "cell_area_confounder_in_coverage": "Comparing 0.0025 deg square (0.076 km^2) directly against H3 res 9 (0.121 km^2) confounds cell area with cell shape. The `square_same_area_as_h3_res9` control row isolates shape from area.",
+      "coverage_metric_scope": "Part (i) >=2-bus coverage is computed on ALL clean pings of 2025-04-01 (all hours/cells), which differs from mini-project report metric (i') = 74.6405% (v_ff cells, 05-22h, 51 full days, moving segments)."
     },
     "part_i_normal_day_grid_comparison": {
       "date_vn": "2025-04-01",
@@ -39,6 +47,8 @@
         "outage_slots": 0,
         "n_pings": 1926819
       },
+      "coverage_definition_note": "Computed on ALL clean pings (all hours, all cells) of 2025-04-01; distinct from mini-project report metric (i') = 74.6405% (v_ff cells, 05-22h, 51 full days, moving segments).",
+      "same_area_control_finding": "Square grid scaled to match H3 res 9 area (step=0.003156 deg) achieves 73.71% >=2 buses vs H3 res 9's 73.85% (diff=+0.14 pp), confirming the +2.84 pp gain over 0.0025 deg (71.01%) is driven primarily by larger cell area, not hexagonal shape.",
       "closest_h3_resolution_by_area": 9,
       "schemes": {
         "square_0025deg": {
@@ -60,18 +70,74 @@
             "cell_slots_ge_2_buses": 78372,
             "pct_ge_2_buses": 71.01
           },
-          "assign_runtime": {
+          "assign_runtime_numpy": {
             "runs_s": [
-              0.0098,
-              0.0075,
-              0.0041
+              0.0062,
+              0.0052,
+              0.0039
             ],
-            "mean_s": 0.0071,
-            "std_s": 0.0029,
-            "min_s": 0.0041,
-            "max_s": 0.0098
+            "mean_s": 0.0051,
+            "std_s": 0.0011,
+            "min_s": 0.0039,
+            "max_s": 0.0062
           },
-          "throughput_pings_per_sec": 270505617.7
+          "assign_runtime_python_loop": {
+            "runs_s": [
+              0.0836,
+              0.083,
+              0.0831
+            ],
+            "mean_s": 0.0832,
+            "std_s": 0.0003,
+            "min_s": 0.083,
+            "max_s": 0.0836
+          },
+          "throughput_numpy_pings_per_sec": 378656332.5,
+          "throughput_python_loop_pings_per_sec": 23157911.9
+        },
+        "square_same_area_as_h3_res9": {
+          "grid_deg_step": 0.003156,
+          "n_active_cells": 1976,
+          "area_km2": {
+            "min": 0.120851,
+            "median": 0.120939,
+            "max": 0.121021,
+            "max_to_min_ratio": 1.0014
+          },
+          "neighbors": {
+            "count_4_conn": 4,
+            "count_8_conn": 8,
+            "geometry_note": "4 edge neighbors at distance d + 4 diagonal neighbors at sqrt(2)*d"
+          },
+          "cell_slot_15m_coverage": {
+            "total_cell_slots": 85581,
+            "cell_slots_ge_2_buses": 63083,
+            "pct_ge_2_buses": 73.71
+          },
+          "assign_runtime_numpy": {
+            "runs_s": [
+              0.0038,
+              0.0038,
+              0.0037
+            ],
+            "mean_s": 0.0038,
+            "std_s": 0.0001,
+            "min_s": 0.0037,
+            "max_s": 0.0038
+          },
+          "assign_runtime_python_loop": {
+            "runs_s": [
+              0.0829,
+              0.0825,
+              0.0822
+            ],
+            "mean_s": 0.0825,
+            "std_s": 0.0004,
+            "min_s": 0.0822,
+            "max_s": 0.0829
+          },
+          "throughput_numpy_pings_per_sec": 510021571.7,
+          "throughput_python_loop_pings_per_sec": 23352846.0
         },
         "h3_res8": {
           "resolution": 8,
@@ -91,18 +157,18 @@
             "cell_slots_ge_2_buses": 21116,
             "pct_ge_2_buses": 80.04
           },
-          "assign_runtime": {
+          "assign_runtime_python_loop": {
             "runs_s": [
-              0.4904,
-              0.5021,
-              0.5014
+              0.4829,
+              0.4958,
+              0.4951
             ],
-            "mean_s": 0.4979,
-            "std_s": 0.0066,
-            "min_s": 0.4904,
-            "max_s": 0.5021
+            "mean_s": 0.4913,
+            "std_s": 0.0073,
+            "min_s": 0.4829,
+            "max_s": 0.4958
           },
-          "throughput_pings_per_sec": 3869635.3
+          "throughput_python_loop_pings_per_sec": 3922097.3
         },
         "h3_res9": {
           "resolution": 9,
@@ -122,18 +188,18 @@
             "cell_slots_ge_2_buses": 61551,
             "pct_ge_2_buses": 73.85
           },
-          "assign_runtime": {
+          "assign_runtime_python_loop": {
             "runs_s": [
-              0.5198,
-              0.5327,
-              0.5312
+              0.512,
+              0.5213,
+              0.5236
             ],
-            "mean_s": 0.5279,
-            "std_s": 0.007,
-            "min_s": 0.5198,
-            "max_s": 0.5327
+            "mean_s": 0.519,
+            "std_s": 0.0062,
+            "min_s": 0.512,
+            "max_s": 0.5236
           },
-          "throughput_pings_per_sec": 3650020.4
+          "throughput_python_loop_pings_per_sec": 3712832.8
         }
       }
     },
@@ -146,37 +212,39 @@
       "polygon_vertices": 7,
       "exact_pings_inside_polygon": 15836,
       "all_exact_methods_match": true,
+      "primary_baseline": "shapely_vectorized_c_scan",
+      "single_polygon_finding": "For M=1 polygon on 1,888,273 in-memory points, unindexed vectorized C-scan (0.0179s) is faster than STRtree total (0.1563s, query-only 0.0025s), H3+refine (0.0670s), and Apache Sedona (0.2437s, which incurs Spark local job-scheduling overhead and is designed for out-of-core/cluster scale).",
       "methods": {
-        "sequential_per_point_shapely": {
-          "indexed": false,
-          "exact": true,
-          "pings_inside": 15836,
-          "runtime": {
-            "runs_s": [
-              2.4622,
-              2.4846,
-              2.472
-            ],
-            "mean_s": 2.4729,
-            "std_s": 0.0112,
-            "min_s": 2.4622,
-            "max_s": 2.4846
-          }
-        },
         "shapely_vectorized_c_scan": {
           "indexed": false,
           "exact": true,
           "pings_inside": 15836,
           "runtime": {
             "runs_s": [
-              0.0175,
-              0.0175,
-              0.0178
+              0.0185,
+              0.0178,
+              0.0175
             ],
-            "mean_s": 0.0176,
-            "std_s": 0.0002,
+            "mean_s": 0.0179,
+            "std_s": 0.0005,
             "min_s": 0.0175,
-            "max_s": 0.0178
+            "max_s": 0.0185
+          }
+        },
+        "sequential_per_point_shapely": {
+          "indexed": false,
+          "exact": true,
+          "pings_inside": 15836,
+          "runtime": {
+            "runs_s": [
+              2.453,
+              2.4359,
+              2.4816
+            ],
+            "mean_s": 2.4568,
+            "std_s": 0.0231,
+            "min_s": 2.4359,
+            "max_s": 2.4816
           }
         },
         "shapely_strtree_rtree": {
@@ -185,36 +253,36 @@
           "pings_inside": 15836,
           "build_runtime": {
             "runs_s": [
-              0.1591,
-              0.1717,
-              0.1522
+              0.1586,
+              0.1574,
+              0.1455
             ],
-            "mean_s": 0.161,
-            "std_s": 0.0099,
-            "min_s": 0.1522,
-            "max_s": 0.1717
+            "mean_s": 0.1538,
+            "std_s": 0.0073,
+            "min_s": 0.1455,
+            "max_s": 0.1586
           },
           "query_runtime": {
             "runs_s": [
               0.0025,
-              0.004,
-              0.0024
+              0.0023,
+              0.0027
             ],
-            "mean_s": 0.003,
-            "std_s": 0.0009,
-            "min_s": 0.0024,
-            "max_s": 0.004
+            "mean_s": 0.0025,
+            "std_s": 0.0002,
+            "min_s": 0.0023,
+            "max_s": 0.0027
           },
           "total_runtime": {
             "runs_s": [
-              0.1616,
-              0.1757,
-              0.1546
+              0.1611,
+              0.1597,
+              0.1482
             ],
-            "mean_s": 0.164,
-            "std_s": 0.0108,
-            "min_s": 0.1546,
-            "max_s": 0.1757
+            "mean_s": 0.1563,
+            "std_s": 0.0071,
+            "min_s": 0.1482,
+            "max_s": 0.1611
           }
         },
         "apache_sedona_spark_353": {
@@ -225,14 +293,14 @@
           "pings_inside": 15836,
           "runtime": {
             "runs_s": [
-              0.2233,
-              0.2395,
-              0.2132
+              0.237,
+              0.2147,
+              0.2795
             ],
-            "mean_s": 0.2253,
-            "std_s": 0.0133,
-            "min_s": 0.2132,
-            "max_s": 0.2395
+            "mean_s": 0.2437,
+            "std_s": 0.0329,
+            "min_s": 0.2147,
+            "max_s": 0.2795
           }
         },
         "h3_res9_polyfill_only": {
@@ -246,14 +314,14 @@
           "total_misclassified_boundary_pings": 9412,
           "runtime_given_indexed_h3_col": {
             "runs_s": [
-              0.0239,
+              0.0231,
               0.0118,
-              0.0117
+              0.012
             ],
-            "mean_s": 0.0158,
-            "std_s": 0.007,
-            "min_s": 0.0117,
-            "max_s": 0.0239
+            "mean_s": 0.0156,
+            "std_s": 0.0065,
+            "min_s": 0.0118,
+            "max_s": 0.0231
           }
         },
         "h3_res9_polyfill_plus_boundary_refine": {
@@ -264,22 +332,29 @@
           "pings_inside": 15836,
           "runtime_given_indexed_h3_col": {
             "runs_s": [
-              0.0675,
-              0.0673,
-              0.0672
+              0.0672,
+              0.0668,
+              0.067
             ],
-            "mean_s": 0.0673,
-            "std_s": 0.0001,
-            "min_s": 0.0672,
-            "max_s": 0.0675
+            "mean_s": 0.067,
+            "std_s": 0.0002,
+            "min_s": 0.0668,
+            "max_s": 0.0672
           }
         }
       },
-      "speedups_vs_sequential_per_point": {
-        "apache_sedona_spark_353": 10.98,
-        "shapely_strtree_query_only": 833.41,
-        "shapely_strtree_total": 15.08,
-        "h3_res9_exact_given_h3_col": 36.72
+      "speedups_vs_vectorized_c_scan": {
+        "shapely_strtree_query_only": 7.14,
+        "shapely_strtree_total": 0.11,
+        "apache_sedona_spark_353": 0.07,
+        "h3_res9_exact_given_h3_col": 0.27
+      },
+      "speedups_vs_sequential_python_loop": {
+        "shapely_vectorized_c_scan": 137.03,
+        "shapely_strtree_query_only": 977.93,
+        "shapely_strtree_total": 15.72,
+        "apache_sedona_spark_353": 10.08,
+        "h3_res9_exact_given_h3_col": 36.67
       }
     },
     "part_iii_q1_map": {
@@ -293,6 +368,185 @@
         "boundary": 23
       }
     },
-    "total_runtime_s": 19.26
+    "part_iv_multi_polygon_breakeven": {
+      "date_vn": "2025-04-27",
+      "day_classification": "event_day_parade_rehearsal",
+      "event_note": "2025-04-27 (Parade Rehearsal event day; 1,888,273 pings, 0 outage slots).",
+      "buffer_construction": "Circular 300 m buffers around M randomly sampled pings (seed=42), approximated as 16-vertex ellipses in WGS84 degrees using local dlat = 300/111320 and dlng = 300/(111320*cos(lat)).",
+      "strtree_one_time_build_s": 0.2747,
+      "breakeven_M_strtree_total_beats_vec": 100,
+      "breakeven_M_sedona_beats_vec": 100,
+      "by_M": [
+        {
+          "M_polygons": 1,
+          "exact_matched_pairs": 83421,
+          "all_3_methods_match": true,
+          "vectorized_c_scan_loop": {
+            "runs_s": [
+              0.0207,
+              0.0193,
+              0.0177
+            ],
+            "mean_s": 0.0192,
+            "std_s": 0.0015,
+            "min_s": 0.0177,
+            "max_s": 0.0207
+          },
+          "shapely_strtree_query_only": {
+            "runs_s": [
+              0.006,
+              0.0036,
+              0.0038
+            ],
+            "mean_s": 0.0044,
+            "std_s": 0.0013,
+            "min_s": 0.0036,
+            "max_s": 0.006
+          },
+          "shapely_strtree_build_plus_query_mean_s": 0.2791,
+          "apache_sedona_spark_353": {
+            "runs_s": [
+              0.1944,
+              0.1822,
+              0.1824
+            ],
+            "mean_s": 0.1864,
+            "std_s": 0.007,
+            "min_s": 0.1822,
+            "max_s": 0.1944
+          },
+          "speedup_strtree_total_vs_vec": 0.07,
+          "speedup_strtree_query_vs_vec": 4.32,
+          "speedup_sedona_vs_vec": 0.1
+        },
+        {
+          "M_polygons": 10,
+          "exact_matched_pairs": 269872,
+          "all_3_methods_match": true,
+          "vectorized_c_scan_loop": {
+            "runs_s": [
+              0.1942,
+              0.1931,
+              0.2391
+            ],
+            "mean_s": 0.2088,
+            "std_s": 0.0263,
+            "min_s": 0.1931,
+            "max_s": 0.2391
+          },
+          "shapely_strtree_query_only": {
+            "runs_s": [
+              0.0392,
+              0.0201,
+              0.0189
+            ],
+            "mean_s": 0.026,
+            "std_s": 0.0114,
+            "min_s": 0.0189,
+            "max_s": 0.0392
+          },
+          "shapely_strtree_build_plus_query_mean_s": 0.3007,
+          "apache_sedona_spark_353": {
+            "runs_s": [
+              0.251,
+              0.2687,
+              0.2301
+            ],
+            "mean_s": 0.2499,
+            "std_s": 0.0193,
+            "min_s": 0.2301,
+            "max_s": 0.2687
+          },
+          "speedup_strtree_total_vs_vec": 0.69,
+          "speedup_strtree_query_vs_vec": 8.02,
+          "speedup_sedona_vs_vec": 0.84
+        },
+        {
+          "M_polygons": 100,
+          "exact_matched_pairs": 2606111,
+          "all_3_methods_match": true,
+          "vectorized_c_scan_loop": {
+            "runs_s": [
+              1.8596,
+              1.942,
+              1.9319
+            ],
+            "mean_s": 1.9112,
+            "std_s": 0.0449,
+            "min_s": 1.8596,
+            "max_s": 1.942
+          },
+          "shapely_strtree_query_only": {
+            "runs_s": [
+              0.298,
+              0.2398,
+              0.2375
+            ],
+            "mean_s": 0.2584,
+            "std_s": 0.0343,
+            "min_s": 0.2375,
+            "max_s": 0.298
+          },
+          "shapely_strtree_build_plus_query_mean_s": 0.5331,
+          "apache_sedona_spark_353": {
+            "runs_s": [
+              0.6336,
+              0.7889,
+              0.5933
+            ],
+            "mean_s": 0.6719,
+            "std_s": 0.1033,
+            "min_s": 0.5933,
+            "max_s": 0.7889
+          },
+          "speedup_strtree_total_vs_vec": 3.59,
+          "speedup_strtree_query_vs_vec": 7.4,
+          "speedup_sedona_vs_vec": 2.84
+        },
+        {
+          "M_polygons": 1000,
+          "exact_matched_pairs": 22848645,
+          "all_3_methods_match": true,
+          "vectorized_c_scan_loop": {
+            "runs_s": [
+              18.4253,
+              18.4903,
+              18.5007
+            ],
+            "mean_s": 18.4721,
+            "std_s": 0.0409,
+            "min_s": 18.4253,
+            "max_s": 18.5007
+          },
+          "shapely_strtree_query_only": {
+            "runs_s": [
+              1.5089,
+              1.3968,
+              1.4209
+            ],
+            "mean_s": 1.4422,
+            "std_s": 0.059,
+            "min_s": 1.3968,
+            "max_s": 1.5089
+          },
+          "shapely_strtree_build_plus_query_mean_s": 1.7169,
+          "apache_sedona_spark_353": {
+            "runs_s": [
+              3.2998,
+              3.2941,
+              3.2879
+            ],
+            "mean_s": 3.2939,
+            "std_s": 0.006,
+            "min_s": 3.2879,
+            "max_s": 3.2998
+          },
+          "speedup_strtree_total_vs_vec": 10.76,
+          "speedup_strtree_query_vs_vec": 12.81,
+          "speedup_sedona_vs_vec": 5.61
+        }
+      ]
+    },
+    "total_runtime_s": 107.41
   }
 }
