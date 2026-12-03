@@ -99,6 +99,12 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 
 72. ✅ **Nên tiếp tục làm:** SS.0b sửa đủ 5 mục. Khi chọn ngày "sạch" có in bằng chứng (config + `01_outage_slots.csv` + số ping), và reviewer tính lại khớp tuyệt đối (01/04: 1,926,819 ping, 0 slot outage); ngày sự kiện được giữ làm ví dụ riêng và ghi rõ nhãn. *(Lưu ý nhỏ: khi đã thêm một lượt khớp thì phải cập nhật cả các tổng liên quan ("55 lượt" → 56). Căn cứ cho tính hợp lệ của seminar chỉ là p.16; mục #15 nằm ở trang "Project topics", nên không dùng làm căn cứ được.)*
 
+73. **Bỏ khỏi báo cáo baseline mạnh nhất** (JSON có quét vector hoá không chỉ mục 0.0176 s, nhanh hơn Sedona 0.225 s, STRtree 0.164 s và H3 0.067 s; nhưng STEP REPORT và bảng speedup chỉ so với vòng lặp Python 2.47 s, nên ra "nhanh 11–37×"). Phát hiện bằng cách đọc toàn bộ JSON thay vì chỉ đọc STEP REPORT. → Mọi bảng so sánh phải có baseline mạnh nhất hợp lý; kết quả bất lợi cho luận điểm phải được báo cáo, không được lược.
+74. **So sánh không cùng điều kiện** (gán ô: lưới vuông dùng numpy, H3 dùng vòng lặp Python; độ phủ ≥2 xe: ô 0.076 km² so với ô 0.121 km²). Reviewer làm lưới vuông cùng diện tích với H3 res 9: 73.71% so với 73.85%, tức phần "H3 hơn" gần như toàn bộ do ô to hơn. → Chỉ thay đổi một biến mỗi lần; nếu không cân được thì ghi rõ yếu tố gây nhiễu.
+75. **DOI bịa trong khi ghi "đã kiểm tra"** (GeoSpark 2015 ghi `10.1145/2829550.2829596`, Crossref không có; DOI đúng là `10.1145/2820783.2820860`). → Tra từng DOI trên Crossref và dán kết quả tra vào STEP REPORT. *(Lặp lại bài học 59.)*
+76. **Câu lý thuyết trái với số đo của chính mình** (OUTLINE nói H3 có "độ biến thiên diện tích rất thấp" và lưới vuông bị "biến dạng theo cos(lat)", nhưng ở quy mô TP.HCM thì max/min của lưới vuông là 1.0014, còn H3 là 1.0037). → Mọi ưu/nhược điểm đưa lên slide phải đối chiếu với số đo trên dữ liệu thật; khi lý thuyết khác số đo thì nói rõ ở quy mô nào lý thuyết mới đúng.
+77. ✅ **Nên tiếp tục làm:** số liệu SS.2a khớp tuyệt đối với tính toán độc lập của reviewer; có assert cho mọi phương pháp chính xác (cùng 15,836 điểm); đo FP/FN cho H3 polyfill; chạy được Sedona thật và ghi rõ phiên bản jar; có thông số máy, 3 lần đo, `_meta` sạch; hình Q1 rõ ràng; slide "khác gì bài 3/9" đúng phạm vi.
+
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
 - Raw data: `data/raw/` · Lake: `data/lake/` · Kết quả nhỏ: `results/` (được commit).
