@@ -17,3 +17,8 @@ pytest>=8.3
 matplotlib>=3.9
 markdown>=3.6
 requests>=2.32
+
+# Seminar Track S spatial indexing & geospatial demo dependencies (pinned)
+h3==4.5.1
+shapely==2.2.0
+apache-sedona==1.9.1
