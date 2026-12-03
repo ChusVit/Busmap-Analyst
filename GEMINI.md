@@ -113,6 +113,9 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 81. **Khuyến nghị không có số đo** (slide 14 khuyên "H3 filter + boundary refine" cho M ≥ 300, nhưng H3 chỉ được đo ở M=1; "hơn 100 hàm ST_*" không có nguồn). → Trên slide, mọi khuyến nghị phải dựa vào số đã đo hoặc nguồn được dẫn; chưa đo thì ghi "chưa đo" hoặc bỏ.
 82. ✅ **Nên tiếp tục làm:** baseline lọc bbox, M tối đa 3000, thời gian dựng cây lấy TB 3 lần; mọi cách đều có assert số cặp. Reviewer dựng lại độc lập và khớp tuyệt đối ở 6 mức M; mọi số trên slides khớp JSON; slides/tài liệu/kịch bản sinh từ JSON; bộ kiểm số đã bao phủ seminar/; nói thẳng kết quả bất lợi (Sedona không thắng trên 1 máy); biểu đồ log-log rõ ràng, có ghi chú điểm hòa vốn.
 
+83. **Lại có câu không có số đo trong bảng** (dòng "Độ đều diện tích (TP.HCM)" ghi S2 là "Rất đều toàn cầu", và tài liệu ghi H3 là "toàn cầu rất đều"; S2 chưa đo lần nào, còn diện tích ô H3 cùng một res chênh nhau khoảng 2 lần trên toàn cầu theo bảng thống kê của h3geo). → Ô nào chưa đo thì ghi "chưa đo", hoặc dẫn bảng thống kê chính thức. *(Lặp lại bài học 76, 81.)*
+84. ✅ **Nên tiếp tục làm:** SS.2c sửa đủ 5 mục. Seminar đã nối vào finalize, SUBMISSION và dist (reviewer chạy dry-run: 0 placeholder); có gate tự động quét ký tự thô trong PDF; 3 hình minh hoạ do script tự vẽ và đúng về thuật toán (reviewer kiểm Hilbert và Morton bằng code); slides bớt chữ, có bảng thật; JSON benchmark không bị đụng tới.
+
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
 - Raw data: `data/raw/` · Lake: `data/lake/` · Kết quả nhỏ: `results/` (được commit).

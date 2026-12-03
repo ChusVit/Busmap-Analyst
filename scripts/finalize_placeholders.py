@@ -255,6 +255,8 @@ def main() -> None:
             shutil.rmtree(target_root)
         (target_root / "report").mkdir(parents=True, exist_ok=True)
         shutil.copytree(REPO_ROOT / "report" / "assets", target_root / "report" / "assets")
+        if (REPO_ROOT / "seminar" / "figures").exists():
+            shutil.copytree(REPO_ROOT / "seminar" / "figures", target_root / "seminar" / "figures")
 
     md_targets = [
         "report/final_report.md",

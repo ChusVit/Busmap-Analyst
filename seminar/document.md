@@ -68,7 +68,7 @@ Thứ tự duyệt các ô trên mỗi mặt sử dụng **đường cong Hilber
 | Số mức phân giải | 1 mức cố định | Theo độ dài chuỗi | **31 mức (level 0–30)** | **16 mức (res 0–15)** |
 | Quan hệ cha–con | Không tự nhiên | Chính xác | Chính xác | Xấp xỉ (aperture 7) |
 | Hàng xóm kề | 4 cạnh (d) / 8 cả chéo (√2·d) | 4 cạnh / 8 cả chéo | 4 cạnh | **6 cạnh cách đều** |
-| Độ đều diện tích (TP.HCM) | max/min = 1.0014 | Tương tự vuông | Rất đều toàn cầu | max/min = 1.0037 (toàn cầu rất đều) |
+| Độ đều diện tích (đo tại TP.HCM) | max/min = 1.0014 | như lưới vuông (cùng phép chia lat/lng) | chưa đo | max/min = 1.0037 (đo tại TP.HCM) |
 
 ---
 

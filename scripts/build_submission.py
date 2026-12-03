@@ -103,7 +103,7 @@ def main() -> None:
 
 ### Kiểm tra trước giờ nộp
 - [ ] Điền đầy đủ `team.yaml` (từ `team.example.yaml`) và chạy `.venv/bin/python scripts/finalize_placeholders.py --team team.yaml`
-- [ ] Chạy `make test` (24/24 PASS), `make audit` (PASS, 0 `-dirty`), và `.venv/bin/python scripts/independent_number_check.py` (0 unmatched)
+- [ ] Chạy `make test` (PASS), `make audit` (PASS, 0 `-dirty`), và `.venv/bin/python scripts/independent_number_check.py` (0 unmatched)
 - [ ] Đổi tên `report/final_report.pdf` → `CO5135_MiniProject_Final_<Nhom>.pdf`
 - [ ] Kiểm tra mở link D4 và D6 trong cửa sổ ẩn danh (incognito)
 - [ ] Tạo tag `v1.0-final` trên commit sạch cuối cùng và chạy `make dist` để xuất file `.zip` D2
@@ -114,8 +114,9 @@ def main() -> None:
 ## 2. Thứ tự chốt (Quy trình trước khi nộp)
 
 1. **Điền `team.yaml`** (`cp team.example.yaml team.yaml` — file `team.yaml` đã được thêm vào `.gitignore`, tuyệt đối không commit vì chứa MSSV).
-2. **Chạy `scripts/finalize_placeholders.py`** (`.venv/bin/python scripts/finalize_placeholders.py --team team.yaml`) để điền placeholder vào report/slides/video_script/README, xuất lại PDF và chạy các bộ kiểm số.
-3. **Đọc soát toàn bộ** `report/final_report.pdf`, `report/slides.pdf`, `README.md`, và test mở link video D4/D6 trong cửa sổ ẩn danh.
+2. **Chạy `scripts/finalize_placeholders.py`** (`.venv/bin/python scripts/finalize_placeholders.py --team team.yaml`) để điền placeholder vào `report/`, `seminar/`, `README.md`, xuất lại toàn bộ PDF và chạy các bộ kiểm số.
+   - **Cảnh báo:** Sau `finalize_placeholders.py` **KHÔNG** chạy `seminar/build_seminar.py` (không có cờ) vì sẽ sinh lại `seminar/*.md` kèm placeholder; chỉ dùng `seminar/build_seminar.py --export-pdfs-only` nếu cần xuất lại PDF seminar.
+3. **Đọc soát toàn bộ** `report/final_report.pdf`, `report/slides.pdf`, `seminar/slides.pdf`, `seminar/document.pdf`, `README.md`, và test mở link video D4/D6 trong cửa sổ ẩn danh.
 4. **Chạy `make dist`** để tạo file `dist/hcmc-traffic-platform-<sha>.zip` sạch (assert 0 file cấm).
 5. **Tạo tag `v1.0-final`** trên commit sạch cuối cùng (`git tag -a v1.0-final -m "CO5135 final submission"`).
 6. **Push** nhánh `main` và chỉ tag `v1.0-final` lên GitHub (`git push origin main v1.0-final`; KHÔNG dùng `--tags` để tránh đẩy tag cũ `prototype-sim-v0`).

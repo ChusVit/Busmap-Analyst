@@ -350,7 +350,7 @@ def verify_pdf_no_raw_markup(pdf_path: Path) -> int:
     return n_pages
 
 
-def _render_slides_md_to_pdf(slides_md_path: Path, pdf_path: Path) -> None:
+def _render_slides_md_to_pdf(slides_md_path: Path, pdf_path: Path, seminar_dir: Path = SEMINAR_DIR) -> None:
     """Render seminar/slides.md (supporting bullets, Markdown tables, and hero images) to 16:9 PDF."""
     md_text = slides_md_path.read_text(encoding="utf-8")
     blocks = [b.strip() for b in md_text.split("\n---\n") if b.strip()]
@@ -405,7 +405,7 @@ def _render_slides_md_to_pdf(slides_md_path: Path, pdf_path: Path) -> None:
                 parts_html.append(f'<table class="sl-table"><thead><tr>{ths}</tr></thead><tbody>{"".join(trs)}</tbody></table>')
 
         if img_rel and hero_img:
-            img_path = (SEMINAR_DIR / img_rel).resolve()
+            img_path = (seminar_dir / img_rel).resolve()
             b64 = _img_b64(img_path)
             b_html = "".join(f"<li>{_inline_md_to_html(b)}</li>" for b in bullets)
             body = (
@@ -415,7 +415,7 @@ def _render_slides_md_to_pdf(slides_md_path: Path, pdf_path: Path) -> None:
                 f'</div>'
             )
         elif img_rel:
-            img_path = (SEMINAR_DIR / img_rel).resolve()
+            img_path = (seminar_dir / img_rel).resolve()
             b64 = _img_b64(img_path)
             b_html = "".join(f"<li>{_inline_md_to_html(b)}</li>" for b in bullets)
             body = (
@@ -476,14 +476,14 @@ def _render_slides_md_to_pdf(slides_md_path: Path, pdf_path: Path) -> None:
     _export_pdf(slides_html, pdf_path)
 
 
-def export_pdfs_and_check_gate() -> None:
-    slides_md = SEMINAR_DIR / "slides.md"
-    doc_md = SEMINAR_DIR / "document.md"
-    slides_pdf = SEMINAR_DIR / "slides.pdf"
-    doc_pdf = SEMINAR_DIR / "document.pdf"
+def export_pdfs_and_check_gate(seminar_dir: Path = SEMINAR_DIR) -> None:
+    slides_md = seminar_dir / "slides.md"
+    doc_md = seminar_dir / "document.md"
+    slides_pdf = seminar_dir / "slides.pdf"
+    doc_pdf = seminar_dir / "document.pdf"
 
-    _render_slides_md_to_pdf(slides_md, slides_pdf)
-    doc_html = _md_to_html(doc_md.read_text(encoding="utf-8"), SEMINAR_DIR)
+    _render_slides_md_to_pdf(slides_md, slides_pdf, seminar_dir=seminar_dir)
+    doc_html = _md_to_html(doc_md.read_text(encoding="utf-8"), seminar_dir)
     _export_pdf(doc_html, doc_pdf)
 
     verify_pdf_no_raw_markup(slides_pdf)
@@ -680,7 +680,7 @@ def generate_all() -> None:
                 ["Mức phân giải", "1 mức cố định", "Theo độ dài chuỗi", "31 mức (0–30)", "16 mức (0–15)"],
                 ["Quan hệ cha–con", "Không tự nhiên", "Chính xác", "Chính xác", "Xấp xỉ (aperture 7)"],
                 ["Hàng xóm kề", "4 cạnh d + 4 chéo √2·d", "4 cạnh + 4 chéo", "4 cạnh", "6 cạnh cách đều d"],
-                ["Độ đều diện tích (TP.HCM)", f"max/min = {sq['area_km2']['max_to_min_ratio']:.4f}", "Như lưới vuông", "Rất đều toàn cầu", f"max/min = {h9['area_km2']['max_to_min_ratio']:.4f}"],
+                ["Độ đều diện tích (đo tại TP.HCM)", f"max/min = {sq['area_km2']['max_to_min_ratio']:.4f}", "như lưới vuông (cùng phép chia lat/lng)", "chưa đo", f"max/min = {h9['area_km2']['max_to_min_ratio']:.4f} (đo tại TP.HCM)"],
             ],
             "img": None,
             "hero": False,
@@ -922,7 +922,7 @@ Thứ tự duyệt các ô trên mỗi mặt sử dụng **đường cong Hilber
 | Số mức phân giải | 1 mức cố định | Theo độ dài chuỗi | **31 mức (level 0–30)** | **16 mức (res 0–15)** |
 | Quan hệ cha–con | Không tự nhiên | Chính xác | Chính xác | Xấp xỉ (aperture 7) |
 | Hàng xóm kề | 4 cạnh (d) / 8 cả chéo (√2·d) | 4 cạnh / 8 cả chéo | 4 cạnh | **6 cạnh cách đều** |
-| Độ đều diện tích (TP.HCM) | max/min = {sq['area_km2']['max_to_min_ratio']:.4f} | Tương tự vuông | Rất đều toàn cầu | max/min = {h9['area_km2']['max_to_min_ratio']:.4f} (toàn cầu rất đều) |
+| Độ đều diện tích (đo tại TP.HCM) | max/min = {sq['area_km2']['max_to_min_ratio']:.4f} | như lưới vuông (cùng phép chia lat/lng) | chưa đo | max/min = {h9['area_km2']['max_to_min_ratio']:.4f} (đo tại TP.HCM) |
 
 ---
 
@@ -1078,9 +1078,15 @@ def main() -> None:
         action="store_true",
         help="Re-export slides.pdf and document.pdf from existing seminar/*.md and run PDF raw-char gate.",
     )
+    parser.add_argument(
+        "--seminar-dir",
+        type=Path,
+        default=SEMINAR_DIR,
+        help="Directory containing slides.md, document.md, and figures/ (used with --export-pdfs-only).",
+    )
     args = parser.parse_args()
     if args.export_pdfs_only:
-        export_pdfs_and_check_gate()
+        export_pdfs_and_check_gate(seminar_dir=args.seminar_dir.resolve())
     else:
         generate_all()
 

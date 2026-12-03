@@ -96,7 +96,7 @@
 | Mức phân giải | 1 mức cố định | Theo độ dài chuỗi | 31 mức (0–30) | 16 mức (0–15) |
 | Quan hệ cha–con | Không tự nhiên | Chính xác | Chính xác | Xấp xỉ (aperture 7) |
 | Hàng xóm kề | 4 cạnh d + 4 chéo √2·d | 4 cạnh + 4 chéo | 4 cạnh | 6 cạnh cách đều d |
-| Độ đều diện tích (TP.HCM) | max/min = 1.0014 | Như lưới vuông | Rất đều toàn cầu | max/min = 1.0037 |
+| Độ đều diện tích (đo tại TP.HCM) | max/min = 1.0014 | như lưới vuông (cùng phép chia lat/lng) | chưa đo | max/min = 1.0037 (đo tại TP.HCM) |
 
 
 > Nguồn: Niemeyer (2008) · s2geometry.io · h3geo.org · results/seminar/ss2a_spatial_benchmark.json
