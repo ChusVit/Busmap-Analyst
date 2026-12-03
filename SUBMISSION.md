@@ -1,6 +1,6 @@
 # CO5135 Big Data — Submission Checklist (S10.3)
 
-> *(Sinh tự động bởi `scripts/build_submission.py` tại commit `e1f3565`. Tag `v1.0-final` **CHƯA** được tạo cho tới khi nhóm hoàn tất các mục bên dưới.)*
+> *(Sinh tự động bởi `scripts/build_submission.py` tại commit `ee855a3`. Tag `v1.0-final` **CHƯA** được tạo cho tới khi nhóm hoàn tất các mục bên dưới.)*
 
 ---
 
@@ -12,8 +12,8 @@
 | **D2** | Source code (GitHub tag `v1.0-final` + file `.zip`) | [ ] Chờ tạo tag sau khi chốt D1/D3 | `dist/hcmc-traffic-platform-<sha>.zip` (sinh bằng `make dist`) | Link GitHub: `<NHÓM ĐIỀN LINK GITHUB>` |
 | **D3** | Slides Mini-project (PDF) | [ ] Bản nháp sẵn sàng (chờ điền placeholder) | `report/slides.pdf` (13 pages, 2.62 MB) | GVHD, tên & MSSV thành viên, ngôn ngữ |
 | **D4** | Video Mini-project (YouTube unlisted / Drive anyone-with-link) | [ ] Chờ nhóm quay & kiểm ẩn danh | Kịch bản: `report/video_script.md` | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
-| **D5** | Slides Seminar (Track S — khác 10 bài giảng LMS) | [ ] Chờ nhóm bổ sung | `<NHÓM ĐIỀN ĐƯỜNG DẪN SLIDES SEMINAR>` | Chủ đề seminar & đối chiếu 10 bài giảng LMS |
-| **D6** | Video Seminar (Track S — riêng với D4) | [ ] Chờ nhóm quay & kiểm ẩn danh | — | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
+| **D5** | Slides & Tài liệu Seminar (Track S — Spatial Indexing: Geohash/S2/H3 + Sedona) | [ ] Bản nháp sẵn sàng (chờ điền placeholder) | `seminar/slides.pdf` (15 pages, 1.55 MB) · `seminar/document.pdf` (9 pages, 1.81 MB) | GVHD, tên & MSSV thành viên, ngôn ngữ (điền qua `team.yaml`) |
+| **D6** | Video Seminar (Track S — riêng với D4) | [ ] Chờ nhóm quay & kiểm ẩn danh | Kịch bản: `seminar/video_script.md` | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
 
 ### Kiểm tra trước giờ nộp
 - [ ] Điền đầy đủ `team.yaml` (từ `team.example.yaml`) và chạy `.venv/bin/python scripts/finalize_placeholders.py --team team.yaml`
@@ -39,7 +39,7 @@
 
 ## 3. Danh sách Placeholder Còn Sót (Quét Tự Động)
 
-Tổng cộng còn **12** placeholder cần nhóm điền trước khi xuất bản nộp cuối:
+Tổng cộng còn **36** placeholder cần nhóm điền trước khi xuất bản nộp cuối:
 
 | File | Dòng | Placeholder |
 |---|---|---|
@@ -55,6 +55,30 @@ Tổng cộng còn **12** placeholder cần nhóm điền trước khi xuất b�
 | `report/video_script.md` | 9 | `[GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]` |
 | `report/video_script.md` | 10 | `[PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]` |
 | `report/video_script.md` | 11 | `[NGÔN NGỮ]` |
+| `seminar/slides.md` | 6 | `[GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]` |
+| `seminar/slides.md` | 7 | `[PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]` |
+| `seminar/document.md` | 4 | `[GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]` |
+| `seminar/document.md` | 5 | `[NGÔN NGỮ — CẦN NHÓM CHỐT: Tiếng Việt hoặc Tiếng Anh]` |
+| `seminar/document.md` | 6 | `[PHÂN CÔNG — CẦN NHÓM BỔ SUNG]` |
+| `seminar/video_script.md` | 4 | `[GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]` |
+| `seminar/video_script.md` | 5 | `[PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]` |
+| `seminar/video_script.md` | 9 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 12 | `[GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]` |
+| `seminar/video_script.md` | 13 | `[PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]` |
+| `seminar/video_script.md` | 19 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 29 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 39 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 49 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 59 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 69 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 79 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 85 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 96 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 106 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 114 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 123 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 132 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
+| `seminar/video_script.md` | 142 | `[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]` |
 
 ---
 

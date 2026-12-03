@@ -22,3 +22,4 @@ requests>=2.32
 h3==4.5.1
 shapely==2.2.0
 apache-sedona==1.9.1
+pypdf==7.2.0

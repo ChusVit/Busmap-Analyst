@@ -27,6 +27,9 @@ SCAN_TARGETS = [
     "report/final_report.md",
     "report/slides.md",
     "report/video_script.md",
+    "seminar/slides.md",
+    "seminar/document.md",
+    "seminar/video_script.md",
     "README.md",
     "docs/ARCHITECTURE.md",
 ]
@@ -61,6 +64,8 @@ def main() -> None:
 
     report_pdf = REPO_ROOT / "report" / "final_report.pdf"
     slides_pdf = REPO_ROOT / "report" / "slides.pdf"
+    sem_slides_pdf = REPO_ROOT / "seminar" / "slides.pdf"
+    sem_doc_pdf = REPO_ROOT / "seminar" / "document.pdf"
     hits = scan_placeholders()
 
     if hits:
@@ -93,8 +98,8 @@ def main() -> None:
 | **D2** | Source code (GitHub tag `v1.0-final` + file `.zip`) | [ ] Chờ tạo tag sau khi chốt D1/D3 | `dist/hcmc-traffic-platform-<sha>.zip` (sinh bằng `make dist`) | Link GitHub: `<NHÓM ĐIỀN LINK GITHUB>` |
 | **D3** | Slides Mini-project (PDF) | [ ] {d3_status} | `report/slides.pdf` ({_pdf_pages(slides_pdf)}) | GVHD, tên & MSSV thành viên, ngôn ngữ |
 | **D4** | Video Mini-project (YouTube unlisted / Drive anyone-with-link) | [ ] Chờ nhóm quay & kiểm ẩn danh | Kịch bản: `report/video_script.md` | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
-| **D5** | Slides Seminar (Track S — khác 10 bài giảng LMS) | [ ] Chờ nhóm bổ sung | `<NHÓM ĐIỀN ĐƯỜNG DẪN SLIDES SEMINAR>` | Chủ đề seminar & đối chiếu 10 bài giảng LMS |
-| **D6** | Video Seminar (Track S — riêng với D4) | [ ] Chờ nhóm quay & kiểm ẩn danh | — | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
+| **D5** | Slides & Tài liệu Seminar (Track S — Spatial Indexing: Geohash/S2/H3 + Sedona) | [ ] {d3_status} | `seminar/slides.pdf` ({_pdf_pages(sem_slides_pdf)}) · `seminar/document.pdf` ({_pdf_pages(sem_doc_pdf)}) | GVHD, tên & MSSV thành viên, ngôn ngữ (điền qua `team.yaml`) |
+| **D6** | Video Seminar (Track S — riêng với D4) | [ ] Chờ nhóm quay & kiểm ẩn danh | Kịch bản: `seminar/video_script.md` | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
 
 ### Kiểm tra trước giờ nộp
 - [ ] Điền đầy đủ `team.yaml` (từ `team.example.yaml`) và chạy `.venv/bin/python scripts/finalize_placeholders.py --team team.yaml`

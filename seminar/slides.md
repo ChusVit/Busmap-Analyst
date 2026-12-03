@@ -5,116 +5,125 @@
 
 - Giảng viên hướng dẫn: [GIẢNG VIÊN HƯỚNG DẪN — CHỜ NHÓM XÁC NHẬN]
 - Nhóm thực hiện: [PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]
-- Ngôn ngữ: [NGÔN NGỮ] · Chủ đề độc lập với 10 bài giảng (_Intro_ trang 16)
-- Câu hỏi trung tâm: Làm thế nào lập chỉ mục và truy vấn không gian hiệu quả trên hàng trăm triệu điểm GPS quỹ đạo, và khi nào chỉ mục thực sự vượt quét tuần tự?
+- Chủ đề độc lập với 10 bài giảng chính khóa (_Intro_, trang 16)
+- Trọng tâm: đánh đổi hình học, lọc MBR và điểm hòa vốn chỉ mục trên dữ liệu GPS thật.
 
 > Nguồn: seminar/README.md (_Intro_ trang 16) · seminar/OUTLINE.md
 
 ---
 
-## Slide 2: Bài toán: Vì sao cần Chỉ mục Không gian cho 103 Triệu Ping GPS?
+## Slide 2: Bài toán: Vì sao cần Chỉ mục Không gian cho 103 Triệu Ping?
 *Bối cảnh dữ liệu quỹ đạo lớn từ Mini-project xe buýt TP.HCM*
 
-- Quy mô dữ liệu thực tế: 103,022,631 ping thô (98,339,279 sau dedup), 528 xe buýt, 53 ngày lịch VN (51 ngày đủ).
-- Ba bài toán không gian cốt lõi trong xử lý quỹ đạo: (1) Gán điểm vào ô lưới (point-to-cell), (2) Tìm lân cận k-ring cho lan truyền không gian, (3) Spatial join điểm với M đa giác.
-- Trong thực nghiệm seminar: từ M = 1 đa giác cấm đường Quận 1 (7 đỉnh) mở rộng tới M = 1..3,000 vùng buffer bán kính 300 m quanh M ping chọn ngẫu nhiên.
-- Quét tuần tự O(N × M) vẫn nhanh khi M rất nhỏ nhưng tăng tuyến tính theo M, đòi hỏi kỹ thuật lọc MBR và cấu trúc chỉ mục phù hợp.
+- Dữ liệu thật: 103,022,631 ping thô (98,339,279 sau dedup), 528 xe, 51 ngày đủ.
+- 3 tác vụ không gian cốt lõi: gán điểm vào ô lưới, truy vấn hàng xóm k-ring, spatial join với M đa giác.
+- Thử nghiệm mở rộng từ M = 1 đa giác Quận 1 (7 đỉnh) đến M = 3,000 buffer bán kính 300 m quanh M ping ngẫu nhiên.
+- Quét tuần tự O(N × M) bùng nổ khi M tăng → cần lọc MBR và chỉ mục phù hợp.
 
-> Nguồn: results/01_data_profile.json · config/project.yaml · results/seminar/ss2a_spatial_benchmark.json
+> Nguồn: results/01_data_profile.json · results/seminar/ss2a_spatial_benchmark.json
 
 ---
 
 ## Slide 3: Phân biệt Phạm vi: Khác gì Bài 3 (LSH) & Bài 9 (k-NN Graph)?
 *Ranh giới rõ ràng với 10 bài giảng chính khóa CO5135*
 
-- Bài 3 — LSH (slide3-lsh-2026.pdf p. 12–13, 38–62): băm ngẫu nhiên xác suất cho không gian đặc trưng NHIỀU CHIỀU (văn bản/ảnh); chỉ nhắc Haversine/Manhattan như công thức khoảng cách.
-- Bài 9 — k-NN Graph / NN-Descent (Graph_2024.pdf p. 34–40): xây đồ thị k láng giềng gần nhất xấp xỉ trên tập điểm tổng quát bằng heuristic 'bạn của bạn'.
-- Seminar này — Spatial Indexing 2D / Mặt cầu: phân hoạch TẤT ĐỊNH bề mặt Trái Đất theo lưới phân cấp (Geohash, S2, H3) hoặc cây bao hình học (R-Tree/QuadTree trên Sedona) cho truy vấn vùng chính xác.
-- Lưu ý thuật ngữ quan trọng: Geohash, S2 và H3 KHÔNG PHẢI là LSH; seminar cũng không lặp lại kiến trúc Spark/RDD cơ bản của Bài 2.
+- Bài 3 — LSH (slide3-lsh-2026.pdf p. 12–13, 38–62): băm xác suất cho không gian NHIỀU CHIỀU; chỉ nhắc Haversine/Manhattan như độ đo.
+- Bài 9 — k-NN Graph (Graph_2024.pdf p. 34–40): xây đồ thị láng giềng xấp xỉ NN-Descent tổng quát.
+- Seminar này — Spatial Indexing 2D / Cầu: phân hoạch TẤT ĐỊNH (Geohash, S2, H3) và cây R-Tree/QuadTree cho truy vấn vùng chính xác.
+- Không gọi Geohash/S2/H3 là LSH; không dạy lại Spark/RDD cơ bản của Bài 2.
 
 > Nguồn: seminar/lecture_coverage.md · seminar/topic_overlap_check.md
 
 ---
 
-## Slide 4: Lưới vuông Lat/Lng (Baseline): Ưu điểm & Hạn chế Thực tế
-*Đối chiếu lý thuyết với số đo trên dữ liệu TP.HCM*
+## Slide 4: Lưới vuông Lat/Lng: Ưu điểm & Bất đối xứng Hàng xóm
+*Đối chiếu lý thuyết với số đo thực tế tại TP.HCM*
 
-- Công thức O(1): floor((lat - lat_min) / 0.0025°) → không phụ thuộc thư viện ngoài; gán 1,926,819 ping chỉ mất 0.0089s (NumPy) / 0.0850s (vòng lặp Python).
-- Kiểm chứng biến dạng diện tích ở quy mô thành phố: max/min của lưới vuông là 1.0014 (trung vị 0.075908 km²), thậm chí đều hơn H3 (1.0037) trong phạm vi TP.HCM.
-- Biến dạng theo cos(lat) chỉ đáng kể khi dữ liệu trải rộng nhiều vĩ độ (quy mô quốc gia / toàn cầu).
-- Hai hạn chế thực sự ngay ở nội đô: (1) 2 khoảng cách hàng xóm không đều (4 cạnh cách d, 4 góc chéo cách √2·d), (2) không có phân cấp đa mức toàn cầu bằng một khóa 64-bit duy nhất.
+- Gán ô O(1): `floor((lat - lat_min) / 0.0025°)` — không cần thư viện ngoài.
+- Ở quy mô TP.HCM, diện tích gần như không méo (`max/min = 1.0014`); biến dạng cos(lat) chỉ lớn khi trải nhiều vĩ độ.
+- Hạn chế thực tế: 4 ô cạnh cách d, 4 ô góc chéo cách √2·d; không có phân cấp 64-bit toàn cầu.
+
+![Lưới vuông Lat/Lng: Ưu điểm & Bất đối xứng Hàng xóm](figures/square_vs_hex_neighbors.png)
 
 > Nguồn: config/project.yaml · results/seminar/ss2a_spatial_benchmark.json
 
 ---
 
 ## Slide 5: Geohash: Đường cong Z-Order (Morton) & Mã Base32
-*Chỉ mục không gian 1 chiều đơn giản cho B-Tree và NoSQL*
+*Mã hóa 2D → 1D đơn giản cho B-Tree và NoSQL*
 
-- Nguyên lý (Niemeyer 2008; Morton 1966): chia đôi luân phiên kinh độ và vĩ độ → trộn bit (bit interleaving) tạo đường cong Z-order → mã hóa Base32 thành chuỗi có tính tiền tố phân cấp.
-- Ưu điểm: lưu trực tiếp dạng chuỗi / số nguyên 1D; tận dụng chỉ mục B-Tree chuẩn bằng truy vấn tiền tố (prefix scan).
-- Hạn chế cốt lõi — Edge discontinuity: hai điểm sát nhau qua đường chia đôi trung tâm có mã tiền tố khác hẳn nhau → truy vấn vùng lân cận bắt buộc kiểm tra thêm 8 ô kề.
-- Hạn chế hình học: ô chữ nhật thay đổi tỷ lệ ngang/dọc theo cos(lat) khi mở rộng nhiều vĩ độ.
+- Chia đôi luân phiên kinh độ / vĩ độ → trộn bit (Z-order, Morton 1966) → mã Base32 (Niemeyer 2008).
+- Ưu điểm: chuỗi 1D có tính tiền tố phân cấp, tận dụng trực tiếp B-Tree prefix scan.
+- Hạn chế: đứt gãy tại biên (2 điểm sát nhau có tiền tố khác hẳn → phải kiểm thêm 8 ô kề).
+- Ô chữ nhật bị méo tỷ lệ ngang/dọc theo cos(lat) khi mở rộng nhiều vĩ độ.
 
 > Nguồn: Niemeyer (2008, geohash.org) · Morton (1966)
 
 ---
 
-## Slide 6: Google S2: Đường cong Hilbert trên Khối Lập phương Cầu
-*Khắc phục biến dạng chiếu phẳng và nhảy biên ở quy mô toàn cầu*
+## Slide 6: Google S2: Khối Lập phương Cầu & Đường cong Hilbert
+*Bảo toàn tính cục bộ và quan hệ cha–con chính xác toàn cầu*
 
-- Phép chiếu cầu: chiếu bề mặt Trái Đất lên 6 mặt khối lập phương (cube-to-sphere projection kèm biến đổi phi tuyến giảm méo diện tích trên toàn cầu).
-- Phân cấp tứ phân (Quadtree): gồm 31 mức độ phân giải (level 0 đến level 30, từ toàn mặt lập phương xuống cỡ ~1 cm²), mã hóa thành khóa nguyên 64-bit S2CellId.
-- Đường cong Hilbert: ánh xạ 2D → 1D bảo toàn tính cục bộ tốt hơn Z-order (ít bước nhảy dài giữa các ô kề nhau).
-- Điểm mạnh: quan hệ cha–con chính xác tuyệt đối; hỗ trợ region covering bằng tập khoảng [min_id, max_id] tối ưu cho Bigtable / LSM-Tree.
+- Chiếu mặt cầu lên 6 mặt khối lập phương + chia tứ phân qua 31 mức (level 0–30, khóa 64-bit).
+- Đường cong Hilbert loại bỏ các bước nhảy dài cắt ngang biên của Z-order (xem hình 8×8).
+- Quan hệ cha–con chính xác tuyệt đối; hỗ trợ region covering bằng các khoảng `[min_id, max_id]`.
 
-> Nguồn: Google S2 Geometry Documentation (https://s2geometry.io/)
+![Google S2: Khối Lập phương Cầu & Đường cong Hilbert](figures/zorder_vs_hilbert_8x8.png)
 
----
-
-## Slide 7: Uber H3: Lưới Lục giác Phân cấp trên Khối Nhị thập diện
-*Cấu trúc hàng xóm đẳng hướng cho phân tích di chuyển đô thị*
-
-- Phép chiếu: chiếu mặt cầu lên khối 20 mặt (icosahedron) → lát gạch lục giác đều (cùng đúng 12 ngũ giác tại đỉnh mỗi mức), 16 độ phân giải (res 0–15, tỷ lệ diện tích ~7:1), định danh 64-bit.
-- Ưu điểm thật đối chiếu với bài toán đô thị: (1) đúng 6 hàng xóm cách tâm đều nhau (loại bỏ góc chéo √2·d của lưới 8 hàng xóm), (2) phân cấp đa mức mượt (res 9 ↔ res 8), (3) nhất quán toàn cầu.
-- Lưu ý trung thực theo số đo TP.HCM: ở quy mô nội đô, tỷ số diện tích max/min của H3 res 9 là 1.0037 (gần tương đương lưới vuông 1.0014).
-- Đánh đổi: quan hệ cha–con là xấp xỉ (aperture 7) — biên ô con không lồng khít tuyệt đối trong ô cha như S2/Geohash.
-
-> Nguồn: Brodsky (2018) · Uber H3 Docs (https://h3geo.org/) · results/seminar/ss2a_spatial_benchmark.json
+> Nguồn: Google S2 Geometry Documentation (s2geometry.io)
 
 ---
 
-## Slide 8: Bảng So sánh & Đánh đổi: Lat/Lng Grid vs Geohash vs S2 vs H3
-*Tổng hợp 6 tiêu chí kỹ thuật cốt lõi*
+## Slide 7: Uber H3: Lưới Lục giác Phân cấp trên Khối 20 Mặt
+*Cấu trúc đẳng hướng tối ưu cho bài toán di chuyển đô thị*
 
-- Hình dạng & hàng xóm: Lat/Lng & Geohash (chữ nhật, 4 cạnh + 4 chéo √2·d) · S2 (tứ giác cầu, 4 cạnh) · H3 (lục giác, 6 cạnh cách đều).
-- Đường cong điền đầy & khóa: Lat/Lng (cặp chỉ số 2D) · Geohash (Z-order Base32) · S2 (Hilbert 64-bit, 31 mức 0–30) · H3 (Icosahedron 64-bit, 16 mức 0–15).
-- Quan hệ cha–con: Geohash & S2 bao hàm CHÍNH XÁC · H3 bao hàm XẤP XỈ (aperture 7) · Lat/Lng không phân cấp tự nhiên.
-- Biến dạng diện tích: ở quy mô 1 thành phố (TP.HCM) vuông (1.0014) và H3 (1.0037) đều gần như không méo; lợi thế của S2/H3 thể hiện khi mở rộng nhiều vĩ độ / toàn cầu.
+- Chiếu cầu lên khối nhị thập diện (icosahedron), lát lục giác (+12 ngũ giác), 16 mức (res 0–15, tỷ lệ diện tích 7:1).
+- Ưu điểm thật: 6 hàng xóm cách tâm đều nhau, phân cấp mượt (res 9 ↔ res 8), chuẩn toàn cầu 64-bit.
+- Lưu ý số đo TP.HCM: `max/min = 1.0037` (tương đương lưới vuông `1.0014` ở nội đô).
+- Đánh đổi: quan hệ cha–con xấp xỉ (aperture 7) — biên ô con không lồng khít tuyệt đối trong ô cha.
+
+> Nguồn: Brodsky (2018, h3geo.org) · results/seminar/ss2a_spatial_benchmark.json
+
+---
+
+## Slide 8: Bảng So sánh & Đánh đổi: Lat/Lng vs Geohash vs S2 vs H3
+*Đối chiếu 6 tiêu chí kiến trúc cốt lõi*
+
+| Tiêu chí | Lưới vuông Lat/Lng | Geohash | Google S2 | Uber H3 |
+|---|---|---|---|---|
+| Hình dạng ô | Chữ nhật (độ) | Chữ nhật (độ) | Tứ giác cầu | Lục giác (+12 ngũ giác) |
+| Phép chiếu & đường cong | Phẳng · 2 chỉ số | Phẳng · Z-order | Lập phương · Hilbert | 20 mặt · Trục lục giác |
+| Mức phân giải | 1 mức cố định | Theo độ dài chuỗi | 31 mức (0–30) | 16 mức (0–15) |
+| Quan hệ cha–con | Không tự nhiên | Chính xác | Chính xác | Xấp xỉ (aperture 7) |
+| Hàng xóm kề | 4 cạnh d + 4 chéo √2·d | 4 cạnh + 4 chéo | 4 cạnh | 6 cạnh cách đều d |
+| Độ đều diện tích (TP.HCM) | max/min = 1.0014 | Như lưới vuông | Rất đều toàn cầu | max/min = 1.0037 |
+
 
 > Nguồn: Niemeyer (2008) · s2geometry.io · h3geo.org · results/seminar/ss2a_spatial_benchmark.json
 
 ---
 
-## Slide 9: Apache Sedona (GeoSpark): Xử lý Không gian Phân tán trên Spark
-*Mở rộng hình học OGC, phân hoạch chống lệch & R-Tree phân tán*
+## Slide 9: Apache Sedona (GeoSpark): Spatial Join Phân tán trên Spark
+*Mở rộng hình học OGC, phân hoạch chống lệch & Filter-and-Refine*
 
-- Giới hạn của DGGS (Geohash/S2/H3): chỉ xấp xỉ đa giác tùy ý theo độ phân giải ô; truy vấn ST_Contains / ST_Intersects chính xác cần mô hình hình học vector (OGC).
-- Apache Sedona (tiền thân GeoSpark — Yu et al. 2015, 2018/2019) bổ sung trực tiếp trên Spark: SpatialRDD/DataFrame và hơn 100 hàm không gian ST_*.
-- Spatial Partitioning chống data skew: phân hoạch phân tán theo mật độ điểm (QuadTree / KDB-Tree) thay vì hash partition ngẫu nhiên.
-- Local Spatial Indexing + Filter-and-Refine: dựng R-Tree (Guttman 1984) cục bộ trên từng partition để lọc nhanh bằng MBR trước khi kiểm hình học chính xác — thiết kế cho dữ liệu vượt RAM 1 máy.
+- Hỗ trợ hình học vector chuẩn OGC (`ST_Point`, `ST_GeomFromText`, `ST_Contains`, `ST_Intersects`) trên Spark.
+- Spatial Partitioning (QuadTree / KDB-Tree) chống lệch dữ liệu giữa các executor.
+- Filter-and-Refine: R-Tree cục bộ (Guttman 1984) lọc MBR trước khi kiểm hình học chính xác.
+- Mục tiêu kiến trúc: xử lý dữ liệu không gian vượt RAM 1 máy (Yu et al. 2015, 2018/2019).
 
-> Nguồn: Guttman (1984) · Yu et al. (2015, 2018/2019) · https://sedona.apache.org/
+![Apache Sedona (GeoSpark): Spatial Join Phân tán trên Spark](figures/sedona_filter_refine_arch.png)
+
+> Nguồn: Guttman (1984) · Yu et al. (2015, 2018/2019) · sedona.apache.org
 
 ---
 
 ## Slide 10: Thiết kế Thực nghiệm Công bằng trên Dữ liệu TP.HCM
-*Cấu hình máy: Apple M5 (10 cores, 16.0 GB RAM) · TB 3 lần chạy*
+*Máy đo: Apple M5 (10 cores, 16.0 GB RAM) · TB 3 lần chạy*
 
-- Bài đo (i) — Ngày thường chuẩn 2025-04-01 (1,926,819 pings, 0 outage, ngoài 18–30/04): so vuông 0.0025° (đo cả NumPy lẫn vòng lặp Python), vuông cùng diện tích H3 res 9 (0.003156°), H3 res 8 & res 9.
-- Bài đo (ii) — Ngày sự kiện Tổng duyệt 2025-04-27 (cấm đường Q1 03–13h, 1,888,273 pings, 0 outage): spatial join 1 đa giác Q1, dùng baseline mạnh nhất `bbox + vectorized`.
-- Bài đo (iv) — Điểm hòa vốn nhiều đa giác (ngày sự kiện 2025-04-27): M ∈ {1, 10, 100, 300, 1000, 3000} buffer 300 m quanh M ping ngẫu nhiên (seed=42).
-- Thư viện ghim phiên bản: h3==4.5.1, shapely==2.2.0, apache-sedona==1.9.1 (JAR org.apache.sedona:sedona-spark-shaded-3.5_2.12:1.9.1).
+- Bài đo (i) — Ngày thường chuẩn 2025-04-01 (1,926,819 pings, 0 outage): cô lập diện tích ô bằng lưới vuông `0.003156°` cùng diện tích H3 res 9.
+- Bài đo (ii) — Ngày sự kiện Tổng duyệt 2025-04-27 (1,888,273 pings, 0 outage): join 1 đa giác Quận 1 với baseline mạnh nhất `bbox + vectorized`.
+- Bài đo (iv) — Điểm hòa vốn nhiều đa giác (`M ∈ {1, 10, 100, 300, 1000, 3000}`, buffer 300 m, `seed=42`).
+- Phiên bản ghim: `h3==4.5.1`, `shapely==2.2.0`, `apache-sedona==1.9.1`.
 
 > Nguồn: results/seminar/ss2a_spatial_benchmark.json (git_sha=e902e79)
 
@@ -123,63 +132,63 @@
 ## Slide 11: Kết quả Demo (i): Lưới vuông vs H3 & Kiểm soát Diện tích
 *Ngày thường chuẩn 2025-04-01 (1,926,819 pings, 0 outage)*
 
-- Ô có dữ liệu & diện tích trung vị: Vuông 0.0025° (2,636 ô, 0.0759 km²) · Vuông cùng diện tích (1,976 ô, 0.1209 km²) · H3 res 9 (1,936 ô, 0.1209 km²) · H3 res 8 (508 ô, 0.8466 km²).
-- Độ phủ ≥ 2 xe/slot 15p (mọi ping sạch ngày 01/04 — khác chỉ số (i')=74.64% của report): Vuông 0.0025° = 71.01% · Vuông cùng diện tích = 73.71% · H3 res 9 = 73.85% (chênh chỉ +0.14 điểm %).
-- Kết luận kiểm soát biến: mức tăng độ phủ chủ yếu do KÍCH THƯỚC Ô to hơn, không phải do hình lục giác.
-- Tốc độ gán ô cùng điều kiện (vòng lặp Python): Vuông 0.0850s vs H3 res 9 0.5200s (~6.1×); NumPy vector hóa cho lưới vuông chỉ 0.0089s.
+| Hệ lưới | Số ô có dữ liệu | Diện tích trung vị (km²) | ≥ 2 xe / slot 15p | Gán ô (Py-loop / NumPy) |
+|---|---|---|---|---|
+| Vuông 0.0025° | 2,636 | 0.0759 | 71.01% | 0.0850s / 0.0089s |
+| Vuông cùng diện tích (0.003156°) | 1,976 | 0.1209 | 73.71% | 0.0824s / 0.0039s |
+| Uber H3 Res 9 (gần nhất) | 1,936 | 0.1209 | 73.85% | 0.5200s / — |
+| Uber H3 Res 8 | 508 | 0.8466 | 80.04% | 0.4897s / — |
+
+- Cô lập biến diện tích: vuông cùng diện tích đạt 73.71% vs H3 res 9 đạt 73.85% (chênh +0.14 điểm %) → độ phủ tăng chủ yếu do Ô TO HƠN.
+- Độ phủ ở đây tính trên mọi ping sạch ngày 01/04 (khác chỉ số (i') = 74.64% của báo cáo mini-project).
 
 > Nguồn: results/seminar/ss2a_spatial_benchmark.json · results/03_coverage.json
 
 ---
 
-## Slide 12: Trực quan Hóa: Phủ Lưới Vuông vs H3 Res 9 trên Đa giác Quận 1
-*Lượng hóa sai lệch biên của H3 polyfill thuần trên ngày sự kiện 2025-04-27*
+## Slide 12: Phủ Lưới Vuông vs H3 Res 9 trên Đa giác Quận 1
+*Ngày sự kiện Tổng duyệt 2025-04-27 · Mọi cách chính xác khớp 15,836 pings*
 
-- Đa giác Q1: Lưới vuông 0.0025° gồm 28 ô trong + 31 ô cắt biên; H3 res 9 gồm 16 ô trong + 23 ô cắt biên.
-- Mọi phương pháp chính xác đều khớp tuyệt đối: 15,836 pings nằm trong đa giác Q1.
-- Nếu chỉ dùng H3 res 9 polyfill thuần (30 ô, không refine biên): trả về 21,312 pings → lệch +5,476 (7,444 FP ngoài + 1,968 FN trong = 9,412 ping biên sai).
-- Bài học thực hành: H3/S2 chỉ nên làm tầng lọc (filter) trên ô biên, bắt buộc kết hợp bước refine hình học khi cần kết quả chính xác.
+- Đa giác Q1: Vuông 28 ô trong / 31 ô biên · H3 res 9 16 ô trong / 23 ô biên.
+- H3 polyfill thuần (bỏ refine biên) sai lệch 9,412 ping biên → bắt buộc phải có bước refine.
 
-![Trực quan Hóa: Phủ Lưới Vuông vs H3 Res 9 trên Đa giác Quận 1](figures/q1_square_vs_h3_grid.png)
+![HERO: Phủ Lưới Vuông vs H3 Res 9 trên Đa giác Quận 1](figures/q1_square_vs_h3_grid.png)
 
 > Nguồn: seminar/figures/q1_square_vs_h3_grid.png · results/seminar/ss2a_spatial_benchmark.json
 
 ---
 
-## Slide 13: Kết quả Demo (ii) & (iv): Lọc MBR, R-Tree & Điểm Hòa vốn M
-*Ngày sự kiện 2025-04-27 (1,774 → 70,142,159 cặp khớp tuyệt đối)*
+## Slide 13: Điểm Hòa vốn Spatial Join theo Số Đa giác M
+*Ngày sự kiện 2025-04-27 · Khớp tuyệt đối 100% số cặp (ping, polygon) ở mọi M*
 
-- Với M = 1 đa giác Q1: `bbox + vectorized` (0.0029s) NHANH NHẤT, vượt quét vector hóa thuần (0.0178s), H3+refine (0.0688s), STRtree tổng (0.1676s) và Sedona (0.2368s).
-- Tác động của lọc MBR (`bbox + vectorized`): nhanh hơn quét vector hóa thuần ~7.4× ở M = 1,000 (2.5357s vs 18.6872s) mà KHÔNG cần dựng cây chỉ mục.
-- Điểm hòa vốn của STRtree (dựng TB 0.1599s + query) so với `bbox + vectorized`: M = 300 (0.5555s vs 0.7541s, 1.36×; lên 1.69× tại M = 3,000).
-- Apache Sedona trên 1 máy (local[8]): không thắng ở bất kỳ mức M <= 3,000 nào trên 1 máy (10.5737s vs 7.6349s tại M = 3,000) do chi phí lập lịch Spark/JVM.
+- Lọc MBR (`bbox + vec`) mang lại tăng tốc chính (~7.4× ở M = 1,000); `STRtree` tổng thắng từ M = 300 (1.36× → 1.69× ở M = 3,000).
+- Apache Sedona trên 1 máy (`local[8]`): không thắng ở bất kỳ mức M ≤ 3,000 nào trên 1 máy do chi phí lập lịch Spark/JVM.
 
-![Kết quả Demo (ii) & (iv): Lọc MBR, R-Tree & Điểm Hòa vốn M](figures/multi_polygon_breakeven_loglog.png)
+![HERO: Điểm Hòa vốn Spatial Join theo Số Đa giác M](figures/multi_polygon_breakeven_loglog.png)
 
 > Nguồn: seminar/figures/multi_polygon_breakeven_loglog.png · results/seminar/ss2a_spatial_benchmark.json
 
 ---
 
-## Slide 14: Hướng dẫn Lựa chọn Công cụ Dựa trên Điểm Hòa vốn Đo được
-*Cây quyết định thực tiễn cho kỹ sư dữ liệu không gian*
+## Slide 14: Hướng dẫn Lựa chọn Công cụ Dựa trên Điểm Hòa vốn
+*Khuyến nghị thực tiễn bám sát kết quả đo*
 
-- Gán ô nội đô, không cần hệ mã toàn cầu, ưu tiên tốc độ tối đa → Lưới vuông Lat/Lng (vector hóa NumPy / biểu thức Spark).
-- Cần 6 hàng xóm cách đều (lan truyền không gian), gom/tách đa mức hoặc nhất quán toàn cầu → Uber H3 (hoặc Google S2 nếu cần bao hàm cha–con chính xác).
-- Spatial join trên 1 máy với M nhỏ (M ≤ 100) → Lọc MBR (`bbox`) + quét vector hóa C (rẻ, không cần dựng cây).
-- Spatial join trên 1 máy với M lớn (M ≥ 300, điểm hòa vốn đo được) hoặc truy vấn lặp lại → R-Tree cục bộ (`STRtree`) / H3 filter + boundary refine.
-- Dữ liệu vượt RAM 1 máy hoặc cần xử lý cụm phân tán → Apache Sedona trên Spark (QuadTree/KDB-Tree partitioning + R-Tree cục bộ).
+- Gán ô 1 thành phố, ưu tiên tốc độ → Lưới vuông Lat/Lng; cần 6 hàng xóm đều / phân cấp toàn cầu → Uber H3 (hoặc S2 nếu cần cha–con chính xác).
+- Spatial join 1 máy, M nhỏ (M ≤ 100) → Lọc MBR (`bbox`) + quét vector hóa (rẻ, không cần cây).
+- Spatial join 1 máy, M ≥ 300 (hoặc cây dựng sẵn tái sử dụng: phần query thắng từ M = 10 với 1.91×) → R-Tree cục bộ (`STRtree`).
+- Dữ liệu vượt RAM 1 máy / cần chạy cụm Spark phân tán → Apache Sedona (KDB-Tree partitioning + R-Tree cục bộ).
 
 > Nguồn: results/seminar/ss2a_spatial_benchmark.json · Yu et al. (2018/2019)
 
 ---
 
 ## Slide 15: Kết luận & Tài liệu Tham khảo
-*3 bài học cốt lõi & nguồn kiểm chứng Crossref*
+*3 thông điệp chính & nguồn xác thực Crossref*
 
-- 1) Độ phủ & độ đều diện tích ở quy mô thành phố phụ thuộc kích thước ô hơn là hình dạng; giá trị thật của H3 là 6 hàng xóm cách đều, phân cấp và chuẩn toàn cầu.
-- 2) Cơ chế filter-and-refine bằng MBR (`bbox + vectorized`) đem lại phần tăng tốc chính (~7.4×); cây R-Tree chỉ thắng khi M lên hàng trăm–nghìn (M ≥ 300); Sedona dành cho quy mô vượt RAM 1 máy.
-- 3) Đánh giá công bằng đòi hỏi baseline mạnh nhất (gồm tối ưu rẻ không cần cây) và kiểm soát yếu tố gây nhiễu (diện tích ô, ngôn ngữ vòng lặp).
-- Tài liệu chính: Guttman (1984, DOI 10.1145/602259.602266) · Morton (1966) · Niemeyer (2008, geohash.org) · S2 (s2geometry.io) · Brodsky (2018, h3geo.org) · Yu et al. (SIGSPATIAL 2015, DOI 10.1145/2820783.2820860; GeoInformatica 2018/2019, DOI 10.1007/s10707-018-0330-9).
+- 1) Giá trị thật của H3 ở đô thị là 6 hàng xóm cách đều & phân cấp toàn cầu — không phải độ đều diện tích hay độ phủ.
+- 2) Lọc MBR (`bbox + vec`) mang lại phần tăng tốc chính (~7.4×); R-Tree thắng từ M = 300; Sedona dành cho quy mô vượt RAM.
+- 3) Đánh giá công bằng bắt buộc gồm baseline rẻ không cần cây và kiểm soát diện tích ô.
+- Nguồn: Guttman (1984) · Morton (1966) · Niemeyer (2008, geohash.org) · S2 (s2geometry.io) · Brodsky (2018, h3geo.org) · Yu et al. (SIGSPATIAL 2015; GeoInformatica 2018/2019).
 
 > Nguồn: CO5135 Track S Seminar · Crossref-verified references
 

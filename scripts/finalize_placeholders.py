@@ -101,7 +101,10 @@ def _apply_replacements(
         ("`[NGÔN NGỮ — CẦN NHÓM CHỐT: Tiếng Việt hoặc Tiếng Anh]`", language),
         ("[NGÔN NGỮ]", language),
         ("`[PHÂN CÔNG — CẦN NHÓM BỔ SUNG]`", members_inline),
+        ("`[PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]`", members_inline),
         ("[PHÂN CÔNG — TÊN & MSSV THÀNH VIÊN]", members_inline),
+        ("`[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]`", members_inline),
+        ("[PHÂN CÔNG — NGƯỜI TRÌNH BÀY]", members_inline),
         ("`[PHÂN CÔNG — CẦN NHÓM BỔ SUNG TÊN, MSSV, VAI TRÒ VÀ TỶ LỆ ĐÓNG GÓP]`", members_table),
         ("`[MILESTONE 1 — CẦN NHÓM BỔ SUNG DỰA TRÊN BÁO CÁO MILESTONE 1 CỦA NHÓM]`", milestone1_block),
     ]
@@ -253,7 +256,14 @@ def main() -> None:
         (target_root / "report").mkdir(parents=True, exist_ok=True)
         shutil.copytree(REPO_ROOT / "report" / "assets", target_root / "report" / "assets")
 
-    md_targets = ["report/final_report.md", "report/slides.md", "report/video_script.md"]
+    md_targets = [
+        "report/final_report.md",
+        "report/slides.md",
+        "report/video_script.md",
+        "seminar/slides.md",
+        "seminar/document.md",
+        "seminar/video_script.md",
+    ]
     remaining: List[str] = []
 
     for rel in md_targets:
@@ -287,10 +297,10 @@ def main() -> None:
     if remaining:
         print(f"[FAIL] Remaining placeholders after replacement: {remaining}")
         sys.exit(1)
-    print("[S10.3] Placeholder check: 0 remaining placeholders across report/slides/video_script.")
+    print("[S10.3/SS.2c] Placeholder check: 0 remaining placeholders across report/ and seminar/.")
 
     if not args.dry_run:
-        # Re-export final_report.pdf and slides.pdf
+        # Re-export Mini-project final_report.pdf and slides.pdf
         report_html = _md_to_html(
             (REPO_ROOT / "report" / "final_report.md").read_text(encoding="utf-8"),
             REPO_ROOT / "report",
@@ -303,8 +313,11 @@ def main() -> None:
         )
         _export_pdf(slides_html, Path("/tmp/co5135_slides.html"), REPO_ROOT / "report" / "slides.pdf")
 
-        # Re-run verification scripts
+        # Re-export Seminar slides.pdf and document.pdf + PDF raw-char gate
         py = sys.executable
+        subprocess.run([py, str(REPO_ROOT / "seminar" / "build_seminar.py"), "--export-pdfs-only"], check=True)
+
+        # Re-run verification scripts
         for script_rel in (
             "scripts/independent_number_check.py",
             "scripts/verify_report_numbers.py",
@@ -312,7 +325,7 @@ def main() -> None:
             "scripts/build_submission.py",
         ):
             subprocess.run([py, str(REPO_ROOT / script_rel)], check=True)
-        print("[S10.3] DONE: PDFs regenerated and all verification checks PASSED.")
+        print("[S10.3/SS.2c] DONE: Report & Seminar PDFs regenerated and all verification checks PASSED.")
     else:
         print(f"[S10.3] DRY-RUN PASS: outputs verified in {target_root} (repo untouched).")
 
