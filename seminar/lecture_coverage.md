@@ -77,7 +77,7 @@
 - **Đề mục & kỹ thuật chính:**
   - Phân loại hệ thống real-time & kiến trúc Data Streaming (Collection → Message queuing → Analysis → In-memory store → Data access, p. 2–3).
   - Mẫu giao tiếp thu thập dữ liệu (p. 4–10): Request/Response (Sync/Half-async/Full-async p. 5), Request/Acknowledge (p. 7), Publish/Subscribe (minh họa chủ đề giao thông p. 8), One-way (p. 9), Stream (p. 10).
-  - Producer/Broker/Consumer & **Message delivery semantics** (p. 11–15): **At most once / At least once / Exactly-once** (p. 14–15, 31).
+  - Producer/Broker/Consumer & **Message delivery semantics** (p. 11–15): **At most once / At least once / Exactly-once** (p. 14–15, p. 22 *"Exactly one … Streams API in Apache Kafka"*, p. 31).
   - **Apache Kafka** (p. 12, 15–22, 32 — xuất hiện 13 lần): Queue vs Pub/Sub Consumer Groups (p. 17–18), Broker/Partition/Replica/Topic/Offset (p. 19–20), ZooKeeper (p. 21), 3 ngữ nghĩa commit offset (p. 22).
   - Phân tích dữ liệu luồng (p. 23–34): PUSH/PULL (p. 24), DBMS vs Streaming (p. 25–26), kiến trúc phân tán (Spark Streaming, Storm, Flink, Samza, p. 27–30, 34), ThingsBoard (p. 32).
   - Thuật toán xử lý luồng (p. 33–51): Stream time vs Event time (p. 36), **Sliding window & Tumbling window** + bảng so sánh hỗ trợ trên Spark/Storm/Flink/Samza (p. 37–41), Sampling (Fixed-proportion, Reservoir, p. 42–43), **Bloom Filter** (p. 44–47), **Count-Min Sketch** (p. 48–49), **Flajolet-Martin** đếm phần tử phân biệt (p. 50–51).

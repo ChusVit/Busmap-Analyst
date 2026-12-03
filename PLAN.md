@@ -556,11 +556,23 @@ Yêu cầu: chủ đề **khác 10 bài giảng**, được phép lấy từ min
   - Danh sách chủ đề gợi ý ở trang 20–23. Giảng viên là Thoai Nam (HPC Lab), khớp với README.
 - Đọc 14 file bài giảng còn lại; có bản trùng (LSH ×2, dimred ×2, recsys ×2, clustering ×2). Nhiều file **chủ yếu là hình**, nên phải render từng trang thành ảnh và xem, không chỉ trích chữ.
 - Kết quả quét từ khóa của reviewer: `Data Streaming_Lecture.pdf` có Kafka (13 lần), "exactly-once", Bloom và Count-Min, nên **phương án 3 bị trùng → loại**. Không bài nào nhắc H3, Geohash, spatial index, Sedona hay map-matching.
+- **(REVIEW SS.0, 03/12) PASS, còn sửa nhỏ SS.0b.**
+  - Reviewer tự đếm lại 15/15 file: số trang khớp tuyệt đối. Các trang có từ khóa và phần đối chiếu 4 cặp file trùng cũng khớp.
+  - Các điểm cần sửa:
+    - (a) Demo A gọi 27/04 là "ngày sạch", nhưng 27/04 là Tổng duyệt (config `parade_closure_events`, cấm xe 03–13h) và nằm trong chế độ phân luồng 18–30/04.
+    - (b) Thiếu `exactly-once` ở Data Streaming p.22 (5 lượt khớp, không phải 4).
+    - (c) Ghi "Mục 9 Limitations" có nói tới hạn chế gộp hai chiều đường. Thực tế §9 không có ý này; chỉ có ở §10 Future work (dòng 334).
+    - (d) Bảng "trích nguyên văn" ở `seminar/README.md` §4 trộn ghi chú suy luận cho mục #14.
+  - Các điểm reviewer bổ sung:
+    - Trang 20–21 có tiêu đề "Project & seminar topics", còn trang 22–23 chỉ là "Project topics". Vì vậy Trino #5 nằm trong danh sách hợp lệ cho seminar. Phương án A và B dựa vào câu "Topic can be got from mini-project" ở trang 16.
+    - Mục #0 "See the attached topic list in LMS" chưa có trong thư mục, nên **nhóm phải mở LMS xem danh sách này**.
+    - `Chapter 4_MapReduce.pdf` không có chữ "Spark" nào, nhưng tên bài 2 có "& Spark". Seminar A không được dạy lại Spark cơ bản.
+    - LSH p.12–13 có Haversine/GPS và Manhattan "grid-based"; Graph p.34–40 có k-NN graph (NN-Descent). Seminar A cần 1 slide "khác gì bài 3 / bài 9" và không trình bày Geohash/H3 như một dạng LSH.
 
 **SS.1 Chốt chủ đề** — đối chiếu danh sách 10 bài giảng trên LMS trước. Đề xuất (theo thứ tự ưu tiên):
 1. **Spatial indexing & distributed geospatial processing cho dữ liệu quỹ đạo lớn** — Geohash vs Uber H3 vs Google S2, Apache Sedona trên Spark. Gắn trực tiếp với lưới ô của project; demo nhỏ: so sánh lưới vuông với H3 trên dữ liệu bus.
 2. **Map-matching quỹ đạo GPS** (HMM map-matching, OSRM/Valhalla) — vì sao project dùng lưới ô thay vì map-matching.
-3. **Stateful stream processing & exactly-once** (Kafka + Spark/Flink) — chỉ chọn nếu streaming **không** nằm trong 10 bài giảng.
+3. ~~**Stateful stream processing & exactly-once**~~ — **LOẠI** (trùng `Data Streaming_Lecture.pdf` p.14–15, 22, 31, Kafka p.12–22). Dự phòng thay thế: **Trino/Presto** (gợi ý #5, trang 21, thuộc danh sách "Project & seminar topics").
 - Gate: chủ đề không trùng bài giảng (ghi tên 10 bài giảng vào `seminar/README.md` để chứng minh).
 
 **SS.2 Nội dung**: khái niệm → cách hoạt động → so sánh/đánh đổi → demo nhỏ trên dữ liệu project → khi nào nên dùng.
@@ -688,3 +700,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 03/12/2026 | S10.1b, S10.2 | README sinh từ dữ liệu; đã kiểm trên bản clone sạch; v1.0-final chờ nội dung nhóm, video và seminar | REVIEW #9b: 24/24 test, README 0 đường dẫn thiếu và 0 số không có nguồn; còn tag cũ prototype-sim-v0 chờ nhóm quyết |
 | 03/12/2026 | S10.3 | Thêm make dist, SUBMISSION.md, finalize_placeholders.py; team.yaml (có MSSV) không được commit; thứ tự chốt: điền team.yaml → finalize → make dist → tag v1.0-final | REVIEW #9c: phần kỹ thuật xong; còn chờ nhóm (thông tin report, video, seminar) |
 | 03/12/2026 | Track S | Thêm SS.0: đọc file intro và 10 bài giảng trước khi chọn chủ đề; loại phương án 3 (exactly-once) vì trùng bài Data Streaming | Reviewer đọc intro: seminar phải khác 10 bài giảng, nộp slides + tài liệu + video, chiếm 20% |
+| 03/12/2026 | SS.0 | seminar/README.md, lecture_coverage.md, topic_overlap_check.md; xếp hạng A (H3/S2/Sedona) > B (map-matching) > D (Trino); C (exactly-once) loại | REVIEW SS.0: PASS. 15/15 file khớp số trang, khớp các trang có từ khóa và phần đối chiếu file trùng. Sửa nhỏ SS.0b: 27/04 không phải ngày sạch; exactly-once thiếu p.22; dẫn sai mục §9 của report; ghi chú lẫn vào bảng trích nguyên văn. Nhóm phải xem danh sách chủ đề trên LMS (#0) rồi chốt chủ đề |

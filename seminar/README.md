@@ -91,8 +91,14 @@ Các trang 3–8 chỉ có 23–36 ký tự chữ (tiêu đề/số trang) nên 
 | 11 | 22 | (Distributed) Edge sampling for Big data | (1–2) Reservoir-Based Distributed Machine Learning for Edge Operation · (3) Basic Scalable Streaming Algorithms |
 | 12 | 23 | Distributed/Edge Machine Learning & applications | (1) MDPI Sensors `22/7/2665` · (2) Edge Computing and Distributed Intelligence (Book chapter) |
 | 13 | 23 | Finding similar high-dimensional Items for big data sets | (1) LSH (`mmds/ch3a.pdf`) · (2) `PMC7453591` |
-| 14 | 23 | Các chủ đề khác trong bài giảng (-Recommender systems, -Finding similar Items (LSH), -Dimensionality reduction, -Clustering, -Visualization) | *(Lưu ý: chỉ áp dụng cho Project, KHÔNG dùng làm Seminar vì trùng 10 bài giảng)* |
+| 14 | 23 | Các chủ đề khác trong bài giảng (-Recommender systems, -Finding similar Items (LSH), -Dimensionality reduction, -Clustering, -Visualization) | — |
 | 15 | 23 | Nhóm đề xuất chủ đề | — |
+
+### Chú thích phân biệt tiêu đề & phạm vi áp dụng *(suy luận từ trang 16 & 20–23)*
+- **Tiêu đề trang 20–21 vs trang 22–23:** Trang 20–21 có tiêu đề gốc là **"Project & seminar topics"** (các mục #0–#8, trong đó có **#5 Trino/Presto** → hợp lệ cho seminar); trong khi trang 22–23 chỉ có tiêu đề **"Project topics"** (các mục #9–#15).
+- **Mục #14 *(suy luận)*:** Nằm ở trang 23 (*Project topics*) và liệt kê lại chính các chương bài giảng (RecSys, LSH, DimRed, Clustering, Visualization) → chỉ áp dụng cho Mini-project, **không** dùng làm Seminar vì quy định trang 16 nêu rõ *"Topics are different from 10 lectures"*.
+- **Tính hợp lệ của chủ đề (A) Spatial Indexing và (B) Map-Matching *(suy luận)*:** Hợp lệ dựa trên trang 16 (*"Topic can be got from mini-project"* và *"Topics are different from 10 lectures"*) và mục #15 (*"Nhóm đề xuất chủ đề"*).
+- **Mục #0 ("See the attached topic list in LMS"):** File danh sách chủ đề đính kèm trên LMS **KHÔNG có trong thư mục `../Big Data/`** → nhóm cần tự kiểm tra trực tiếp trên LMS trước khi chốt cuối cùng.
 
 ---
 
