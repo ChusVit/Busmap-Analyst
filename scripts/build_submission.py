@@ -113,7 +113,7 @@ def main() -> None:
 3. **Đọc soát toàn bộ** `report/final_report.pdf`, `report/slides.pdf`, `README.md`, và test mở link video D4/D6 trong cửa sổ ẩn danh.
 4. **Chạy `make dist`** để tạo file `dist/hcmc-traffic-platform-<sha>.zip` sạch (assert 0 file cấm).
 5. **Tạo tag `v1.0-final`** trên commit sạch cuối cùng (`git tag -a v1.0-final -m "CO5135 final submission"`).
-6. **Push** nhánh `main` và tag lên GitHub (`git push origin main --tags`).
+6. **Push** nhánh `main` và chỉ tag `v1.0-final` lên GitHub (`git push origin main v1.0-final`; KHÔNG dùng `--tags` để tránh đẩy tag cũ `prototype-sim-v0`).
 7. **Nộp LMS** đủ D1–D6 (hạn chính thức: **12/12/2026 00:00**; mốc dự phòng của nhóm: **22:00 11/12**) và lưu ảnh chụp xác nhận nộp.
 
 ---

@@ -3,7 +3,7 @@
 > Kế hoạch tổng để hoàn thành bài tập lớn. Làm **tuần tự theo Step**. Mỗi Step có **Gate (kiểm chứng)**.
 > Qua Gate mới sang Step tiếp. Không qua Gate → dừng, báo cáo, điều chỉnh plan (ghi vào mục *Change log* cuối file).
 >
-> Người thực thi code: Gemini + team. Reviewer: Claude (ở các điểm **🔍 REVIEW**).
+> Người thực thi code: Gemini + team. Reviewer: thành viên review (ở các điểm **🔍 REVIEW**).
 > Đọc kèm: `GEMINI.md` (luật bắt buộc cho agent viết code).
 
 ---
@@ -57,7 +57,7 @@ Giữ nguyên RQ1 & RQ2 của Milestone 1 (để nhất quán với những gì 
 
 1. **Một Step = một commit (hoặc một nhóm commit nhỏ)**, message dạng `S2.3: <mô tả>`.
 2. Sau mỗi Step, người/agent thực hiện viết **STEP REPORT** (mẫu ở §6) gồm lệnh đã chạy, output thật, gate pass/fail.
-3. Tại các điểm **🔍 REVIEW**: dán STEP REPORT + diff cho Claude review trước khi đi tiếp.
+3. Tại các điểm **🔍 REVIEW**: dán STEP REPORT + diff cho reviewer review trước khi đi tiếp.
 4. **Gate fail** → không sang Step sau. Ghi nguyên nhân, đề xuất điều chỉnh, cập nhật *Change log* (§7).
 5. **Provenance:** mọi con số xuất hiện trong report / slides / dashboard phải truy được về một file trong `results/` do một script trong repo sinh ra. Mỗi file result có block `_meta` (xem §5).
 6. **Reproducible:** mỗi phase batch chạy được bằng một target `make ...`.
