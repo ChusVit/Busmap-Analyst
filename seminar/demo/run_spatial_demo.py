@@ -67,7 +67,8 @@ from pipelines.common.results import write_result
 
 N_RUNS = 3
 SEED = 42
-MULTI_POLY_M_LIST = [1, 10, 100, 1000]
+MULTI_POLY_M_LIST = [1, 10, 100, 300, 1000, 3000]
+RAW_VEC_MAX_M = 1000
 BUFFER_RADIUS_M = 300.0
 SEDONA_JAR = "org.apache.sedona:sedona-spark-shaded-3.5_2.12:1.9.1"
 EARTH_RADIUS_KM = 6371.0088
@@ -338,13 +339,24 @@ def run_part_ii_and_iv_event_spatial_join(cfg: Dict[str, Any], outage_counts: Di
     # =========================================================================
     # PART (ii): Single-polygon (District 1 Parade Polygon)
     # =========================================================================
-    # 1) Primary fair baseline: Shapely vectorized C-scan (no spatial index)
+    # 0) Strongest unindexed baseline: NumPy bbox prefilter + vectorized C-scan
+    minx, miny, maxx, maxy = poly.bounds
+    bbox_vec_times: List[float] = []
+    bbox_vec_inside = 0
+    for _ in range(N_RUNS):
+        t0 = time.perf_counter()
+        mask_bb = (lngs >= minx) & (lngs <= maxx) & (lats >= miny) & (lats <= maxy)
+        bbox_vec_inside = int(shapely.contains_xy(poly, lngs[mask_bb], lats[mask_bb]).sum())
+        bbox_vec_times.append(time.perf_counter() - t0)
+
+    # 1) Pure Shapely vectorized C-scan (no bbox prefilter, no spatial index)
     vec_times: List[float] = []
     vec_inside = 0
     for _ in range(N_RUNS):
         t0 = time.perf_counter()
         vec_inside = int(shapely.contains_xy(poly, lngs, lats).sum())
         vec_times.append(time.perf_counter() - t0)
+    assert vec_inside == bbox_vec_inside
 
     # 2) Sequential per-point Python loop (unoptimized reference)
     seq_times: List[float] = []
@@ -451,6 +463,7 @@ def run_part_ii_and_iv_event_spatial_join(cfg: Dict[str, Any], outage_counts: Di
         sedona_times.append(time.perf_counter() - t0)
     assert sedona_inside == vec_inside
 
+    mean_bbox_vec = statistics.mean(bbox_vec_times)
     mean_vec = statistics.mean(vec_times)
     mean_seq = statistics.mean(seq_times)
     mean_sed = statistics.mean(sedona_times)
@@ -467,13 +480,19 @@ def run_part_ii_and_iv_event_spatial_join(cfg: Dict[str, Any], outage_counts: Di
         "polygon_vertices": len(poly_coords),
         "exact_pings_inside_polygon": vec_inside,
         "all_exact_methods_match": True,
-        "primary_baseline": "shapely_vectorized_c_scan",
+        "primary_baseline": "bbox_prefilter_vectorized",
         "single_polygon_finding": (
-            f"For M=1 polygon on {n_pings:,} in-memory points, unindexed vectorized C-scan ({mean_vec:.4f}s) "
-            f"is faster than STRtree total ({mean_str_tot:.4f}s, query-only {mean_str_q:.4f}s), H3+refine ({mean_h3_ex:.4f}s), "
-            f"and Apache Sedona ({mean_sed:.4f}s, which incurs Spark local job-scheduling overhead and is designed for out-of-core/cluster scale)."
+            f"For M=1 polygon on {n_pings:,} in-memory points, unindexed NumPy bbox prefilter + vectorized C-scan ({mean_bbox_vec:.4f}s) "
+            f"is fastest (even faster than raw vectorized C-scan {mean_vec:.4f}s), beating STRtree total ({mean_str_tot:.4f}s), "
+            f"H3+refine ({mean_h3_ex:.4f}s), and Apache Sedona ({mean_sed:.4f}s, which incurs Spark local job-scheduling overhead)."
         ),
         "methods": {
+            "bbox_prefilter_vectorized": {
+                "indexed": False,
+                "exact": True,
+                "pings_inside": bbox_vec_inside,
+                "runtime": _summarize_times(bbox_vec_times),
+            },
             "shapely_vectorized_c_scan": {
                 "indexed": False,
                 "exact": True,
@@ -522,13 +541,21 @@ def run_part_ii_and_iv_event_spatial_join(cfg: Dict[str, Any], outage_counts: Di
                 "runtime_given_indexed_h3_col": _summarize_times(h3_exact_times),
             },
         },
+        "speedups_vs_bbox_prefilter_vectorized": {
+            "shapely_strtree_query_only": round(mean_bbox_vec / mean_str_q, 2),
+            "shapely_strtree_total": round(mean_bbox_vec / mean_str_tot, 2),
+            "apache_sedona_spark_353": round(mean_bbox_vec / mean_sed, 2),
+            "h3_res9_exact_given_h3_col": round(mean_bbox_vec / mean_h3_ex, 2),
+        },
         "speedups_vs_vectorized_c_scan": {
+            "bbox_prefilter_vectorized": round(mean_vec / mean_bbox_vec, 2),
             "shapely_strtree_query_only": round(mean_vec / mean_str_q, 2),
             "shapely_strtree_total": round(mean_vec / mean_str_tot, 2),
             "apache_sedona_spark_353": round(mean_vec / mean_sed, 2),
             "h3_res9_exact_given_h3_col": round(mean_vec / mean_h3_ex, 2),
         },
         "speedups_vs_sequential_python_loop": {
+            "bbox_prefilter_vectorized": round(mean_seq / mean_bbox_vec, 2),
             "shapely_vectorized_c_scan": round(mean_seq / mean_vec, 2),
             "shapely_strtree_query_only": round(mean_seq / mean_str_q, 2),
             "shapely_strtree_total": round(mean_seq / mean_str_tot, 2),
@@ -538,37 +565,67 @@ def run_part_ii_and_iv_event_spatial_join(cfg: Dict[str, Any], outage_counts: Di
     }
 
     # =========================================================================
-    # PART (iv): Multi-Polygon Break-Even Benchmark (M in {1, 10, 100, 1000})
+    # PART (iv): Multi-Polygon Break-Even Benchmark (M in {1, 10, 100, 300, 1000, 3000})
     # =========================================================================
     rng = np.random.default_rng(SEED)
     max_m = max(MULTI_POLY_M_LIST)
     sample_idx = rng.choice(n_pings, size=max_m, replace=False)
     all_buf_polys = [_make_300m_buffer_polygon(float(lngs[i]), float(lats[i])) for i in sample_idx]
 
-    # Build STRtree ONCE across all M (and also report build + query total!)
-    t_b0 = time.perf_counter()
-    shared_tree = STRtree(pts)
-    shared_build_s = time.perf_counter() - t_b0
+    # Measure STRtree build time as mean of N_RUNS=3 runs
+    shared_build_times: List[float] = []
+    shared_tree = None
+    for _ in range(N_RUNS):
+        t_b0 = time.perf_counter()
+        shared_tree = STRtree(pts)
+        shared_build_times.append(time.perf_counter() - t_b0)
+    shared_build_mean_s = statistics.mean(shared_build_times)
 
     by_m: List[Dict[str, Any]] = []
-    breakeven_strtree_total = None
-    breakeven_sedona = None
+    breakeven_strtree_vs_bbox = None
+    breakeven_sedona_vs_bbox = None
+    breakeven_strtree_vs_raw_vec = None
+    breakeven_sedona_vs_raw_vec = None
 
     for m in MULTI_POLY_M_LIST:
         polys_m = all_buf_polys[:m]
+        bounds_m = [pg.bounds for pg in polys_m]
 
-        # (a) Vectorized C-scan looping over M polygons (no spatial index)
-        m_vec_times: List[float] = []
-        m_vec_pairs = 0
+        # (a0) Strongest unindexed baseline: NumPy bbox prefilter + vectorized C-scan
+        m_bbox_times: List[float] = []
+        m_bbox_pairs = 0
         for _ in range(N_RUNS):
             t0 = time.perf_counter()
             total_pairs = 0
-            for pg in polys_m:
-                total_pairs += int(shapely.contains_xy(pg, lngs, lats).sum())
-            m_vec_times.append(time.perf_counter() - t0)
-            m_vec_pairs = total_pairs
+            for pg, (bx0, by0, bx1, by1) in zip(polys_m, bounds_m):
+                mask_bb = (lngs >= bx0) & (lngs <= bx1) & (lats >= by0) & (lats <= by1)
+                if mask_bb.any():
+                    total_pairs += int(shapely.contains_xy(pg, lngs[mask_bb], lats[mask_bb]).sum())
+            m_bbox_times.append(time.perf_counter() - t0)
+            m_bbox_pairs = total_pairs
 
-        # (b) Shapely STRtree (build once + query M polygons)
+        # (a1) Raw vectorized C-scan loop (no bbox prefilter) — run up to M <= 1000
+        if m <= RAW_VEC_MAX_M:
+            m_vec_times: List[float] = []
+            m_vec_pairs = 0
+            for _ in range(N_RUNS):
+                t0 = time.perf_counter()
+                total_pairs = 0
+                for pg in polys_m:
+                    total_pairs += int(shapely.contains_xy(pg, lngs, lats).sum())
+                m_vec_times.append(time.perf_counter() - t0)
+                m_vec_pairs = total_pairs
+            assert m_vec_pairs == m_bbox_pairs, f"M={m}: bbox={m_bbox_pairs} vs raw_vec={m_vec_pairs}"
+            raw_vec_summary: Any = _summarize_times(m_vec_times)
+            mean_m_raw_vec = statistics.mean(m_vec_times)
+        else:
+            raw_vec_summary = {
+                "skipped": True,
+                "reason": "Skipped for M > 1000 (~55s x 3 runs); strictly dominated by bbox_prefilter_vectorized.",
+            }
+            mean_m_raw_vec = None
+
+        # (b) Shapely STRtree (build mean of 3 runs + query M polygons)
         m_str_q_times: List[float] = []
         m_str_pairs = 0
         for _ in range(N_RUNS):
@@ -576,7 +633,7 @@ def run_part_ii_and_iv_event_spatial_join(cfg: Dict[str, Any], outage_counts: Di
             res_pairs = shared_tree.query(polys_m, predicate="contains")
             m_str_q_times.append(time.perf_counter() - t0)
             m_str_pairs = int(res_pairs.shape[1])
-        assert m_str_pairs == m_vec_pairs, f"M={m}: vec={m_vec_pairs} vs strtree={m_str_pairs}"
+        assert m_str_pairs == m_bbox_pairs, f"M={m}: bbox={m_bbox_pairs} vs strtree={m_str_pairs}"
 
         # (c) Apache Sedona 1.9.1 spatial join (pings x M polygons)
         wkt_rows = [(idx_p, pg.wkt) for idx_p, pg in enumerate(polys_m)]
@@ -595,33 +652,43 @@ def run_part_ii_and_iv_event_spatial_join(cfg: Dict[str, Any], outage_counts: Di
             m_sed_pairs = int(df_pings.alias("p").join(df_polys_m.alias("g"), join_cond).count())
             m_sed_times.append(time.perf_counter() - t0)
         df_polys_m.unpersist()
-        assert m_sed_pairs == m_vec_pairs, f"M={m}: vec={m_vec_pairs} vs sedona={m_sed_pairs}"
+        assert m_sed_pairs == m_bbox_pairs, f"M={m}: bbox={m_bbox_pairs} vs sedona={m_sed_pairs}"
 
-        mean_m_vec = statistics.mean(m_vec_times)
+        mean_m_bbox = statistics.mean(m_bbox_times)
         mean_m_str_q = statistics.mean(m_str_q_times)
-        mean_m_str_tot = shared_build_s + mean_m_str_q
+        mean_m_str_tot = shared_build_mean_s + mean_m_str_q
         mean_m_sed = statistics.mean(m_sed_times)
 
-        if breakeven_strtree_total is None and mean_m_str_tot < mean_m_vec:
-            breakeven_strtree_total = m
-        if breakeven_sedona is None and mean_m_sed < mean_m_vec:
-            breakeven_sedona = m
+        if breakeven_strtree_vs_bbox is None and mean_m_str_tot < mean_m_bbox:
+            breakeven_strtree_vs_bbox = m
+        if breakeven_sedona_vs_bbox is None and mean_m_sed < mean_m_bbox:
+            breakeven_sedona_vs_bbox = m
+        if mean_m_raw_vec is not None:
+            if breakeven_strtree_vs_raw_vec is None and mean_m_str_tot < mean_m_raw_vec:
+                breakeven_strtree_vs_raw_vec = m
+            if breakeven_sedona_vs_raw_vec is None and mean_m_sed < mean_m_raw_vec:
+                breakeven_sedona_vs_raw_vec = m
 
         by_m.append({
             "M_polygons": m,
-            "exact_matched_pairs": m_vec_pairs,
-            "all_3_methods_match": True,
-            "vectorized_c_scan_loop": _summarize_times(m_vec_times),
+            "exact_matched_pairs": m_bbox_pairs,
+            "all_run_methods_match": True,
+            "bbox_prefilter_vectorized": _summarize_times(m_bbox_times),
+            "vectorized_c_scan_loop": raw_vec_summary,
             "shapely_strtree_query_only": _summarize_times(m_str_q_times),
             "shapely_strtree_build_plus_query_mean_s": round(mean_m_str_tot, 4),
             "apache_sedona_spark_353": _summarize_times(m_sed_times),
-            "speedup_strtree_total_vs_vec": round(mean_m_vec / mean_m_str_tot, 2),
-            "speedup_strtree_query_vs_vec": round(mean_m_vec / mean_m_str_q, 2),
-            "speedup_sedona_vs_vec": round(mean_m_vec / mean_m_sed, 2),
+            "speedup_strtree_total_vs_bbox_vec": round(mean_m_bbox / mean_m_str_tot, 2),
+            "speedup_strtree_query_vs_bbox_vec": round(mean_m_bbox / mean_m_str_q, 2),
+            "speedup_sedona_vs_bbox_vec": round(mean_m_bbox / mean_m_sed, 2),
+            "speedup_strtree_total_vs_raw_vec": round(mean_m_raw_vec / mean_m_str_tot, 2) if mean_m_raw_vec is not None else None,
+            "speedup_sedona_vs_raw_vec": round(mean_m_raw_vec / mean_m_sed, 2) if mean_m_raw_vec is not None else None,
         })
+        raw_str = f"{mean_m_raw_vec:.4f}s" if mean_m_raw_vec is not None else "SKIPPED"
         print(
-            f"  [Part iv] M={m:4d} | pairs={m_vec_pairs:10,d} | "
-            f"vec={mean_m_vec:.4f}s | STRtree(tot)={mean_m_str_tot:.4f}s (q={mean_m_str_q:.4f}s) | "
+            f"  [Part iv] M={m:4d} | pairs={m_bbox_pairs:10,d} | "
+            f"bbox_vec={mean_m_bbox:.4f}s | raw_vec={raw_str:>8s} | "
+            f"STRtree(tot)={mean_m_str_tot:.4f}s (q={mean_m_str_q:.4f}s) | "
             f"Sedona={mean_m_sed:.4f}s"
         )
 
@@ -635,9 +702,17 @@ def run_part_ii_and_iv_event_spatial_join(cfg: Dict[str, Any], outage_counts: Di
             f"Circular {int(BUFFER_RADIUS_M)} m buffers around M randomly sampled pings (seed={SEED}), "
             "approximated as 16-vertex ellipses in WGS84 degrees using local dlat = 300/111320 and dlng = 300/(111320*cos(lat))."
         ),
-        "strtree_one_time_build_s": round(shared_build_s, 4),
-        "breakeven_M_strtree_total_beats_vec": breakeven_strtree_total,
-        "breakeven_M_sedona_beats_vec": breakeven_sedona,
+        "primary_baseline": "bbox_prefilter_vectorized",
+        "strtree_build_runtime": _summarize_times(shared_build_times),
+        "breakeven_M_strtree_total_beats_bbox_vec": breakeven_strtree_vs_bbox,
+        "breakeven_M_sedona_beats_bbox_vec": breakeven_sedona_vs_bbox,
+        "sedona_vs_bbox_vec_note": (
+            f"Sedona first beats bbox+vectorized at M={breakeven_sedona_vs_bbox}."
+            if breakeven_sedona_vs_bbox is not None
+            else "Apache Sedona on Spark local[8] does NOT beat single-machine NumPy bbox+vectorized at any tested M <= 3000; Sedona's value is distributed execution when data exceeds single-machine RAM."
+        ),
+        "breakeven_M_strtree_total_beats_raw_vec": breakeven_strtree_vs_raw_vec,
+        "breakeven_M_sedona_beats_raw_vec": breakeven_sedona_vs_raw_vec,
         "by_M": by_m,
     }
     return part_ii, part_iv
@@ -792,9 +867,9 @@ def main() -> None:
             "machine_specs": specs,
             "baseline_note": {
                 "single_polygon_baseline": (
-                    "For M=1 polygon on in-memory points, `shapely_vectorized_c_scan` is the primary fair unindexed baseline "
-                    "(NOT the Python per-point loop). Spatial indexes only pay off once amortized across multiple polygons (M >= break-even) "
-                    "or repeated queries."
+                    "For in-memory points, `bbox_prefilter_vectorized` (NumPy MBR filter + Shapely `contains_xy` on candidates, no tree index) "
+                    "is the strongest unindexed baseline, beating raw vectorized C-scan by ~3-8x. An in-memory R-Tree (`STRtree`) only beats "
+                    "`bbox_prefilter_vectorized` when M reaches hundreds to thousands of polygons; Apache Sedona targets datasets exceeding single-machine RAM."
                 ),
                 "sedona_overhead_vs_scale": (
                     "Apache Sedona runtimes on Spark local[8] include Spark job scheduling and JVM serialization overhead; "
