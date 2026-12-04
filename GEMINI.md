@@ -116,6 +116,8 @@ Mỗi dòng gồm: lỗi đã gặp → cách phát hiện → việc phải là
 83. **Lại có câu không có số đo trong bảng** (dòng "Độ đều diện tích (TP.HCM)" ghi S2 là "Rất đều toàn cầu", và tài liệu ghi H3 là "toàn cầu rất đều"; S2 chưa đo lần nào, còn diện tích ô H3 cùng một res chênh nhau khoảng 2 lần trên toàn cầu theo bảng thống kê của h3geo). → Ô nào chưa đo thì ghi "chưa đo", hoặc dẫn bảng thống kê chính thức. *(Lặp lại bài học 76, 81.)*
 84. ✅ **Nên tiếp tục làm:** SS.2c sửa đủ 5 mục. Seminar đã nối vào finalize, SUBMISSION và dist (reviewer chạy dry-run: 0 placeholder); có gate tự động quét ký tự thô trong PDF; 3 hình minh hoạ do script tự vẽ và đúng về thuật toán (reviewer kiểm Hilbert và Morton bằng code); slides bớt chữ, có bảng thật; JSON benchmark không bị đụng tới.
 
+85. ✅ **Nên tiếp tục làm:** SS.2d sửa đúng phạm vi. Ô chưa đo ghi "chưa đo" thay vì đoán; cảnh báo về thứ tự chốt được đặt đúng chỗ người làm sẽ đọc (SUBMISSION); lỗi được khoá bằng test hồi quy (finalize ở dry-run → export → 0 placeholder cả trong md lẫn PDF), test chỉ ghi vào /tmp và tự dọn. Reviewer chạy lại: 25/25, repo không đổi.
+
 ## Môi trường
 - Spark chạy **local mode** (`local[8]`, driver memory 10g), JDK 17, Python 3.11 venv.
 - Raw data: `data/raw/` · Lake: `data/lake/` · Kết quả nhỏ: `results/` (được commit).

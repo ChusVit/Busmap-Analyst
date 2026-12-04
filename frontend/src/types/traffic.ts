@@ -84,6 +84,7 @@ export interface GridCellFeatureProperties {
   label: string;
   display_color: string;
   display_opacity: number;
+  sort_key: number;
   level: CongestionLevel;
   confidence: ConfidenceLevel;
   speed_kmh: number;
@@ -109,11 +110,37 @@ export interface GridGeoJSON {
 }
 
 export const CONGESTION_COLORS: Record<CongestionLevel, string> = {
-  free_flow: '#10b981',
-  moderate: '#f59e0b',
+  free_flow: '#60a5fa',
+  moderate: '#facc15',
   congested: '#f97316',
-  severe: '#ef4444',
+  severe: '#b91c1c',
 };
+
+export const CONGESTION_OPACITY: Record<CongestionLevel, number> = {
+  free_flow: 0.25,
+  moderate: 0.55,
+  congested: 0.7,
+  severe: 0.9,
+};
+
+export const CONGESTION_SORT_KEY: Record<CongestionLevel, number> = {
+  free_flow: 1,
+  moderate: 2,
+  congested: 3,
+  severe: 4,
+};
+
+export function classifyCongestionLevel(
+  rValue: number,
+  thresholds?: ThresholdsConfig | null,
+  fallback: CongestionLevel = 'moderate',
+): CongestionLevel {
+  if (!thresholds || !Number.isFinite(rValue)) return fallback;
+  if (rValue >= thresholds.free_flow_min) return 'free_flow';
+  if (rValue >= thresholds.moderate_min) return 'moderate';
+  if (rValue >= thresholds.congested_min) return 'congested';
+  return 'severe';
+}
 
 export const CONGESTION_LABELS: Record<CongestionLevel, string> = {
   free_flow: 'Thông thoáng',

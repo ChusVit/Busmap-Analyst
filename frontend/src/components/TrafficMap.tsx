@@ -68,20 +68,12 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         id: 'traffic-cells-fill',
         type: 'fill',
         source: 'traffic-cells',
+        layout: {
+          'fill-sort-key': ['get', 'sort_key'],
+        },
         paint: {
           'fill-color': ['get', 'display_color'],
           'fill-opacity': ['get', 'display_opacity'],
-        },
-      });
-
-      map.addLayer({
-        id: 'traffic-cells-outline',
-        type: 'line',
-        source: 'traffic-cells',
-        paint: {
-          'line-color': '#0f172a',
-          'line-width': 0.5,
-          'line-opacity': 0.25,
         },
       });
 

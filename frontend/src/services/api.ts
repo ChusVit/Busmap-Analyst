@@ -1,6 +1,9 @@
 import {
   ApiMeta,
+  classifyCongestionLevel,
   CONGESTION_COLORS,
+  CONGESTION_OPACITY,
+  CONGESTION_SORT_KEY,
   ConfidenceLevel,
   CongestionLevel,
   GridConfig,
@@ -67,12 +70,22 @@ export function cellIdToPolygonCoords(cellId: string, grid: GridConfig): number[
   ];
 }
 
-export function buildLiveCellsGeoJSON(cells: LiveCell[], grid: GridConfig): GridGeoJSON {
+export function buildLiveCellsGeoJSON(
+  cells: LiveCell[],
+  grid: GridConfig,
+  thresholds?: ThresholdsConfig | null,
+  hideFreeFlow = false,
+): GridGeoJSON {
   const features: GridGeoJSON['features'] = [];
   for (const c of cells) {
     const coords = cellIdToPolygonCoords(c.cell_id, grid);
     if (!coords) continue;
-    const lvl = c.congestion_level as CongestionLevel;
+    const lvl = classifyCongestionLevel(
+      c.r_stream,
+      thresholds,
+      c.congestion_level as CongestionLevel,
+    );
+    if (hideFreeFlow && lvl === 'free_flow') continue;
     const conf = c.confidence as ConfidenceLevel;
     features.push({
       type: 'Feature',
@@ -82,7 +95,8 @@ export function buildLiveCellsGeoJSON(cells: LiveCell[], grid: GridConfig): Grid
         cell_id: c.cell_id,
         label: c.cell_label || c.cell_id,
         display_color: CONGESTION_COLORS[lvl] || CONGESTION_COLORS.moderate,
-        display_opacity: conf === 'high' ? 0.82 : conf === 'medium' ? 0.62 : 0.42,
+        display_opacity: CONGESTION_OPACITY[lvl] ?? CONGESTION_OPACITY.moderate,
+        sort_key: CONGESTION_SORT_KEY[lvl] ?? CONGESTION_SORT_KEY.moderate,
         level: lvl,
         confidence: conf,
         speed_kmh: c.stream_v_kmh,
@@ -94,6 +108,7 @@ export function buildLiveCellsGeoJSON(cells: LiveCell[], grid: GridConfig): Grid
       },
     });
   }
+  features.sort((a, b) => a.properties.sort_key - b.properties.sort_key);
   return { type: 'FeatureCollection', features };
 }
 
@@ -117,7 +132,8 @@ export function buildHotspotCellsGeoJSON(
         cell_id: cid,
         label: String(r.cell_label || cid),
         display_color: CONGESTION_COLORS.severe,
-        display_opacity: 0.78,
+        display_opacity: CONGESTION_OPACITY.severe,
+        sort_key: CONGESTION_SORT_KEY.severe,
         level: 'severe',
         confidence: 'high',
         speed_kmh: Number(r.mean_v_sm_kmh ?? r.peak_v_sm_kmh ?? 0),

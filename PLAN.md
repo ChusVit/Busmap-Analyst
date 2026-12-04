@@ -581,6 +581,45 @@ Yêu cầu: chủ đề **khác 10 bài giảng**, được phép lấy từ min
 
 ---
 
+### PHASE 11 — Giao diện v2: dễ nhìn hơn và có chế độ hành động (P1, thêm sau góp ý của nhóm ngày 04/12)
+
+Góp ý của nhóm khi xem dashboard:
+- Màu đậm, khó nhìn; chỉ nên để đỏ cho kẹt nặng.
+- Trục thời gian không chạy.
+- Đường xe chạy hiện thành ô vuông; không xem được từng tuyến.
+- Insight chỉ hiển thị số liệu, chưa giải quyết vấn đề gì.
+
+Sự thật dữ liệu cần nhớ:
+- `pings` **không có mã tuyến**, chỉ có `vehicle`/`driver` (report §9). Vì vậy chỉ xem được **từng xe**, không xem được từng tuyến.
+- Ô vuông 0.0025° là đơn vị phân tích của RQ1. Map-matching nằm ở phần hướng phát triển (§10).
+- `cell_state_history` có lịch sử theo từng run: `s7b_soak_0401` (01/04, 04:50–21:55, 206 cửa sổ) và `live_demo_2025-04-27` (27/04, 06:50–09:55, 38 cửa sổ).
+- `predictions_sample.parquet` chỉ có ngày 18/04 (20,000 dòng).
+
+**S11.1 Màu & độ đọc (P0)**
+- Thông thoáng: xanh dương nhạt, độ mờ thấp, có nút ẩn.
+- Chậm: vàng. Ùn tắc: cam.
+- Kẹt nặng: đỏ đậm, đặt lớp trên cùng.
+- Bỏ viền đen của ô.
+- Ngưỡng màu vẫn lấy từ config.
+
+**S11.2 Phát lại theo thời gian (P0)**
+- Thanh trượt và nút Play/Pause trên `cell_state_history`, chọn run/ngày.
+- Hiện rõ trạng thái "Live (đang replay)" hoặc "Phát lại lịch sử".
+- KPI tính lại theo đúng cửa sổ đang xem.
+
+**S11.3 Hành trình từng xe (P0)**
+- Chọn `vehicle` → vẽ polyline từ `pings` trong khoảng giờ đã chọn, tô màu theo tốc độ đoạn.
+- Ghi rõ "dữ liệu không có mã tuyến".
+
+**S11.4 Chế độ hành động (P0/P1)**
+- (a) Điểm nóng cần xử lý (RQ3): danh sách theo delay/lượt; bấm vào thì bay tới ô; hiện giờ hay kẹt.
+- (b) Sự kiện 30/04 (RQ4): ô mất lượt/tăng lượt do phân luồng.
+- (c) Cảnh báo bất thường: ô live có r thấp hơn hẳn mức lịch sử cùng slot.
+- (d, P1) Dự báo +15/+30 phút: chỉ cho ngày thuộc tập test, có ghi rõ.
+- Mọi số lấy từ `results/` hoặc API, không gõ tay.
+
+Gate: test API cho endpoint mới; ảnh chụp từ trình duyệt thật; cập nhật hình dashboard trong report/slides bằng script.
+
 ### PHASE 10 — Đóng gói & nộp bài  (P0)
 
 **S10.1 Repo sạch**: README viết lại (goal, RQ, cách chạy từng phase, cấu trúc, cách lấy dataset); không có `.env`/secret; không có raw data; tag `v1.0-final`.
@@ -707,3 +746,5 @@ VẤN ĐỀ / CÂU HỎI:
 | 04/12/2026 | SS.2a-fix | Baseline công bằng (quét vector hoá), lưới vuông cùng diện tích (73.71%), gán ô đo cả numpy lẫn vòng lặp Python, bài đo (iv) M ∈ {1, 10, 100, 1000}, DOI đã tra Crossref, `baseline_note` | REVIEW SS.2a-fix: **PASS**, còn sửa nhỏ, gộp vào bước SS.2b. Reviewer tự dựng lại 1000 buffer (seed 42): số cặp khớp tuyệt đối ở cả 4 mức M; định nghĩa (i') khớp `03_coverage.json`. **Đính chính của reviewer:** đề SS.2a-fix chưa yêu cầu baseline lọc bbox rồi quét vector hoá (không cần cây chỉ mục). Reviewer đo được 0.0055 / 0.026 / 0.26 / 2.53 s, nên STRtree chỉ thắng ở M=1000 và Sedona chưa thắng ở mức M nào trên 1 máy. Còn sửa: thời gian dựng STRtree mới đo 1 lần; tên bài báo thiếu phần subtitle của Crossref; slide 2 gọi buffer quanh ping ngẫu nhiên là "vùng trạm" |
 | 04/12/2026 | SS.2a-fix2, SS.2b | Thêm baseline lọc bbox, M tối đa 3000, thời gian dựng STRtree lấy TB 3 lần; `build_seminar.py` sinh slides.pdf (15 trang), document.pdf (8 trang), video_script.md và biểu đồ log-log | REVIEW SS.2b: **số liệu PASS, đóng gói/trình bày chưa đạt → SS.2c**. Reviewer dựng lại mẫu 3000 buffer: số cặp khớp tuyệt đối ở cả 6 mức M; thời gian lọc bbox khớp 1–3%; mọi số trên slides khớp JSON. Các lỗi: (1) `finalize_placeholders.py` chỉ điền report/, nên slides/tài liệu seminar sẽ nộp kèm placeholder; D5/D6 trong SUBMISSION chưa trỏ tới file; (2) LaTeX thô (`$M$`, `$\sqrt{2}d$`, `\text{}`) ở document.pdf trang 1–4, và dấu backtick hiện nguyên ở slide 10/13/14/15; (3) 13/15 slide chỉ có chữ; slide 8 "Bảng so sánh" không phải bảng; hình ở slide 12/13 quá nhỏ; (4) slide 14 khuyên "H3 filter + refine" cho M ≥ 300 nhưng chưa đo; "hơn 100 hàm ST_*" không có nguồn |
 | 04/12/2026 | SS.2c | Nối seminar vào finalize, SUBMISSION và `make dist`; gate ký tự thô cho PDF; thêm 3 hình minh hoạ (hàng xóm vuông/lục giác, Z-order/Hilbert 8×8, filter-and-refine của Sedona); bảng thật ở slide 8/11; hình lớn ở slide 12/13; slide 14 chỉ giữ khuyến nghị có số đo | REVIEW SS.2c: **PASS**. Reviewer tự chạy dry-run finalize: 0 placeholder trên report/ và seminar/, repo không đổi. Zip f40aba1 có đủ seminar/, không có team.yaml. Trích chữ từ PDF: 0 LaTeX, 0 backtick. Kiểm bằng code: đường Hilbert phủ đủ 64 ô với mọi bước dài 1; Z-order đúng phép trộn bit, có 7 bước nhảy xa (khớp 7 đường đỏ). JSON benchmark không đổi. Còn 2 lỗi rất nhỏ cho SS.2d: bảng so sánh ghi S2 "rất đều toàn cầu" và H3 "toàn cầu rất đều" mà không có số đo; SUBMISSION chưa cảnh báo không chạy lại `build_seminar.py` đầy đủ sau khi finalize (sẽ sinh lại placeholder) |
+| 04/12/2026 | SS.2d | Dòng "Độ đều diện tích (đo tại TP.HCM)": S2 ghi "chưa đo", bỏ câu "toàn cầu rất đều"; SUBMISSION cảnh báo chỉ dùng `--export-pdfs-only` sau finalize; thêm test hồi quy `test_finalize_seminar.py` | REVIEW SS.2d: **PASS — Track S xong phần kỹ thuật**. Reviewer chạy `make test`: 25/25, working tree vẫn sạch (test chỉ ghi vào /tmp); grep 0 câu "rất đều"; benchmark JSON không đổi. Còn chờ nhóm: điền team.yaml → finalize → quay 2 video → điền link → make dist → tag v1.0-final → push → nộp LMS |
+| 04/12/2026 | Phase 11 | Nhóm góp ý UI: màu khó nhìn, thời gian không chạy, ô vuông, không xem được tuyến, insight chưa ra hành động | Lập S11.1–S11.4; dữ liệu không có mã tuyến nên chỉ xem được từng xe; phát lại dựa trên cell_state_history |

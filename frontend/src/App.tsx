@@ -27,6 +27,7 @@ export default function App() {
   const [liveData, setLiveData] = useState<LiveTrafficResponse | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [selectedCell, setSelectedCell] = useState<GridCellFeatureProperties | null>(null);
+  const [hideFreeFlow, setHideFreeFlow] = useState<boolean>(true);
   const [showParadeZone, setShowParadeZone] = useState<boolean>(true);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string>('');
 
@@ -60,8 +61,13 @@ export default function App() {
 
   const liveGeoJSON = useMemo(() => {
     if (!liveData || !grid) return null;
-    return buildLiveCellsGeoJSON(liveData.cells, grid);
-  }, [liveData, grid]);
+    return buildLiveCellsGeoJSON(liveData.cells, grid, thresholds, hideFreeFlow);
+  }, [liveData, grid, thresholds, hideFreeFlow]);
+
+  const freeFlowCount = useMemo(() => {
+    if (!liveData) return 0;
+    return liveData.summary.by_level?.free_flow || 0;
+  }, [liveData]);
 
   const congestedCount = useMemo(() => {
     if (!liveData) return 0;
@@ -180,15 +186,27 @@ export default function App() {
                 </span>
               </div>
 
-              <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={showParadeZone}
-                  onChange={(e) => setShowParadeZone(e.target.checked)}
-                  className="rounded text-violet-600"
-                />
-                <span>Hiện vùng cấm đường lễ 30/04 (polygon)</span>
-              </label>
+              <div className="space-y-1.5 pt-1">
+                <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={hideFreeFlow}
+                    onChange={(e) => setHideFreeFlow(e.target.checked)}
+                    className="rounded text-blue-500"
+                  />
+                  <span>Ẩn ô thông thoáng ({freeFlowCount} ô)</span>
+                </label>
+
+                <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showParadeZone}
+                    onChange={(e) => setShowParadeZone(e.target.checked)}
+                    className="rounded text-violet-600"
+                  />
+                  <span>Hiện vùng cấm đường lễ 30/04 (polygon)</span>
+                </label>
+              </div>
 
               <div className="text-[10px] text-slate-400">
                 Nguồn: <code>{liveData._meta.source.file}</code> · Cập nhật {lastRefreshedAt}
@@ -261,7 +279,7 @@ export default function App() {
             </div>
           )}
 
-          <TrafficLegend thresholds={thresholds} />
+          <TrafficLegend thresholds={thresholds} hideFreeFlow={hideFreeFlow} />
         </>
       ) : (
         <InsightsView grid={grid} />
