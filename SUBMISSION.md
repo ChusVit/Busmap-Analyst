@@ -1,6 +1,6 @@
 # CO5135 Big Data — Submission Checklist (S10.3)
 
-> *(Sinh tự động bởi `scripts/build_submission.py` tại commit `f40aba1`. Tag `v1.0-final` **CHƯA** được tạo cho tới khi nhóm hoàn tất các mục bên dưới.)*
+> *(Sinh tự động bởi `scripts/build_submission.py` tại commit `8e46aa8`. Tag `v1.0-final` **CHƯA** được tạo cho tới khi nhóm hoàn tất các mục bên dưới.)*
 
 ---
 
@@ -8,9 +8,9 @@
 
 | Mã | Hạng mục | Trạng thái | Đường dẫn file | Thông tin nhóm cần điền |
 |---|---|---|---|---|
-| **D1** | Báo cáo Mini-project (`CO5135_MiniProject_Final_<Nhom>.pdf`) | [ ] Bản nháp sẵn sàng (chờ điền placeholder & đổi tên nộp) | `report/final_report.pdf` (17 pages, 3.59 MB) | Tên nhóm `<Nhom>`, GVHD, ngôn ngữ, phân công, thay đổi so với Milestone 1 |
+| **D1** | Báo cáo Mini-project (`CO5135_MiniProject_Final_<Nhom>.pdf`) | [ ] Bản nháp sẵn sàng (chờ điền placeholder & đổi tên nộp) | `report/final_report.pdf` (17 pages, 3.41 MB) | Tên nhóm `<Nhom>`, GVHD, ngôn ngữ, phân công, thay đổi so với Milestone 1 |
 | **D2** | Source code (GitHub tag `v1.0-final` + file `.zip`) | [ ] Chờ tạo tag sau khi chốt D1/D3 | `dist/hcmc-traffic-platform-<sha>.zip` (sinh bằng `make dist`) | Link GitHub: `<NHÓM ĐIỀN LINK GITHUB>` |
-| **D3** | Slides Mini-project (PDF) | [ ] Bản nháp sẵn sàng (chờ điền placeholder) | `report/slides.pdf` (13 pages, 2.62 MB) | GVHD, tên & MSSV thành viên, ngôn ngữ |
+| **D3** | Slides Mini-project (PDF) | [ ] Bản nháp sẵn sàng (chờ điền placeholder) | `report/slides.pdf` (13 pages, 2.43 MB) | GVHD, tên & MSSV thành viên, ngôn ngữ |
 | **D4** | Video Mini-project (YouTube unlisted / Drive anyone-with-link) | [ ] Chờ nhóm quay & kiểm ẩn danh | Kịch bản: `report/video_script.md` | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
 | **D5** | Slides & Tài liệu Seminar (Track S — Spatial Indexing: Geohash/S2/H3 + Sedona) | [ ] Bản nháp sẵn sàng (chờ điền placeholder) | `seminar/slides.pdf` (15 pages, 1.55 MB) · `seminar/document.pdf` (9 pages, 1.81 MB) | GVHD, tên & MSSV thành viên, ngôn ngữ (điền qua `team.yaml`) |
 | **D6** | Video Seminar (Track S — riêng với D4) | [ ] Chờ nhóm quay & kiểm ẩn danh | Kịch bản: `seminar/video_script.md` | Link video: `<NHÓM ĐIỀN LINK>` · Người trình bày: `<NHÓM ĐIỀN TÊN>` · Đã test ẩn danh: `[ ]` |
