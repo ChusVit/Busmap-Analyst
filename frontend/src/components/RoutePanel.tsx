@@ -152,11 +152,17 @@ export const RoutePanel: React.FC<RoutePanelProps> = ({
         </div>
       )}
 
-      <div className="text-[10px] text-slate-500 bg-slate-50/90 rounded-lg px-2.5 py-1.5 border border-slate-200/70">
-        Tuyến của xe nhiều tuyến được gán theo độ trùng hành trình (Jaccard).
-        {detail?.route.median_jaccard != null && (
-          <span> · Jaccard trung vị: {detail.route.median_jaccard.toFixed(2)}</span>
-        )}
+      <div className="text-[10px] text-slate-500 bg-slate-50/90 rounded-lg px-2.5 py-1.5 border border-slate-200/70 space-y-1">
+        <div>
+          Tuyến của xe nhiều tuyến được gán theo độ trùng hành trình (Jaccard).
+          {detail?.route.median_jaccard != null && (
+            <span> · Jaccard trung vị: {detail.route.median_jaccard.toFixed(2)}</span>
+          )}
+        </div>
+        <div className="text-slate-400">
+          Lộ trình giữ nguyên theo <code>vehicle_route_mapping.csv</code> (một số mã tuyến gốc gồm
+          nhiều nhánh/cụm xe khác nhau).
+        </div>
       </div>
     </div>
   );
