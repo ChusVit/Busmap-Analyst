@@ -482,7 +482,7 @@ def main() -> None:
                 for k, v in piece_agg.items()
             ]
         )
-        tmp_pieces_path = out_dir / "_tmp_pieces.parquet"
+        tmp_pieces_path = out_dir / "tmp_pieces.parquet"
         pieces_pdf.to_parquet(tmp_pieces_path, index=False)
 
         merged_pieces = (
