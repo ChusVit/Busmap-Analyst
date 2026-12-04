@@ -3,14 +3,21 @@ import maplibregl from 'maplibre-gl';
 import {
   CONGESTION_LABELS,
   CongestionLevel,
+  DisplayMode,
   GridCellFeatureProperties,
   GridGeoJSON,
+  StyledRouteNetworkGeoJSON,
 } from '../types/traffic';
 
 interface TrafficMapProps {
   geojson: GridGeoJSON | null;
+  routeNetworkGeoJSON?: StyledRouteNetworkGeoJSON | null;
+  routeVehiclesGeoJSON?: { type: 'FeatureCollection'; features: any[] } | null;
+  displayMode?: DisplayMode;
   paradePolygon?: Array<[number, number]>;
   showParadePolygon?: boolean;
+  fitBoundsTarget?: [number, number, number, number] | null;
+  flyToTarget?: { center: [number, number]; zoom?: number; ts: number } | null;
   heightClass?: string;
   onSelectCell?: (props: GridCellFeatureProperties) => void;
 }
@@ -23,8 +30,13 @@ const EMPTY_FC = { type: 'FeatureCollection' as const, features: [] };
 
 export const TrafficMap: React.FC<TrafficMapProps> = ({
   geojson,
+  routeNetworkGeoJSON = null,
+  routeVehiclesGeoJSON = null,
+  displayMode = 'cells',
   paradePolygon,
   showParadePolygon = true,
+  fitBoundsTarget = null,
+  flyToTarget = null,
   heightClass = 'w-full h-full',
   onSelectCell,
 }) => {
@@ -35,8 +47,12 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   onSelectRef.current = onSelectCell;
   const geojsonRef = useRef(geojson);
   geojsonRef.current = geojson;
-  const paradeRef = useRef(paradePolygon);
-  paradeRef.current = paradePolygon;
+  const routeNetRef = useRef(routeNetworkGeoJSON);
+  routeNetRef.current = routeNetworkGeoJSON;
+  const routeVehRef = useRef(routeVehiclesGeoJSON);
+  routeVehRef.current = routeVehiclesGeoJSON;
+  const displayModeRef = useRef(displayMode);
+  displayModeRef.current = displayMode;
   const [mapLoaded, setMapLoaded] = useState(false);
 
   useEffect(() => {
@@ -59,6 +75,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
     popupRef.current = popup;
 
     map.on('load', () => {
+      // 1. 275m Grid Cells Layer
       map.addSource('traffic-cells', {
         type: 'geojson',
         data: (geojsonRef.current as any) || EMPTY_FC,
@@ -70,6 +87,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         source: 'traffic-cells',
         layout: {
           'fill-sort-key': ['get', 'sort_key'],
+          visibility: displayModeRef.current === 'cells' ? 'visible' : 'none',
         },
         paint: {
           'fill-color': ['get', 'display_color'],
@@ -77,6 +95,125 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         },
       });
 
+      // 2. Route Network Continuous Line Layer (S11.2)
+      map.addSource('route-network', {
+        type: 'geojson',
+        data: (routeNetRef.current as any) || EMPTY_FC,
+      });
+
+      // Crisp white halo casing under the selected route so it pops out unmistakably
+      map.addLayer({
+        id: 'route-network-selected-casing',
+        type: 'line',
+        source: 'route-network',
+        filter: ['==', ['get', 'is_selected'], 1],
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round',
+          visibility: displayModeRef.current === 'routes' ? 'visible' : 'none',
+        },
+        paint: {
+          'line-color': '#ffffff',
+          'line-opacity': 0.92,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 6.5, 13, 10.5, 16, 15.5],
+        },
+      });
+
+      map.addLayer({
+        id: 'route-network-lines',
+        type: 'line',
+        source: 'route-network',
+        layout: {
+          'line-cap': 'round',
+          'line-join': 'round',
+          'line-sort-key': ['get', 'sort_key'],
+          visibility: displayModeRef.current === 'routes' ? 'visible' : 'none',
+        },
+        paint: {
+          'line-color': ['get', 'display_color'],
+          'line-opacity': ['get', 'display_opacity'],
+          'line-width': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            10,
+            [
+              '+',
+              ['case', ['==', ['get', 'is_selected'], 1], 1.6, 0],
+              [
+                'match',
+                ['get', 'level'],
+                'severe',
+                2.8,
+                'congested',
+                2.1,
+                'moderate',
+                1.6,
+                'free_flow',
+                1.2,
+                0.8,
+              ],
+            ],
+            13,
+            [
+              '+',
+              ['case', ['==', ['get', 'is_selected'], 1], 2.4, 0],
+              [
+                'match',
+                ['get', 'level'],
+                'severe',
+                5.4,
+                'congested',
+                3.9,
+                'moderate',
+                2.8,
+                'free_flow',
+                2.2,
+                1.3,
+              ],
+            ],
+            16,
+            [
+              '+',
+              ['case', ['==', ['get', 'is_selected'], 1], 3.2, 0],
+              [
+                'match',
+                ['get', 'level'],
+                'severe',
+                9.0,
+                'congested',
+                6.4,
+                'moderate',
+                4.6,
+                'free_flow',
+                3.4,
+                2.0,
+              ],
+            ],
+          ],
+        },
+      });
+
+      // 3. Selected Route Active Vehicles Layer (S11.2)
+      map.addSource('route-vehicles', {
+        type: 'geojson',
+        data: (routeVehRef.current as any) || EMPTY_FC,
+      });
+
+      map.addLayer({
+        id: 'route-vehicles-dots',
+        type: 'circle',
+        source: 'route-vehicles',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 13, 6.5, 16, 9],
+          'circle-color': '#0f766e',
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2,
+          'circle-opacity': 0.95,
+        },
+      });
+
+      // 4. Parade Closure Polygon
       map.addSource('parade-zone', {
         type: 'geojson',
         data: EMPTY_FC,
@@ -93,6 +230,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         },
       });
 
+      // Hover tooltips — Grid cells
       map.on('mousemove', 'traffic-cells-fill', (e) => {
         map.getCanvas().style.cursor = 'pointer';
         const feat = e.features?.[0];
@@ -128,6 +266,60 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         onSelectRef.current(feat.properties as unknown as GridCellFeatureProperties);
       });
 
+      // Hover tooltips — Route network lines
+      map.on('mousemove', 'route-network-lines', (e) => {
+        map.getCanvas().style.cursor = 'pointer';
+        const feat = e.features?.[0];
+        if (!feat || !feat.properties) return;
+        const p = feat.properties as Record<string, any>;
+        const lvl = String(p.level || 'no_data');
+        const lvlLabel =
+          lvl === 'no_data'
+            ? 'Không có dữ liệu cửa sổ'
+            : CONGESTION_LABELS[lvl as CongestionLevel] || lvl;
+        const speedLine =
+          lvl !== 'no_data' && p.speed_kmh != null && p.v_ff_kmh != null
+            ? `<div><b>${Number(p.speed_kmh).toFixed(1)} km/h</b> / v_ff ${Number(p.v_ff_kmh).toFixed(1)} km/h (r=${Number(p.r_value).toFixed(2)})</div>`
+            : `<div style="color:#64748b">Chưa có xe đi qua ô trung điểm trong cửa sổ này</div>`;
+        const html = `
+          <div style="font-family:system-ui,sans-serif;font-size:12px;line-height:1.4;min-width:195px">
+            <div style="font-weight:700;color:#0f172a">${p.cell_label || p.cell_id}</div>
+            <div style="font-size:10px;color:#0f766e;font-weight:700;margin-bottom:3px">Tuyến: ${p.routes_label}</div>
+            ${speedLine}
+            <div>Mức: <b>${lvlLabel}</b></div>
+            <div style="font-size:10px;color:#64748b">Ô trung điểm: ${p.cell_id} · n_obs=${p.n_obs}</div>
+          </div>
+        `;
+        popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+      });
+
+      map.on('mouseleave', 'route-network-lines', () => {
+        map.getCanvas().style.cursor = '';
+        popup.remove();
+      });
+
+      // Hover tooltips — Active vehicles
+      map.on('mousemove', 'route-vehicles-dots', (e) => {
+        map.getCanvas().style.cursor = 'pointer';
+        const feat = e.features?.[0];
+        if (!feat || !feat.properties) return;
+        const p = feat.properties as Record<string, any>;
+        const html = `
+          <div style="font-family:system-ui,sans-serif;font-size:12px;line-height:1.4;min-width:170px">
+            <div style="font-weight:700;color:#0f766e">Xe ${p.vehicle_short}…</div>
+            <div>Tốc độ ping cuối: <b>${Number(p.speed_kmh).toFixed(1)} km/h</b></div>
+            <div style="font-size:10px;color:#475569">${p.datetime_ict}</div>
+            <div style="font-size:10px;color:#64748b">Gán tuyến: ${p.assignment_method}</div>
+          </div>
+        `;
+        popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+      });
+
+      map.on('mouseleave', 'route-vehicles-dots', () => {
+        map.getCanvas().style.cursor = '';
+        popup.remove();
+      });
+
       setMapLoaded(true);
     });
 
@@ -140,6 +332,34 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
     };
   }, []);
 
+  // Update layer visibilities when displayMode changes
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    if (map.getLayer('traffic-cells-fill')) {
+      map.setLayoutProperty(
+        'traffic-cells-fill',
+        'visibility',
+        displayMode === 'cells' ? 'visible' : 'none',
+      );
+    }
+    if (map.getLayer('route-network-selected-casing')) {
+      map.setLayoutProperty(
+        'route-network-selected-casing',
+        'visibility',
+        displayMode === 'routes' ? 'visible' : 'none',
+      );
+    }
+    if (map.getLayer('route-network-lines')) {
+      map.setLayoutProperty(
+        'route-network-lines',
+        'visibility',
+        displayMode === 'routes' ? 'visible' : 'none',
+      );
+    }
+    map.triggerRepaint();
+  }, [displayMode, mapLoaded]);
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
@@ -149,6 +369,49 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
       map.triggerRepaint();
     }
   }, [geojson, mapLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    const src = map.getSource('route-network') as maplibregl.GeoJSONSource | undefined;
+    if (src) {
+      src.setData((routeNetworkGeoJSON as any) || EMPTY_FC);
+      map.triggerRepaint();
+    }
+  }, [routeNetworkGeoJSON, mapLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    const src = map.getSource('route-vehicles') as maplibregl.GeoJSONSource | undefined;
+    if (src) {
+      src.setData((routeVehiclesGeoJSON as any) || EMPTY_FC);
+      map.triggerRepaint();
+    }
+  }, [routeVehiclesGeoJSON, mapLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded || !fitBoundsTarget) return;
+    const [minLng, minLat, maxLng, maxLat] = fitBoundsTarget;
+    map.fitBounds(
+      [
+        [minLng, minLat],
+        [maxLng, maxLat],
+      ],
+      { padding: { top: 90, bottom: 110, left: 360, right: 370 }, maxZoom: 14.5, duration: 650 },
+    );
+  }, [fitBoundsTarget, mapLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded || !flyToTarget) return;
+    map.flyTo({
+      center: flyToTarget.center,
+      zoom: flyToTarget.zoom ?? 15.2,
+      duration: 650,
+    });
+  }, [flyToTarget, mapLoaded]);
 
   useEffect(() => {
     const map = mapRef.current;

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import routes_analytics, routes_meta, routes_traffic
+from app.api import routes_analytics, routes_meta, routes_routes, routes_traffic
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -26,6 +26,7 @@ app.add_middleware(
 
 app.include_router(routes_meta.router)
 app.include_router(routes_traffic.router)
+app.include_router(routes_routes.router)
 app.include_router(routes_analytics.router)
 
 

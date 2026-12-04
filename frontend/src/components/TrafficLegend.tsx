@@ -8,6 +8,7 @@ import {
 interface TrafficLegendProps {
   thresholds: ThresholdsConfig | null;
   hideFreeFlow?: boolean;
+  showNoData?: boolean;
 }
 
 const PCT_FACTOR = 100;
@@ -15,6 +16,7 @@ const PCT_FACTOR = 100;
 export const TrafficLegend: React.FC<TrafficLegendProps> = ({
   thresholds,
   hideFreeFlow = false,
+  showNoData = false,
 }) => {
   if (!thresholds) return null;
 
@@ -71,6 +73,12 @@ export const TrafficLegend: React.FC<TrafficLegendProps> = ({
           />
           &lt;{congPct}% Kẹt nặng
         </span>
+        {showNoData && (
+          <span className="flex items-center gap-1.5 text-slate-500">
+            <span className="w-3 h-1 rounded-full bg-slate-400/60" />
+            Chưa có dữ liệu
+          </span>
+        )}
       </div>
       <div className="text-[10px] text-slate-500">
         Độ đậm tăng theo mức ùn tắc (0.25 → 0.90), kẹt nặng lớp trên cùng · Tin cậy (popup): Cao ≥

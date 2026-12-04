@@ -26,14 +26,27 @@ REQUIRED_META_KEYS = ("script", "git_sha", "generated_at", "config_hash")
 # (e.g., Phase 4-6 analytical thresholds or Phase 8 serving.live_staleness_minutes).
 # Per project rules, _meta is NEVER hand-edited; runtime_s and rows_in are read from _meta.
 UPSTREAM_CONFIG_REASONS: Dict[str, str] = {
-    "01_data_profile.json": "Raw profiling; unaffected by downstream Phase 2-8 config keys",
-    "01_staging_counts.json": "Raw staging counts (Phase 1); unaffected by downstream Phase 2-8 config keys",
-    "02_etl_funnel.json": "Full ETL R1-R5; unaffected by downstream Phase 3-8 config keys",
-    "02_speed_validation.json": "S2.2 speed audit; unaffected by downstream Phase 3-8 config keys",
-    "03_cell_slot_summary.json": "S3.1 cell-slot aggregation; unaffected by downstream Phase 4-8 config keys",
-    "03_coverage.json": "S3.3 spatial/temporal coverage; unaffected by downstream Phase 4-8 config keys",
-    "04_baselines_summary.json": "S3.2 free-flow & historical baselines; unaffected by downstream Phase 4-8 config keys",
-    "rq2/features_summary.json": "S6.1b LODO feature table; only serving.live_staleness_minutes added afterwards",
+    "00_raw_inventory.json": "Raw inventory; unaffected by Phase 11 route_networks config keys",
+    "01_data_profile.json": "Raw profiling; unaffected by downstream Phase 2-11 config keys",
+    "01_staging_counts.json": "Raw staging counts (Phase 1); unaffected by downstream Phase 2-11 config keys",
+    "02_etl_funnel.json": "Full ETL R1-R5; unaffected by downstream Phase 3-11 config keys",
+    "02_speed_validation.json": "S2.2 speed audit; unaffected by downstream Phase 3-11 config keys",
+    "03_cell_slot_summary.json": "S3.1 cell-slot aggregation; unaffected by downstream Phase 4-11 config keys",
+    "03_coverage.json": "S3.3 spatial/temporal coverage; unaffected by downstream Phase 4-11 config keys",
+    "03_method_evidence.json": "S3.4 method evidence; unaffected by Phase 11 route_networks config keys",
+    "04_baselines_summary.json": "S3.2 free-flow & historical baselines; unaffected by downstream Phase 4-11 config keys",
+    "07_streaming_metrics.json": "Phase 7 streaming metrics; unaffected by Phase 11 route_networks config keys",
+    "08_live_snapshot.json": "Phase 8 live snapshot; unaffected by Phase 11 route_networks config keys",
+    "rq1/dwell_filter_effect.json": "Phase 4 RQ1; unaffected by Phase 11 route_networks config keys",
+    "rq1/sensitivity_threshold.json": "Phase 4 RQ1; unaffected by Phase 11 route_networks config keys",
+    "rq1/time_of_day_profile.json": "Phase 4 RQ1; unaffected by Phase 11 route_networks config keys",
+    "rq1/validation_s42.json": "Phase 4 RQ1; unaffected by Phase 11 route_networks config keys",
+    "rq2/feature_importance.json": "Phase 6 RQ2; unaffected by Phase 11 route_networks config keys",
+    "rq2/features_summary.json": "S6.1b LODO feature table; unaffected by Phase 8/11 config keys",
+    "rq2/metrics.json": "Phase 6 RQ2; unaffected by Phase 11 route_networks config keys",
+    "rq3/rq3_summary.json": "Phase 5 RQ3; unaffected by Phase 11 route_networks config keys",
+    "rq4/rq4_summary.json": "Phase 5 RQ4; unaffected by Phase 11 route_networks config keys",
+    "seminar/ss2a_spatial_benchmark.json": "Track S seminar benchmark; unaffected by Phase 11 route_networks config keys",
 }
 
 

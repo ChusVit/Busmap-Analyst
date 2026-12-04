@@ -139,3 +139,118 @@ def test_live_endpoint_filters_stale_and_other_date_and_weights_by_pings():
         db.close()
         trans.rollback()
         conn.close()
+
+
+def test_history_runs_and_window_uses_same_ping_weighted_kpi_rule():
+    """S11.2: Verify /history/runs and /history deduplicate updates & compute ping-weighted KPI."""
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy import text
+    from app.core.database import SessionLocal, get_db
+
+    ict = timezone(timedelta(hours=7))
+    t0 = datetime(2025, 4, 1, 7, 30, tzinfo=ict)
+    t1 = datetime(2025, 4, 1, 7, 45, tzinfo=ict)
+    ing_old = datetime(2025, 4, 1, 7, 35, tzinfo=ict)
+    ing_new = datetime(2025, 4, 1, 7, 46, tzinfo=ict)
+
+    conn = SessionLocal.kw["bind"].connect()
+    trans = conn.begin()
+    db = SessionLocal(bind=conn)
+
+    def _override_db():
+        try:
+            yield db
+        finally:
+            pass
+
+    app.dependency_overrides[get_db] = _override_db
+    try:
+        db.execute(
+            text(
+                """
+                INSERT INTO cell_state_history
+                (run_id, replay_day, cell_id, date_vn, window_start, window_end,
+                 stream_v_kmh, v_ff_kmh, r_stream, congestion_level,
+                 n_buses, n_pings, confidence, ingested_at, e2e_latency_ms)
+                VALUES
+                ('test_s112_run', '2025-04-01', 'hcmc_169_148', '2025-04-01', :ws, :we,
+                 30.0, 30.0, 1.00, 'free_flow', 2, 10, 'medium', :ing_old, 900.0),
+                ('test_s112_run', '2025-04-01', 'hcmc_169_148', '2025-04-01', :ws, :we,
+                 12.0, 30.0, 0.40, 'congested', 3, 20, 'high', :ing_new, 950.0),
+                ('test_s112_run', '2025-04-01', 'hcmc_170_148', '2025-04-01', :ws, :we,
+                 24.0, 30.0, 0.80, 'free_flow', 4, 60, 'high', :ing_new, 960.0)
+                """
+            ),
+            {"ws": t0, "we": t1, "ing_old": ing_old, "ing_new": ing_new},
+        )
+        with TestClient(app) as client:
+            r_runs = client.get("/api/v1/traffic/history/runs")
+            assert r_runs.status_code == 200
+            runs = r_runs.json()["runs"]
+            test_run = next((r for r in runs if r["run_id"] == "test_s112_run"), None)
+            assert test_run is not None
+            assert test_run["n_windows"] == 1
+            assert test_run["date_vn"] == "2025-04-01"
+
+            r_hist = client.get(
+                "/api/v1/traffic/history",
+                params={"run_id": "test_s112_run", "window_start": t0.isoformat()},
+            )
+            assert r_hist.status_code == 200
+            body = r_hist.json()
+            assert body["summary"]["mode"] == "history"
+            assert body["summary"]["run_id"] == "test_s112_run"
+            assert body["summary"]["n_cells_fresh"] == 2
+            # Deduplicated latest update for hcmc_169_148 (12.0 km/h, 20 pings) + hcmc_170_148 (24.0, 60 pings)
+            # Ping-weighted avg = (12*20 + 24*60) / (20 + 60) = 1680 / 80 = 21.0
+            assert body["summary"]["avg_speed_kmh"] == 21.0
+            assert body["summary"]["by_level"] == {"congested": 1, "free_flow": 1}
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        db.close()
+        trans.rollback()
+        conn.close()
+
+
+def test_routes_network_detail_and_vehicles_endpoints():
+    """S11.2: Verify /api/v1/routes, /network, /{route_no}, and /{route_no}/vehicles."""
+    with TestClient(app) as client:
+        r_list = client.get("/api/v1/routes")
+        assert r_list.status_code == 200
+        body = r_list.json()
+        assert "_meta" in body and body["_meta"]["source"]["file"]
+        routes = body["routes"]
+        assert len(routes) >= 20
+        sample_route = next((r["route_no"] for r in routes if r["n_pieces"] > 0), routes[0]["route_no"])
+
+        r_net = client.get("/api/v1/routes/network")
+        assert r_net.status_code == 200
+        net = r_net.json()
+        assert net["type"] == "FeatureCollection"
+        assert "_meta" in net and len(net["features"]) > 100
+        f0 = net["features"][0]["properties"]
+        for k in ("piece_id", "routes", "cell_id", "n_obs", "length_m"):
+            assert k in f0
+
+        # Leading-zero normalization check (e.g. "01" -> "1" if route "1" exists)
+        r_det = client.get(f"/api/v1/routes/{sample_route}")
+        assert r_det.status_code == 200
+        det = r_det.json()
+        assert det["route"]["route_no"] == sample_route
+        assert len(det["hourly_speed"]) > 0
+
+        r_404 = client.get("/api/v1/routes/NON_EXISTENT_9999")
+        assert r_404.status_code == 404
+
+        r_veh = client.get(
+            f"/api/v1/routes/{sample_route}/vehicles",
+            params={"date": "2025-04-01", "window_start": "2025-04-01T07:30:00+07:00"},
+        )
+        assert r_veh.status_code == 200
+        vbody = r_veh.json()
+        assert vbody["route_no"] == sample_route
+        assert isinstance(vbody["vehicles"], list)
+        if vbody["vehicles"]:
+            v0 = vbody["vehicles"][0]
+            assert "+07:00" in v0["datetime_ict"]
+            assert vbody["window_start_epoch"] <= v0["datetime"] < vbody["window_end_epoch"]

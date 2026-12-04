@@ -589,34 +589,30 @@ Góp ý của nhóm khi xem dashboard:
 - Đường xe chạy hiện thành ô vuông; không xem được từng tuyến.
 - Insight chỉ hiển thị số liệu, chưa giải quyết vấn đề gì.
 
-Sự thật dữ liệu cần nhớ:
-- `pings` **không có mã tuyến**, chỉ có `vehicle`/`driver` (report §9). Vì vậy chỉ xem được **từng xe**, không xem được từng tuyến.
-- Ô vuông 0.0025° là đơn vị phân tích của RQ1. Map-matching nằm ở phần hướng phát triển (§10).
-- `cell_state_history` có lịch sử theo từng run: `s7b_soak_0401` (01/04, 04:50–21:55, 206 cửa sổ) và `live_demo_2025-04-27` (27/04, 06:50–09:55, 38 cửa sổ).
-- `predictions_sample.parquet` chỉ có ngày 18/04 (20,000 dòng).
+Sự thật dữ liệu cần nhớ (**ĐÍNH CHÍNH 04/12**: reviewer từng nói "không có mã tuyến" là SAI):
+- `pings` không có cột tuyến, nhưng có file `data/raw/archive/vehicle_route_mapping.csv` (config `paths.vehicle_route_mapping`; cột vehicle, route_id, route_no).
+  - Profile: 31 mã tuyến sau khi chuẩn hoá (bỏ số 0 ở đầu, ví dụ "01" → "1"), 100% ping có xe nằm trong file.
+  - Reviewer kiểm ngày 01/04: 468/468 xe có tuyến, trong đó 277 xe chỉ 1 tuyến, **191 xe nhiều tuyến**, tổng cộng 26 tuyến có chạy.
+- GPS gửi khoảng 10 s một lần (p50 = 10 s, p95 = 31 s), nên nối các ping liên tiếp sẽ ra đường bám sát mặt đường.
+- `cell_state_history`: run `s7b_soak_0401` (01/04, 04:50–21:55, 206 cửa sổ) và `live_demo_2025-04-27` (27/04, 06:50–09:55, 38 cửa sổ).
+- `predictions_sample.parquet` chỉ có ngày 18/04.
 
-**S11.1 Màu & độ đọc (P0)**
-- Thông thoáng: xanh dương nhạt, độ mờ thấp, có nút ẩn.
-- Chậm: vàng. Ùn tắc: cam.
-- Kẹt nặng: đỏ đậm, đặt lớp trên cùng.
-- Bỏ viền đen của ô.
-- Ngưỡng màu vẫn lấy từ config.
+**S11.1 Màu (ĐÃ XONG, 6cc345a):** đúng yêu cầu, nhưng nhóm thấy ô vuông rời rạc vẫn xấu → thêm chế độ đường liền ở S11.2.
 
-**S11.2 Phát lại theo thời gian (P0)**
-- Thanh trượt và nút Play/Pause trên `cell_state_history`, chọn run/ngày.
-- Hiện rõ trạng thái "Live (đang replay)" hoặc "Phát lại lịch sử".
-- KPI tính lại theo đúng cửa sổ đang xem.
+**S11.2 Mạng tuyến dạng đường liền + chọn tuyến (P0, ưu tiên 1)**
+- Script batch sinh `results/routes/` kèm `_meta`:
+  - Gán tuyến theo xe-ngày: xe 1 tuyến thì gán thẳng; xe nhiều tuyến thì so độ trùng (Jaccard) giữa tập ô xe đi qua với "dấu chân" của từng tuyến ứng viên (dấu chân lấy từ các xe 1 tuyến). Ngưỡng tối thiểu để trong config. Ghi độ tin cậy; dưới ngưỡng thì để "chưa gán".
+  - Hình tuyến: cặp ping liên tiếp, cùng xe, không dừng, dt ≤ 30 s, dài ≤ 300 m → đoạn thẳng. Bắt 2 đầu mút vào lưới mịn khoảng 50 m, bỏ trùng, chỉ giữ đoạn xuất hiện ≥ N lần (lọc nhiễu) → mạng đường liền theo từng tuyến.
+- Bản đồ: chế độ "Mạng tuyến (đường liền)" làm mặc định; chế độ "Ô phân tích 275 m" để bật thêm. Màu mỗi đoạn = mức kẹt của ô chứa trung điểm đoạn ở cửa sổ đang xem. Kẹt nặng thì nét đỏ đậm và dày; không có dữ liệu thì nét xám mảnh.
+- Chọn tuyến (tìm theo số tuyến): làm nổi tuyến đó, làm mờ các tuyến khác, zoom vừa tuyến. Hiện xe đang chạy trên tuyến ở cửa sổ đó. Panel tuyến: số xe, tốc độ TB, % chiều dài đang kẹt nặng, 3 đoạn chậm nhất (bấm để bay tới), biểu đồ tốc độ theo giờ (batch, có `_meta`).
 
-**S11.3 Hành trình từng xe (P0)**
-- Chọn `vehicle` → vẽ polyline từ `pings` trong khoảng giờ đã chọn, tô màu theo tốc độ đoạn.
-- Ghi rõ "dữ liệu không có mã tuyến".
+**S11.3 Phát lại theo thời gian (P0)**: thanh trượt và nút ▶ trên `cell_state_history`. Áp cho cả hai chế độ. Có nhãn "LIVE" hoặc "PHÁT LẠI"; KPI tính theo cửa sổ đang xem.
 
-**S11.4 Chế độ hành động (P0/P1)**
-- (a) Điểm nóng cần xử lý (RQ3): danh sách theo delay/lượt; bấm vào thì bay tới ô; hiện giờ hay kẹt.
-- (b) Sự kiện 30/04 (RQ4): ô mất lượt/tăng lượt do phân luồng.
-- (c) Cảnh báo bất thường: ô live có r thấp hơn hẳn mức lịch sử cùng slot.
-- (d, P1) Dự báo +15/+30 phút: chỉ cho ngày thuộc tập test, có ghi rõ.
-- Mọi số lấy từ `results/` hoặc API, không gõ tay.
+**S11.4 Tab "Hành động" (P0: a–c; P1: d)**
+- (a) Điểm nóng RQ3, kèm **các tuyến đi qua** → ưu tiên chỗ ảnh hưởng nhiều tuyến nhất.
+- (b) Sự kiện 30/04: ô mất/tăng lượt, kèm **tuyến bị phân luồng**.
+- (c) Cảnh báo bất thường: r live thấp hơn hẳn r lịch sử cùng slot, kèm tuyến bị ảnh hưởng.
+- (d, P1) Dự báo cho run 27/04 (tập test).
 
 Gate: test API cho endpoint mới; ảnh chụp từ trình duyệt thật; cập nhật hình dashboard trong report/slides bằng script.
 
@@ -748,3 +744,4 @@ VẤN ĐỀ / CÂU HỎI:
 | 04/12/2026 | SS.2c | Nối seminar vào finalize, SUBMISSION và `make dist`; gate ký tự thô cho PDF; thêm 3 hình minh hoạ (hàng xóm vuông/lục giác, Z-order/Hilbert 8×8, filter-and-refine của Sedona); bảng thật ở slide 8/11; hình lớn ở slide 12/13; slide 14 chỉ giữ khuyến nghị có số đo | REVIEW SS.2c: **PASS**. Reviewer tự chạy dry-run finalize: 0 placeholder trên report/ và seminar/, repo không đổi. Zip f40aba1 có đủ seminar/, không có team.yaml. Trích chữ từ PDF: 0 LaTeX, 0 backtick. Kiểm bằng code: đường Hilbert phủ đủ 64 ô với mọi bước dài 1; Z-order đúng phép trộn bit, có 7 bước nhảy xa (khớp 7 đường đỏ). JSON benchmark không đổi. Còn 2 lỗi rất nhỏ cho SS.2d: bảng so sánh ghi S2 "rất đều toàn cầu" và H3 "toàn cầu rất đều" mà không có số đo; SUBMISSION chưa cảnh báo không chạy lại `build_seminar.py` đầy đủ sau khi finalize (sẽ sinh lại placeholder) |
 | 04/12/2026 | SS.2d | Dòng "Độ đều diện tích (đo tại TP.HCM)": S2 ghi "chưa đo", bỏ câu "toàn cầu rất đều"; SUBMISSION cảnh báo chỉ dùng `--export-pdfs-only` sau finalize; thêm test hồi quy `test_finalize_seminar.py` | REVIEW SS.2d: **PASS — Track S xong phần kỹ thuật**. Reviewer chạy `make test`: 25/25, working tree vẫn sạch (test chỉ ghi vào /tmp); grep 0 câu "rất đều"; benchmark JSON không đổi. Còn chờ nhóm: điền team.yaml → finalize → quay 2 video → điền link → make dist → tag v1.0-final → push → nộp LMS |
 | 04/12/2026 | Phase 11 | Nhóm góp ý UI: màu khó nhìn, thời gian không chạy, ô vuông, không xem được tuyến, insight chưa ra hành động | Lập S11.1–S11.4; dữ liệu không có mã tuyến nên chỉ xem được từng xe; phát lại dựa trên cell_state_history |
+| 04/12/2026 | S11.1 | Màu mới, ẩn ô thông thoáng, đỏ trên cùng, bỏ viền (6cc345a) | REVIEW S11.1: đúng yêu cầu nhưng nhóm thấy ô vuông vẫn xấu. **Đính chính của reviewer:** có `vehicle_route_mapping.csv` (26 tuyến chạy ngày 01/04, 191/468 xe nhiều tuyến) → viết lại Phase 11: S11.2 mạng tuyến dạng đường liền + chọn tuyến, S11.3 phát lại, S11.4 hành động có gắn tuyến |

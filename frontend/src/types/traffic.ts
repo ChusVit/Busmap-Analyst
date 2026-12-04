@@ -1,5 +1,7 @@
 export type CongestionLevel = 'free_flow' | 'moderate' | 'congested' | 'severe';
+export type RoutePieceLevel = CongestionLevel | 'no_data';
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
+export type DisplayMode = 'routes' | 'cells';
 
 export interface SourceMeta {
   file: string;
@@ -55,6 +57,8 @@ export interface LiveCell {
 }
 
 export interface LiveTrafficSummary {
+  mode?: 'live' | 'history';
+  run_id?: string | null;
   n_cells: number;
   n_cells_fresh: number;
   n_cells_excluded_stale: number;
@@ -154,3 +158,148 @@ export const CONFIDENCE_BADGE_CLASSES: Record<ConfidenceLevel, string> = {
   medium: 'bg-amber-100 text-amber-800 border-amber-200',
   low: 'bg-slate-100 text-slate-700 border-slate-200',
 };
+
+export interface HistoryWindowEntry {
+  window_start: string;
+  window_start_epoch: number;
+}
+
+export interface HistoryRun {
+  run_id: string;
+  date_vn: string;
+  first_window_start: string;
+  last_window_start: string;
+  first_window_start_epoch: number;
+  last_window_start_epoch: number;
+  n_windows: number;
+  windows: HistoryWindowEntry[];
+}
+
+export interface HistoryRunsResponse {
+  _meta: ApiMeta;
+  runs: HistoryRun[];
+}
+
+export interface RouteSummary {
+  route_no: string;
+  n_vehicles: number;
+  n_single_route_vehicles: number;
+  n_assigned_multi_vehicles: number;
+  n_weekday_vehicles: number;
+  n_normal_weekdays: number;
+  network_length_km: number;
+  n_pieces: number;
+  overall_v_kmh: number | null;
+  total_weekday_bus_km: number;
+  bbox: [number, number, number, number] | null;
+  median_jaccard: number | null;
+}
+
+export interface RoutesListResponse {
+  _meta: ApiMeta;
+  overview: Record<string, any>;
+  network_summary: Record<string, any>;
+  routes: RouteSummary[];
+}
+
+export interface RouteHourlyPoint {
+  hour_vn: number;
+  v_kmh: number;
+  bus_km: number;
+  n_segments: number;
+  n_days: number;
+}
+
+export interface RouteDetailResponse {
+  _meta: ApiMeta;
+  route: RouteSummary;
+  assignment: Record<string, any> | null;
+  speed_definition: string;
+  hourly_speed: RouteHourlyPoint[];
+}
+
+export interface RouteVehiclePoint {
+  vehicle: string;
+  vehicle_short: string;
+  lat: number;
+  lng: number;
+  datetime: number;
+  datetime_ict: string;
+  speed_kmh: number | null;
+  cell_id: string | null;
+  assignment_method: string | null;
+  assignment_jaccard: number | null;
+}
+
+export interface RouteVehiclesResponse {
+  _meta: ApiMeta;
+  route_no: string;
+  date_vn: string;
+  window_start_epoch: number;
+  window_end_epoch: number;
+  vehicles: RouteVehiclePoint[];
+}
+
+export interface RawRoutePieceFeature {
+  type: 'Feature';
+  properties: {
+    piece_id: string;
+    routes: string[];
+    cell_id: string;
+    n_obs: number;
+    length_m: number;
+  };
+  geometry: {
+    type: 'LineString';
+    coordinates: [[number, number], [number, number]];
+  };
+}
+
+export interface RawRouteNetworkGeoJSON {
+  type: 'FeatureCollection';
+  _meta?: Record<string, any>;
+  features: RawRoutePieceFeature[];
+}
+
+export interface StyledRoutePieceProperties {
+  piece_id: string;
+  routes_label: string;
+  cell_id: string;
+  cell_label: string;
+  n_obs: number;
+  length_m: number;
+  level: RoutePieceLevel;
+  display_color: string;
+  display_opacity: number;
+  sort_key: number;
+  is_selected: number;
+  speed_kmh: number | null;
+  v_ff_kmh: number | null;
+  r_value: number | null;
+  n_buses: number;
+  n_pings: number;
+}
+
+export interface StyledRouteNetworkGeoJSON {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    id: string;
+    geometry: {
+      type: 'LineString';
+      coordinates: [[number, number], [number, number]];
+    };
+    properties: StyledRoutePieceProperties;
+  }>;
+}
+
+export interface SlowestSegmentInfo {
+  piece_id: string;
+  cell_id: string;
+  cell_label: string;
+  speed_kmh: number;
+  v_ff_kmh: number;
+  r_value: number;
+  level: CongestionLevel;
+  center: [number, number];
+}

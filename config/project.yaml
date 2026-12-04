@@ -233,3 +233,19 @@ splits:
 serving:
   live_staleness_minutes: 15
 
+route_networks:
+  # S11.2 Route assignment & snapped line-network parameters
+  footprint_min_days: 3
+  assign_min_jaccard: 0.25
+  shape_dates:
+    - "2025-04-01"
+    - "2025-04-02"
+    - "2025-04-03"
+    - "2025-04-04"
+    - "2025-04-08"
+  piece_max_dt_sec: 30
+  piece_max_dist_m: 300.0
+  snap_deg_step: 0.0005
+  min_piece_obs: 10
+  max_geojson_mb: 10.0
+
