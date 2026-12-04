@@ -13,6 +13,7 @@ interface TrafficMapProps {
   geojson: GridGeoJSON | null;
   routeNetworkGeoJSON?: StyledRouteNetworkGeoJSON | null;
   routeArrowsGeoJSON?: { type: 'FeatureCollection'; features: any[] } | null;
+  highlightGeoJSON?: { type: 'FeatureCollection'; features: any[] } | null;
   displayMode?: DisplayMode;
   paradePolygon?: Array<[number, number]>;
   showParadePolygon?: boolean;
@@ -58,6 +59,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   geojson,
   routeNetworkGeoJSON = null,
   routeArrowsGeoJSON = null,
+  highlightGeoJSON = null,
   displayMode = 'cells',
   paradePolygon,
   showParadePolygon = true,
@@ -77,6 +79,8 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   routeNetRef.current = routeNetworkGeoJSON;
   const routeArrowsRef = useRef(routeArrowsGeoJSON);
   routeArrowsRef.current = routeArrowsGeoJSON;
+  const highlightRef = useRef(highlightGeoJSON);
+  highlightRef.current = highlightGeoJSON;
   const displayModeRef = useRef(displayMode);
   displayModeRef.current = displayMode;
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -265,6 +269,23 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         },
       });
 
+      // 5. Highlighted Action Cell Outline (S11.4)
+      map.addSource('highlight-cell', {
+        type: 'geojson',
+        data: (highlightRef.current as any) || EMPTY_FC,
+      });
+
+      map.addLayer({
+        id: 'highlight-cell-outline',
+        type: 'line',
+        source: 'highlight-cell',
+        paint: {
+          'line-color': '#0f172a',
+          'line-width': 3.5,
+          'line-opacity': 0.95,
+        },
+      });
+
       // Hover tooltips — Grid cells
       map.on('mousemove', 'traffic-cells-fill', (e) => {
         map.getCanvas().style.cursor = 'pointer';
@@ -409,6 +430,16 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
       map.triggerRepaint();
     }
   }, [routeArrowsGeoJSON, mapLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    const src = map.getSource('highlight-cell') as maplibregl.GeoJSONSource | undefined;
+    if (src) {
+      src.setData((highlightGeoJSON as any) || EMPTY_FC);
+      map.triggerRepaint();
+    }
+  }, [highlightGeoJSON, mapLoaded]);
 
   useEffect(() => {
     const map = mapRef.current;

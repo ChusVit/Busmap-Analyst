@@ -232,6 +232,9 @@ splits:
 
 serving:
   live_staleness_minutes: 15
+  anomaly_r_drop_threshold: 0.25
+  anomaly_min_buses: 2
+  anomaly_top_k: 10
 
 route_networks:
   # S11.2 Route assignment & snapped line-network parameters

@@ -640,7 +640,9 @@ def build_table_09_placebo_and_rq2_perday() -> None:
 
 
 def copy_dashboard_screenshot() -> None:
-    src = RESULTS_DIR / "figures" / "08_dashboard_live_replay_20250427.png"
+    v2_src = RESULTS_DIR / "figures" / "s11_4_dashboard_v2_routes.png"
+    fallback_src = RESULTS_DIR / "figures" / "08_dashboard_live_replay_20250427.png"
+    src = v2_src if v2_src.exists() else fallback_src
     dst = ASSETS_DIR / "fig_07_dashboard_live_replay_20250427.png"
     if src.exists():
         shutil.copy2(src, dst)

@@ -11,10 +11,12 @@ import {
   Route as RouteIcon,
   Search,
   ShieldAlert,
+  Zap,
 } from 'lucide-react';
 import { TrafficMap } from './components/TrafficMap';
 import { TrafficLegend } from './components/TrafficLegend';
 import { InsightsView } from './components/InsightsView';
+import { ActionView } from './components/ActionView';
 import { RoutePanel } from './components/RoutePanel';
 import { ReplayBar } from './components/ReplayBar';
 import {
@@ -48,7 +50,7 @@ import {
 const LIVE_POLL_INTERVAL_MS = 4000;
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<'map' | 'insights'>('map');
+  const [activeTab, setActiveTab] = useState<'map' | 'action' | 'insights'>('map');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('routes');
 
   const [thresholds, setThresholds] = useState<ThresholdsConfig | null>(null);
@@ -306,6 +308,17 @@ export default function App() {
           >
             <MapIcon className="w-3.5 h-3.5" />
             <span>Bản đồ & Tuyến</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('action')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
+              activeTab === 'action'
+                ? 'bg-teal-600 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>Hành động</span>
           </button>
           <button
             onClick={() => setActiveTab('insights')}
@@ -615,6 +628,13 @@ export default function App() {
             currentWindowLabel={trafficData?.summary.latest_window_start || ''}
           />
         </>
+      ) : activeTab === 'action' ? (
+        <ActionView
+          grid={grid}
+          thresholds={thresholds}
+          activeRunId={selectedRunId}
+          activeWindowStart={trafficData?.summary.latest_window_start || null}
+        />
       ) : (
         <InsightsView grid={grid} />
       )}

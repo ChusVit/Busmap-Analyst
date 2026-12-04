@@ -88,6 +88,29 @@ export function fetchAnalytics<T = any>(subpath: string): Promise<T> {
   return fetchJson(`/api/v1/analytics/${subpath}`);
 }
 
+export function fetchActionHotspots(): Promise<any> {
+  return fetchJson('/api/v1/action/hotspots');
+}
+
+export function fetchActionEvent3004(eventDate = '2025-04-30'): Promise<any> {
+  const qs = new URLSearchParams({ event_date: eventDate });
+  return fetchJson(`/api/v1/action/event-30-04?${qs.toString()}`);
+}
+
+export function fetchActionAnomalies(runId?: string, windowStart?: string): Promise<any> {
+  if (runId && windowStart) {
+    const qs = new URLSearchParams({ run_id: runId, window_start: windowStart });
+    return fetchJson(`/api/v1/action/anomalies?${qs.toString()}`);
+  }
+  return fetchJson('/api/v1/action/anomalies');
+}
+
+export function fetchActionForecast(date = '2025-04-27', slot?: string): Promise<any> {
+  const qs = new URLSearchParams({ date });
+  if (slot) qs.set('slot', slot);
+  return fetchJson(`/api/v1/action/forecast?${qs.toString()}`);
+}
+
 export function cellIdToPolygonCoords(cellId: string, grid: GridConfig): number[][][] | null {
   const parts = cellId.split('_');
   if (parts.length < 3) return null;

@@ -254,3 +254,51 @@ def test_routes_network_detail_and_vehicles_endpoints():
             v0 = vbody["vehicles"][0]
             assert "+07:00" in v0["datetime_ict"]
             assert vbody["window_start_epoch"] <= v0["datetime"] < vbody["window_end_epoch"]
+
+
+def test_action_mode_endpoints_and_forecast_anti_leakage():
+    """S11.4: Verify /action/hotspots, /event-30-04, /anomalies, and /forecast anti-leakage guard."""
+    with TestClient(app) as client:
+        # (a) Hotspots
+        r_hs = client.get("/api/v1/action/hotspots")
+        assert r_hs.status_code == 200
+        hs = r_hs.json()
+        assert len(hs["hotspots"]) == 50
+        h0 = hs["hotspots"][0]
+        assert h0["delay_per_pass_sec"] > 0
+        assert isinstance(h0["routes"], list)
+        assert h0["center_lat"] is not None
+
+        # (b) Event 30/04
+        r_ev = client.get("/api/v1/action/event-30-04")
+        assert r_ev.status_code == 200
+        ev = r_ev.json()
+        assert ev["event_date"] == "2025-04-30"
+        assert len(ev["lost_cells"]) > 0
+        assert len(ev["surge_cells"]) > 0
+        assert len(ev["affected_routes"]) > 0
+        assert "polygon" in ev["conclusion"].lower()
+
+        # (c) Anomalies (rule-based)
+        r_an = client.get("/api/v1/action/anomalies")
+        assert r_an.status_code in (200, 503)
+        if r_an.status_code == 200:
+            an = r_an.json()
+            assert an["n_evaluated_cells"] > 0
+            assert an["rule"]["min_buses"] >= 2
+            assert an["rule"]["r_drop_threshold"] > 0
+            assert "chưa kiểm chứng ngoài" in an["rule_note"].lower()
+            for item in an["anomalies"]:
+                assert item["n_buses"] >= an["rule"]["min_buses"]
+                assert item["r_stream"] < item["hist_r"] - an["rule"]["r_drop_threshold"] + 1e-6
+
+        # (d) Forecast — test split allowed, train split BLOCKED (400)
+        r_fc_ok = client.get("/api/v1/action/forecast", params={"date": "2025-04-27", "slot": "08:00"})
+        assert r_fc_ok.status_code == 200
+        fc = r_fc_ok.json()
+        assert fc["split"] == "test"
+        assert fc["selected_slot"] == "08:00"
+        assert len(fc["cells"]) > 0
+
+        r_fc_train = client.get("/api/v1/action/forecast", params={"date": "2025-04-01"})
+        assert r_fc_train.status_code == 400
