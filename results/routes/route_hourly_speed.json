@@ -1,0 +1,2594 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/10_route_network.py",
+    "git_sha": "f150e3b",
+    "generated_at": "2026-12-04T09:54:34+07:00",
+    "input": "data/lake/segments + results/routes/vehicle_day_routes.parquet",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-11"
+    ],
+    "filters": "day_type=weekday, is_dwell_seg=false, is_layover=false, is_outage_slot=false, non-event, non-holiday",
+    "rows_in": 16449892,
+    "runtime_s": 42.62,
+    "config_hash": "5086f37eb3a5"
+  },
+  "data": {
+    "speed_definition": "sum(dist_m)/sum(dt_sec) on non-dwell, non-layover, non-outage normal weekdays (excluding holidays & 2025-04-18..30 diversion regime)",
+    "routes": [
+      {
+        "route_no": "1",
+        "n_vehicles": 19,
+        "n_single_route_vehicles": 9,
+        "n_assigned_multi_vehicles": 10,
+        "n_weekday_vehicles": 19,
+        "n_normal_weekdays": 25,
+        "network_length_km": 208.48,
+        "n_pieces": 2628,
+        "overall_v_kmh": 15.75,
+        "total_weekday_bus_km": 53457.88,
+        "bbox": [
+          106.6125,
+          10.7045,
+          106.7155,
+          10.8475
+        ],
+        "median_jaccard": 0.3001
+      },
+      {
+        "route_no": "3",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "24",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "27",
+        "n_vehicles": 25,
+        "n_single_route_vehicles": 12,
+        "n_assigned_multi_vehicles": 13,
+        "n_weekday_vehicles": 21,
+        "n_normal_weekdays": 25,
+        "network_length_km": 106.76,
+        "n_pieces": 1302,
+        "overall_v_kmh": 16.16,
+        "total_weekday_bus_km": 28912.93,
+        "bbox": [
+          106.6125,
+          10.736,
+          106.808,
+          10.8765
+        ],
+        "median_jaccard": 0.2595
+      },
+      {
+        "route_no": "30",
+        "n_vehicles": 26,
+        "n_single_route_vehicles": 19,
+        "n_assigned_multi_vehicles": 7,
+        "n_weekday_vehicles": 24,
+        "n_normal_weekdays": 21,
+        "network_length_km": 131.6,
+        "n_pieces": 1374,
+        "overall_v_kmh": 15.88,
+        "total_weekday_bus_km": 27762.34,
+        "bbox": [
+          106.617,
+          10.7765,
+          106.8075,
+          10.875
+        ],
+        "median_jaccard": 0.3195
+      },
+      {
+        "route_no": "32",
+        "n_vehicles": 70,
+        "n_single_route_vehicles": 70,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 70,
+        "n_normal_weekdays": 25,
+        "network_length_km": 940.84,
+        "n_pieces": 6345,
+        "overall_v_kmh": 19.01,
+        "total_weekday_bus_km": 284071.6,
+        "bbox": [
+          106.471,
+          10.7385,
+          106.682,
+          10.977
+        ],
+        "median_jaccard": null
+      },
+      {
+        "route_no": "45",
+        "n_vehicles": 19,
+        "n_single_route_vehicles": 1,
+        "n_assigned_multi_vehicles": 18,
+        "n_weekday_vehicles": 17,
+        "n_normal_weekdays": 20,
+        "network_length_km": 150.08,
+        "n_pieces": 1489,
+        "overall_v_kmh": 15.73,
+        "total_weekday_bus_km": 28581.21,
+        "bbox": [
+          106.617,
+          10.7765,
+          106.7245,
+          10.8055
+        ],
+        "median_jaccard": 0.5374
+      },
+      {
+        "route_no": "50",
+        "n_vehicles": 25,
+        "n_single_route_vehicles": 14,
+        "n_assigned_multi_vehicles": 11,
+        "n_weekday_vehicles": 25,
+        "n_normal_weekdays": 25,
+        "network_length_km": 281.93,
+        "n_pieces": 2775,
+        "overall_v_kmh": 21.15,
+        "total_weekday_bus_km": 75409.34,
+        "bbox": [
+          106.6185,
+          10.7395,
+          106.8095,
+          10.882
+        ],
+        "median_jaccard": 0.3259
+      },
+      {
+        "route_no": "55",
+        "n_vehicles": 35,
+        "n_single_route_vehicles": 6,
+        "n_assigned_multi_vehicles": 29,
+        "n_weekday_vehicles": 29,
+        "n_normal_weekdays": 25,
+        "network_length_km": 246.01,
+        "n_pieces": 2038,
+        "overall_v_kmh": 17.63,
+        "total_weekday_bus_km": 55721.97,
+        "bbox": [
+          106.6235,
+          10.7975,
+          106.7245,
+          10.8555
+        ],
+        "median_jaccard": 0.5988
+      },
+      {
+        "route_no": "57",
+        "n_vehicles": 12,
+        "n_single_route_vehicles": 12,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 12,
+        "n_normal_weekdays": 25,
+        "network_length_km": 89.9,
+        "n_pieces": 1039,
+        "overall_v_kmh": 19.28,
+        "total_weekday_bus_km": 41861.42,
+        "bbox": [
+          106.715,
+          10.8125,
+          106.784,
+          10.8515
+        ],
+        "median_jaccard": null
+      },
+      {
+        "route_no": "61-7",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "70-5",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "72",
+        "n_vehicles": 40,
+        "n_single_route_vehicles": 40,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 40,
+        "n_normal_weekdays": 25,
+        "network_length_km": 502.95,
+        "n_pieces": 3675,
+        "overall_v_kmh": 18.08,
+        "total_weekday_bus_km": 143725.95,
+        "bbox": [
+          106.591,
+          10.597,
+          106.743,
+          10.8165
+        ],
+        "median_jaccard": null
+      },
+      {
+        "route_no": "88",
+        "n_vehicles": 24,
+        "n_single_route_vehicles": 24,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 23,
+        "n_normal_weekdays": 25,
+        "network_length_km": 330.94,
+        "n_pieces": 2242,
+        "overall_v_kmh": 20.62,
+        "total_weekday_bus_km": 93192.14,
+        "bbox": [
+          106.689,
+          10.7655,
+          106.86,
+          10.815
+        ],
+        "median_jaccard": null
+      },
+      {
+        "route_no": "90",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "91",
+        "n_vehicles": 29,
+        "n_single_route_vehicles": 17,
+        "n_assigned_multi_vehicles": 12,
+        "n_weekday_vehicles": 27,
+        "n_normal_weekdays": 25,
+        "network_length_km": 282.61,
+        "n_pieces": 3137,
+        "overall_v_kmh": 15.46,
+        "total_weekday_bus_km": 58596.82,
+        "bbox": [
+          106.6185,
+          10.733,
+          106.734,
+          10.879
+        ],
+        "median_jaccard": 0.2986
+      },
+      {
+        "route_no": "93",
+        "n_vehicles": 56,
+        "n_single_route_vehicles": 30,
+        "n_assigned_multi_vehicles": 26,
+        "n_weekday_vehicles": 48,
+        "n_normal_weekdays": 25,
+        "network_length_km": 601.8,
+        "n_pieces": 5013,
+        "overall_v_kmh": 19.54,
+        "total_weekday_bus_km": 161548.67,
+        "bbox": [
+          106.64,
+          10.751,
+          106.8155,
+          10.879
+        ],
+        "median_jaccard": 0.3311
+      },
+      {
+        "route_no": "122",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "148",
+        "n_vehicles": 48,
+        "n_single_route_vehicles": 5,
+        "n_assigned_multi_vehicles": 43,
+        "n_weekday_vehicles": 39,
+        "n_normal_weekdays": 25,
+        "network_length_km": 322.7,
+        "n_pieces": 3222,
+        "overall_v_kmh": 16.14,
+        "total_weekday_bus_km": 58026.36,
+        "bbox": [
+          106.618,
+          10.739,
+          106.734,
+          10.8715
+        ],
+        "median_jaccard": 0.7615
+      },
+      {
+        "route_no": "151",
+        "n_vehicles": 18,
+        "n_single_route_vehicles": 18,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 18,
+        "n_normal_weekdays": 25,
+        "network_length_km": 186.54,
+        "n_pieces": 1979,
+        "overall_v_kmh": 20.62,
+        "total_weekday_bus_km": 89416.29,
+        "bbox": [
+          106.5905,
+          10.7115,
+          106.635,
+          10.8475
+        ],
+        "median_jaccard": null
+      },
+      {
+        "route_no": "152",
+        "n_vehicles": 30,
+        "n_single_route_vehicles": 30,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 30,
+        "n_normal_weekdays": 25,
+        "network_length_km": 301.45,
+        "n_pieces": 3736,
+        "overall_v_kmh": 16.52,
+        "total_weekday_bus_km": 89109.43,
+        "bbox": [
+          106.6125,
+          10.7045,
+          106.7885,
+          10.8475
+        ],
+        "median_jaccard": null
+      },
+      {
+        "route_no": "156D",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "156V",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "163D",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "163V",
+        "n_vehicles": 1,
+        "n_single_route_vehicles": 1,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 1,
+        "n_normal_weekdays": 5,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": 14.4,
+        "total_weekday_bus_km": 791.15,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "164D",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "164V",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "167D",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "167V",
+        "n_vehicles": 9,
+        "n_single_route_vehicles": 1,
+        "n_assigned_multi_vehicles": 8,
+        "n_weekday_vehicles": 5,
+        "n_normal_weekdays": 25,
+        "network_length_km": 30.96,
+        "n_pieces": 406,
+        "overall_v_kmh": 18.64,
+        "total_weekday_bus_km": 5170.06,
+        "bbox": [
+          106.7865,
+          10.858,
+          106.811,
+          10.8825
+        ],
+        "median_jaccard": 0.9556
+      },
+      {
+        "route_no": "169D",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      },
+      {
+        "route_no": "169V",
+        "n_vehicles": 0,
+        "n_single_route_vehicles": 0,
+        "n_assigned_multi_vehicles": 0,
+        "n_weekday_vehicles": 0,
+        "n_normal_weekdays": 0,
+        "network_length_km": 0.0,
+        "n_pieces": 0,
+        "overall_v_kmh": null,
+        "total_weekday_bus_km": 0.0,
+        "bbox": null,
+        "median_jaccard": null
+      }
+    ],
+    "hourly_by_route": {
+      "1": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 20.54,
+          "bus_km": 3731.42,
+          "n_segments": 64578,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 16.1,
+          "bus_km": 3490.88,
+          "n_segments": 77012,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 13.8,
+          "bus_km": 3001.68,
+          "n_segments": 77142,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 13.94,
+          "bus_km": 3110.04,
+          "n_segments": 78854,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 15.7,
+          "bus_km": 3830.36,
+          "n_segments": 86575,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 14.87,
+          "bus_km": 3128.0,
+          "n_segments": 74574,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 14.23,
+          "bus_km": 2790.92,
+          "n_segments": 69400,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 16.44,
+          "bus_km": 3551.1,
+          "n_segments": 76552,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 15.92,
+          "bus_km": 3044.78,
+          "n_segments": 67826,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 14.59,
+          "bus_km": 2599.99,
+          "n_segments": 63142,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 15.65,
+          "bus_km": 3573.33,
+          "n_segments": 80897,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 15.05,
+          "bus_km": 3385.77,
+          "n_segments": 79756,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 12.39,
+          "bus_km": 2592.09,
+          "n_segments": 74109,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 15.68,
+          "bus_km": 3153.7,
+          "n_segments": 71429,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 17.7,
+          "bus_km": 3512.95,
+          "n_segments": 70565,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 18.85,
+          "bus_km": 3515.56,
+          "n_segments": 66308,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 20.14,
+          "bus_km": 1445.3,
+          "n_segments": 25481,
+          "n_days": 25
+        }
+      ],
+      "148": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 20.35,
+          "bus_km": 4206.71,
+          "n_segments": 46818,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 16.86,
+          "bus_km": 3459.32,
+          "n_segments": 45923,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 14.69,
+          "bus_km": 3606.84,
+          "n_segments": 56011,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 15.39,
+          "bus_km": 3613.62,
+          "n_segments": 52612,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 15.39,
+          "bus_km": 3480.25,
+          "n_segments": 48939,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 15.46,
+          "bus_km": 3722.49,
+          "n_segments": 54972,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 15.98,
+          "bus_km": 3656.13,
+          "n_segments": 51659,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 16.56,
+          "bus_km": 3419.2,
+          "n_segments": 46127,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 17.05,
+          "bus_km": 3242.54,
+          "n_segments": 42233,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 16.56,
+          "bus_km": 3595.42,
+          "n_segments": 48477,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 17.03,
+          "bus_km": 3822.92,
+          "n_segments": 50044,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 15.27,
+          "bus_km": 3633.29,
+          "n_segments": 54049,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 13.35,
+          "bus_km": 3234.05,
+          "n_segments": 53845,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 14.45,
+          "bus_km": 3666.52,
+          "n_segments": 56484,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 16.96,
+          "bus_km": 4250.76,
+          "n_segments": 56527,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 18.29,
+          "bus_km": 2364.19,
+          "n_segments": 30156,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 18.99,
+          "bus_km": 1052.12,
+          "n_segments": 15091,
+          "n_days": 25
+        }
+      ],
+      "151": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 21.15,
+          "bus_km": 4543.13,
+          "n_segments": 77090,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 21.13,
+          "bus_km": 6183.53,
+          "n_segments": 105096,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 21.9,
+          "bus_km": 7094.28,
+          "n_segments": 115882,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 21.68,
+          "bus_km": 6366.45,
+          "n_segments": 105179,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 19.52,
+          "bus_km": 6055.97,
+          "n_segments": 111166,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 19.81,
+          "bus_km": 6204.73,
+          "n_segments": 112499,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 21.15,
+          "bus_km": 6156.88,
+          "n_segments": 104465,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 22.11,
+          "bus_km": 5994.61,
+          "n_segments": 97346,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 20.9,
+          "bus_km": 5083.84,
+          "n_segments": 87317,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 19.64,
+          "bus_km": 4876.06,
+          "n_segments": 88972,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 19.66,
+          "bus_km": 5174.64,
+          "n_segments": 94249,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 19.61,
+          "bus_km": 6125.69,
+          "n_segments": 112144,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 19.47,
+          "bus_km": 5797.41,
+          "n_segments": 106810,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 20.76,
+          "bus_km": 5459.66,
+          "n_segments": 94408,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 21.47,
+          "bus_km": 4918.75,
+          "n_segments": 82245,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 20.32,
+          "bus_km": 3066.45,
+          "n_segments": 54161,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 17.36,
+          "bus_km": 314.19,
+          "n_segments": 6496,
+          "n_days": 25
+        }
+      ],
+      "152": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 21.13,
+          "bus_km": 6790.54,
+          "n_segments": 114316,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 17.46,
+          "bus_km": 5118.17,
+          "n_segments": 104097,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 15.13,
+          "bus_km": 5633.35,
+          "n_segments": 131565,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 15.8,
+          "bus_km": 6428.84,
+          "n_segments": 143535,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 16.05,
+          "bus_km": 6160.43,
+          "n_segments": 135892,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 17.02,
+          "bus_km": 5828.03,
+          "n_segments": 121178,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 16.87,
+          "bus_km": 5511.7,
+          "n_segments": 115565,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 17.27,
+          "bus_km": 5084.13,
+          "n_segments": 104516,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 17.52,
+          "bus_km": 5236.18,
+          "n_segments": 105843,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 16.97,
+          "bus_km": 5314.24,
+          "n_segments": 110856,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 16.68,
+          "bus_km": 5360.99,
+          "n_segments": 113818,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 15.22,
+          "bus_km": 5503.61,
+          "n_segments": 127625,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 13.57,
+          "bus_km": 5500.58,
+          "n_segments": 143226,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 13.8,
+          "bus_km": 5119.71,
+          "n_segments": 131079,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 17.67,
+          "bus_km": 7005.74,
+          "n_segments": 140584,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 19.1,
+          "bus_km": 3295.77,
+          "n_segments": 60905,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 17.3,
+          "bus_km": 217.42,
+          "n_segments": 4383,
+          "n_days": 25
+        }
+      ],
+      "163V": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 23.28,
+          "bus_km": 57.23,
+          "n_segments": 883,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 16.59,
+          "bus_km": 52.71,
+          "n_segments": 1142,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 12.27,
+          "bus_km": 42.54,
+          "n_segments": 1245,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 13.12,
+          "bus_km": 43.11,
+          "n_segments": 1178,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 13.81,
+          "bus_km": 55.94,
+          "n_segments": 1456,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 13.25,
+          "bus_km": 33.08,
+          "n_segments": 897,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 14.37,
+          "bus_km": 45.49,
+          "n_segments": 1137,
+          "n_days": 4
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 13.7,
+          "bus_km": 30.67,
+          "n_segments": 805,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 13.84,
+          "bus_km": 56.81,
+          "n_segments": 1476,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 13.42,
+          "bus_km": 35.86,
+          "n_segments": 961,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 15.15,
+          "bus_km": 54.02,
+          "n_segments": 1279,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 13.07,
+          "bus_km": 40.58,
+          "n_segments": 1116,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 12.39,
+          "bus_km": 53.2,
+          "n_segments": 1543,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 12.74,
+          "bus_km": 45.02,
+          "n_segments": 1263,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 14.75,
+          "bus_km": 51.01,
+          "n_segments": 1241,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 16.25,
+          "bus_km": 50.63,
+          "n_segments": 1119,
+          "n_days": 5
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 15.67,
+          "bus_km": 43.26,
+          "n_segments": 993,
+          "n_days": 5
+        }
+      ],
+      "167V": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 18.63,
+          "bus_km": 266.36,
+          "n_segments": 5160,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 18.65,
+          "bus_km": 321.97,
+          "n_segments": 6197,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 19.01,
+          "bus_km": 372.66,
+          "n_segments": 7091,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 18.39,
+          "bus_km": 304.33,
+          "n_segments": 5947,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 19.24,
+          "bus_km": 289.7,
+          "n_segments": 5440,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 18.62,
+          "bus_km": 279.59,
+          "n_segments": 5421,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 19.04,
+          "bus_km": 345.06,
+          "n_segments": 6497,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 18.65,
+          "bus_km": 293.68,
+          "n_segments": 5700,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 19.25,
+          "bus_km": 291.69,
+          "n_segments": 5480,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 18.75,
+          "bus_km": 277.64,
+          "n_segments": 5255,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 18.21,
+          "bus_km": 282.59,
+          "n_segments": 5602,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 18.25,
+          "bus_km": 349.3,
+          "n_segments": 6882,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 18.76,
+          "bus_km": 374.32,
+          "n_segments": 7116,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 18.27,
+          "bus_km": 289.78,
+          "n_segments": 5598,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 18.27,
+          "bus_km": 264.41,
+          "n_segments": 5090,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 17.84,
+          "bus_km": 269.84,
+          "n_segments": 5334,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 18.9,
+          "bus_km": 297.15,
+          "n_segments": 5547,
+          "n_days": 25
+        }
+      ],
+      "27": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 21.44,
+          "bus_km": 1975.77,
+          "n_segments": 19894,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 17.69,
+          "bus_km": 1790.23,
+          "n_segments": 22668,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 14.69,
+          "bus_km": 1733.03,
+          "n_segments": 26908,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 15.32,
+          "bus_km": 1835.78,
+          "n_segments": 26475,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 15.68,
+          "bus_km": 1747.92,
+          "n_segments": 25737,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 15.34,
+          "bus_km": 1847.06,
+          "n_segments": 27110,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 15.2,
+          "bus_km": 1775.43,
+          "n_segments": 26217,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 16.47,
+          "bus_km": 1723.21,
+          "n_segments": 22743,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 16.91,
+          "bus_km": 1689.58,
+          "n_segments": 23031,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 15.63,
+          "bus_km": 1493.52,
+          "n_segments": 21211,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 16.55,
+          "bus_km": 1980.6,
+          "n_segments": 27143,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 14.97,
+          "bus_km": 1831.04,
+          "n_segments": 28093,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 14.06,
+          "bus_km": 1835.08,
+          "n_segments": 29278,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 14.97,
+          "bus_km": 1952.56,
+          "n_segments": 29016,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 16.48,
+          "bus_km": 1939.39,
+          "n_segments": 25638,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 19.05,
+          "bus_km": 1303.71,
+          "n_segments": 13728,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 22.51,
+          "bus_km": 459.02,
+          "n_segments": 2632,
+          "n_days": 22
+        }
+      ],
+      "30": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 22.82,
+          "bus_km": 1872.9,
+          "n_segments": 18922,
+          "n_days": 20
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 18.39,
+          "bus_km": 1577.49,
+          "n_segments": 20150,
+          "n_days": 20
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 14.45,
+          "bus_km": 1818.79,
+          "n_segments": 29554,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 14.91,
+          "bus_km": 1986.77,
+          "n_segments": 31034,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 15.32,
+          "bus_km": 1835.82,
+          "n_segments": 27752,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 15.75,
+          "bus_km": 1699.68,
+          "n_segments": 24814,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 15.56,
+          "bus_km": 1780.28,
+          "n_segments": 27170,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 16.56,
+          "bus_km": 1738.69,
+          "n_segments": 24656,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 17.4,
+          "bus_km": 1678.89,
+          "n_segments": 21954,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 16.66,
+          "bus_km": 1556.12,
+          "n_segments": 22212,
+          "n_days": 20
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 16.2,
+          "bus_km": 1789.49,
+          "n_segments": 25303,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 14.22,
+          "bus_km": 1753.74,
+          "n_segments": 28612,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 12.6,
+          "bus_km": 1740.58,
+          "n_segments": 32010,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 13.55,
+          "bus_km": 1733.7,
+          "n_segments": 29714,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 16.81,
+          "bus_km": 2054.96,
+          "n_segments": 28190,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 18.25,
+          "bus_km": 1086.5,
+          "n_segments": 13257,
+          "n_days": 21
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 19.16,
+          "bus_km": 57.95,
+          "n_segments": 694,
+          "n_days": 13
+        }
+      ],
+      "32": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 20.49,
+          "bus_km": 17255.12,
+          "n_segments": 140428,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 18.05,
+          "bus_km": 15970.96,
+          "n_segments": 151193,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 18.37,
+          "bus_km": 18717.27,
+          "n_segments": 174354,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 18.97,
+          "bus_km": 18919.87,
+          "n_segments": 170503,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 18.26,
+          "bus_km": 17769.92,
+          "n_segments": 162118,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 18.3,
+          "bus_km": 18023.46,
+          "n_segments": 163879,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 18.57,
+          "bus_km": 17986.15,
+          "n_segments": 164624,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 19.15,
+          "bus_km": 17049.14,
+          "n_segments": 150300,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 19.12,
+          "bus_km": 16352.76,
+          "n_segments": 143072,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 18.7,
+          "bus_km": 16843.07,
+          "n_segments": 151912,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 18.71,
+          "bus_km": 18304.88,
+          "n_segments": 163869,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 17.71,
+          "bus_km": 18077.14,
+          "n_segments": 172191,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 16.99,
+          "bus_km": 17881.72,
+          "n_segments": 177263,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 18.51,
+          "bus_km": 17628.07,
+          "n_segments": 162380,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 21.24,
+          "bus_km": 18821.26,
+          "n_segments": 148246,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 24.22,
+          "bus_km": 13411.35,
+          "n_segments": 92447,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 27.21,
+          "bus_km": 5059.48,
+          "n_segments": 30205,
+          "n_days": 25
+        }
+      ],
+      "45": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 21.02,
+          "bus_km": 2068.55,
+          "n_segments": 21410,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 17.97,
+          "bus_km": 1802.58,
+          "n_segments": 21983,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 14.91,
+          "bus_km": 1908.34,
+          "n_segments": 28063,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 14.8,
+          "bus_km": 2022.19,
+          "n_segments": 29463,
+          "n_days": 20
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 14.96,
+          "bus_km": 1954.49,
+          "n_segments": 28563,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 15.63,
+          "bus_km": 1671.59,
+          "n_segments": 23093,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 15.45,
+          "bus_km": 1706.95,
+          "n_segments": 24263,
+          "n_days": 18
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 16.77,
+          "bus_km": 1843.53,
+          "n_segments": 23711,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 17.33,
+          "bus_km": 1714.04,
+          "n_segments": 21427,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 16.49,
+          "bus_km": 1633.68,
+          "n_segments": 21278,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 16.14,
+          "bus_km": 1704.9,
+          "n_segments": 22678,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 14.81,
+          "bus_km": 1836.34,
+          "n_segments": 26764,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 12.94,
+          "bus_km": 1755.39,
+          "n_segments": 29331,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 13.43,
+          "bus_km": 1776.75,
+          "n_segments": 28674,
+          "n_days": 20
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 15.55,
+          "bus_km": 2165.99,
+          "n_segments": 30159,
+          "n_days": 20
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 16.91,
+          "bus_km": 1010.69,
+          "n_segments": 12783,
+          "n_days": 19
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 9.93,
+          "bus_km": 5.2,
+          "n_segments": 96,
+          "n_days": 10
+        }
+      ],
+      "50": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 26.17,
+          "bus_km": 4313.76,
+          "n_segments": 37430,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 22.48,
+          "bus_km": 5331.65,
+          "n_segments": 56084,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 19.99,
+          "bus_km": 5395.89,
+          "n_segments": 63717,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 20.29,
+          "bus_km": 5113.59,
+          "n_segments": 59012,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 21.44,
+          "bus_km": 4872.49,
+          "n_segments": 53000,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 21.48,
+          "bus_km": 4403.83,
+          "n_segments": 47463,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 20.97,
+          "bus_km": 4990.77,
+          "n_segments": 56484,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 21.7,
+          "bus_km": 5197.2,
+          "n_segments": 56405,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 22.31,
+          "bus_km": 4534.3,
+          "n_segments": 47611,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 21.91,
+          "bus_km": 3894.15,
+          "n_segments": 40345,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 21.38,
+          "bus_km": 4589.52,
+          "n_segments": 49205,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 19.36,
+          "bus_km": 5129.18,
+          "n_segments": 62280,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 18.67,
+          "bus_km": 5191.25,
+          "n_segments": 63971,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 19.66,
+          "bus_km": 5323.59,
+          "n_segments": 62226,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 21.34,
+          "bus_km": 4318.65,
+          "n_segments": 45820,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 23.4,
+          "bus_km": 1974.5,
+          "n_segments": 17102,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 24.14,
+          "bus_km": 835.04,
+          "n_segments": 4871,
+          "n_days": 25
+        }
+      ],
+      "55": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 22.47,
+          "bus_km": 4089.17,
+          "n_segments": 42207,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 18.37,
+          "bus_km": 3477.65,
+          "n_segments": 42988,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 15.68,
+          "bus_km": 3706.12,
+          "n_segments": 54041,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 16.65,
+          "bus_km": 3439.88,
+          "n_segments": 48015,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 17.46,
+          "bus_km": 3327.41,
+          "n_segments": 43624,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 18.26,
+          "bus_km": 3304.19,
+          "n_segments": 41090,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 18.06,
+          "bus_km": 3599.27,
+          "n_segments": 46535,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 19.04,
+          "bus_km": 3269.38,
+          "n_segments": 39944,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 19.71,
+          "bus_km": 3250.83,
+          "n_segments": 37707,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 19.0,
+          "bus_km": 3313.54,
+          "n_segments": 40157,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 18.47,
+          "bus_km": 3978.96,
+          "n_segments": 49986,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 16.9,
+          "bus_km": 3813.82,
+          "n_segments": 52354,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 14.27,
+          "bus_km": 3562.72,
+          "n_segments": 57388,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 14.86,
+          "bus_km": 3513.17,
+          "n_segments": 54370,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 17.83,
+          "bus_km": 4282.47,
+          "n_segments": 55719,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 18.56,
+          "bus_km": 1785.97,
+          "n_segments": 22291,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 5.04,
+          "bus_km": 7.44,
+          "n_segments": 377,
+          "n_days": 21
+        }
+      ],
+      "57": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 23.4,
+          "bus_km": 2445.84,
+          "n_segments": 37511,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 19.35,
+          "bus_km": 3008.41,
+          "n_segments": 55679,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 18.38,
+          "bus_km": 3322.4,
+          "n_segments": 64472,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 20.58,
+          "bus_km": 3298.65,
+          "n_segments": 57198,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 18.6,
+          "bus_km": 3079.82,
+          "n_segments": 58959,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 18.75,
+          "bus_km": 3403.88,
+          "n_segments": 64826,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 19.49,
+          "bus_km": 3258.68,
+          "n_segments": 59701,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 21.14,
+          "bus_km": 3088.19,
+          "n_segments": 52084,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 21.79,
+          "bus_km": 2880.6,
+          "n_segments": 47071,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 21.53,
+          "bus_km": 2572.54,
+          "n_segments": 42524,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 20.29,
+          "bus_km": 2740.17,
+          "n_segments": 48168,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 18.18,
+          "bus_km": 3235.98,
+          "n_segments": 63749,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 16.03,
+          "bus_km": 2708.68,
+          "n_segments": 60478,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 16.36,
+          "bus_km": 2309.08,
+          "n_segments": 50555,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 14.92,
+          "bus_km": 501.89,
+          "n_segments": 12062,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 7.9,
+          "bus_km": 3.34,
+          "n_segments": 150,
+          "n_days": 16
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 12.56,
+          "bus_km": 3.28,
+          "n_segments": 94,
+          "n_days": 14
+        }
+      ],
+      "72": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 21.6,
+          "bus_km": 7663.95,
+          "n_segments": 60836,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 19.32,
+          "bus_km": 9359.18,
+          "n_segments": 82623,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 17.27,
+          "bus_km": 9225.04,
+          "n_segments": 93172,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 17.88,
+          "bus_km": 9742.61,
+          "n_segments": 95508,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 17.53,
+          "bus_km": 9004.59,
+          "n_segments": 86970,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 18.39,
+          "bus_km": 9657.78,
+          "n_segments": 87964,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 18.47,
+          "bus_km": 8967.25,
+          "n_segments": 82508,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 19.16,
+          "bus_km": 9252.56,
+          "n_segments": 81804,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 19.89,
+          "bus_km": 9635.63,
+          "n_segments": 82130,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 19.07,
+          "bus_km": 9234.83,
+          "n_segments": 80971,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 18.2,
+          "bus_km": 9470.14,
+          "n_segments": 88357,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 17.52,
+          "bus_km": 9664.53,
+          "n_segments": 93979,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 15.38,
+          "bus_km": 8928.61,
+          "n_segments": 99898,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 16.44,
+          "bus_km": 9472.07,
+          "n_segments": 99774,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 17.68,
+          "bus_km": 9091.79,
+          "n_segments": 88037,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 17.23,
+          "bus_km": 4463.66,
+          "n_segments": 42633,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 16.42,
+          "bus_km": 891.72,
+          "n_segments": 8643,
+          "n_days": 25
+        }
+      ],
+      "88": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 22.6,
+          "bus_km": 4830.13,
+          "n_segments": 33932,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 20.87,
+          "bus_km": 5582.65,
+          "n_segments": 42305,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 18.97,
+          "bus_km": 6428.75,
+          "n_segments": 53409,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 19.9,
+          "bus_km": 6806.73,
+          "n_segments": 54058,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 20.86,
+          "bus_km": 6775.33,
+          "n_segments": 49664,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 20.89,
+          "bus_km": 6600.96,
+          "n_segments": 48213,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 21.45,
+          "bus_km": 6295.98,
+          "n_segments": 45731,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 22.12,
+          "bus_km": 5460.54,
+          "n_segments": 38299,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 22.0,
+          "bus_km": 6306.38,
+          "n_segments": 44517,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 21.61,
+          "bus_km": 6716.53,
+          "n_segments": 47961,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 21.22,
+          "bus_km": 6640.78,
+          "n_segments": 48521,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 20.2,
+          "bus_km": 6644.16,
+          "n_segments": 50168,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 18.67,
+          "bus_km": 5918.6,
+          "n_segments": 48232,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 19.04,
+          "bus_km": 5555.98,
+          "n_segments": 45214,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 20.05,
+          "bus_km": 5173.83,
+          "n_segments": 40167,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 21.02,
+          "bus_km": 1432.67,
+          "n_segments": 10794,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 17.04,
+          "bus_km": 22.15,
+          "n_segments": 224,
+          "n_days": 11
+        }
+      ],
+      "91": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 20.01,
+          "bus_km": 3988.83,
+          "n_segments": 49543,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 15.71,
+          "bus_km": 3504.57,
+          "n_segments": 55094,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 14.07,
+          "bus_km": 3670.27,
+          "n_segments": 65366,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 14.13,
+          "bus_km": 3499.85,
+          "n_segments": 61999,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 14.59,
+          "bus_km": 3544.78,
+          "n_segments": 60664,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 15.34,
+          "bus_km": 3581.08,
+          "n_segments": 57072,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 15.03,
+          "bus_km": 3625.59,
+          "n_segments": 60788,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 16.35,
+          "bus_km": 3430.32,
+          "n_segments": 53310,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 16.6,
+          "bus_km": 3517.79,
+          "n_segments": 53704,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 16.15,
+          "bus_km": 3331.06,
+          "n_segments": 50061,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 15.52,
+          "bus_km": 3555.42,
+          "n_segments": 57691,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 14.3,
+          "bus_km": 3247.04,
+          "n_segments": 57119,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 12.54,
+          "bus_km": 3249.44,
+          "n_segments": 66160,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 13.72,
+          "bus_km": 3583.66,
+          "n_segments": 64354,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 15.81,
+          "bus_km": 3734.95,
+          "n_segments": 60088,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 17.76,
+          "bus_km": 3527.69,
+          "n_segments": 51360,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 19.83,
+          "bus_km": 2004.49,
+          "n_segments": 21861,
+          "n_days": 25
+        }
+      ],
+      "93": [
+        {
+          "hour_vn": 5,
+          "v_kmh": 25.08,
+          "bus_km": 11162.51,
+          "n_segments": 100247,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 6,
+          "v_kmh": 21.15,
+          "bus_km": 10445.92,
+          "n_segments": 110266,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 7,
+          "v_kmh": 18.79,
+          "bus_km": 10879.48,
+          "n_segments": 127718,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 8,
+          "v_kmh": 18.65,
+          "bus_km": 9630.37,
+          "n_segments": 114316,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 9,
+          "v_kmh": 18.74,
+          "bus_km": 9056.0,
+          "n_segments": 106490,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 10,
+          "v_kmh": 18.81,
+          "bus_km": 9111.61,
+          "n_segments": 106900,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 11,
+          "v_kmh": 18.99,
+          "bus_km": 9112.27,
+          "n_segments": 108093,
+          "n_days": 24
+        },
+        {
+          "hour_vn": 12,
+          "v_kmh": 20.0,
+          "bus_km": 9045.63,
+          "n_segments": 98764,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 13,
+          "v_kmh": 20.44,
+          "bus_km": 9075.34,
+          "n_segments": 98259,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 14,
+          "v_kmh": 19.81,
+          "bus_km": 8797.73,
+          "n_segments": 96746,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 15,
+          "v_kmh": 19.36,
+          "bus_km": 9164.2,
+          "n_segments": 105869,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 16,
+          "v_kmh": 18.03,
+          "bus_km": 10018.46,
+          "n_segments": 121220,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 17,
+          "v_kmh": 16.61,
+          "bus_km": 10256.0,
+          "n_segments": 133680,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 18,
+          "v_kmh": 17.07,
+          "bus_km": 9831.27,
+          "n_segments": 127261,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 19,
+          "v_kmh": 19.98,
+          "bus_km": 10864.88,
+          "n_segments": 123780,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 20,
+          "v_kmh": 21.63,
+          "bus_km": 9170.41,
+          "n_segments": 86478,
+          "n_days": 25
+        },
+        {
+          "hour_vn": 21,
+          "v_kmh": 23.27,
+          "bus_km": 5926.59,
+          "n_segments": 39246,
+          "n_days": 25
+        }
+      ]
+    }
+  }
+}
