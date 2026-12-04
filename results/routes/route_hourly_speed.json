@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/10_route_network.py",
-    "git_sha": "4ae3947",
-    "generated_at": "2026-12-04T09:58:06+07:00",
+    "git_sha": "a0b9914",
+    "generated_at": "2026-12-04T10:06:42+07:00",
     "input": "data/lake/segments + results/routes/vehicle_day_routes.parquet",
     "date_range": [
       "2025-03-20",
@@ -10,7 +10,7 @@
     ],
     "filters": "day_type=weekday, is_dwell_seg=false, is_layover=false, is_outage_slot=false, non-event, non-holiday",
     "rows_in": 16449892,
-    "runtime_s": 38.98,
+    "runtime_s": 53.64,
     "config_hash": "d3b53c81c12d"
   },
   "data": {
