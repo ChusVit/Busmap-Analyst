@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/10_route_network.py",
-    "git_sha": "a0b9914",
-    "generated_at": "2026-12-04T10:06:42+07:00",
+    "git_sha": "9cf733d",
+    "generated_at": "2026-12-04T12:07:37+07:00",
     "input": "data/lake/pings + data/raw/archive/vehicle_route_mapping.csv",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "is_dwell=false, footprint_min_days=3, assign_min_jaccard=0.25",
     "rows_in": 93047506,
-    "runtime_s": 53.64,
-    "config_hash": "d3b53c81c12d"
+    "runtime_s": 36.17,
+    "config_hash": "7083c0a42ee6"
   },
   "data": {
     "overview": {
@@ -36,9 +36,9 @@
         "2025-04-08"
       ],
       "snap_deg_step": 0.0005,
-      "min_piece_obs": 10,
-      "n_pieces": 21957,
-      "geojson_mb": 4.961
+      "min_piece_obs": 5,
+      "n_pieces": 37517,
+      "geojson_mb": 8.494
     },
     "by_route": [
       {

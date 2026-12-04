@@ -1,8 +1,8 @@
 {
   "_meta": {
     "script": "pipelines/batch/10_route_network.py",
-    "git_sha": "a0b9914",
-    "generated_at": "2026-12-04T10:06:42+07:00",
+    "git_sha": "9cf733d",
+    "generated_at": "2026-12-04T12:07:37+07:00",
     "input": "data/lake/segments + results/routes/vehicle_day_routes.parquet",
     "date_range": [
       "2025-03-20",
@@ -10,8 +10,8 @@
     ],
     "filters": "day_type=weekday, is_dwell_seg=false, is_layover=false, is_outage_slot=false, non-event, non-holiday",
     "rows_in": 16449892,
-    "runtime_s": 53.64,
-    "config_hash": "d3b53c81c12d"
+    "runtime_s": 36.17,
+    "config_hash": "7083c0a42ee6"
   },
   "data": {
     "speed_definition": "sum(dist_m)/sum(dt_sec) on non-dwell, non-layover, non-outage normal weekdays (excluding holidays & 2025-04-18..30 diversion regime)",
@@ -23,8 +23,8 @@
         "n_assigned_multi_vehicles": 10,
         "n_weekday_vehicles": 19,
         "n_normal_weekdays": 25,
-        "network_length_km": 104.99,
-        "n_pieces": 1389,
+        "network_length_km": 187.55,
+        "n_pieces": 2278,
         "overall_v_kmh": 15.75,
         "total_weekday_bus_km": 53457.88,
         "bbox": [
@@ -70,13 +70,13 @@
         "n_assigned_multi_vehicles": 13,
         "n_weekday_vehicles": 21,
         "n_normal_weekdays": 25,
-        "network_length_km": 55.5,
-        "n_pieces": 655,
+        "network_length_km": 172.01,
+        "n_pieces": 1803,
         "overall_v_kmh": 16.16,
         "total_weekday_bus_km": 28912.93,
         "bbox": [
           106.6125,
-          10.7395,
+          10.736,
           106.707,
           10.8475
         ],
@@ -89,8 +89,8 @@
         "n_assigned_multi_vehicles": 7,
         "n_weekday_vehicles": 24,
         "n_normal_weekdays": 21,
-        "network_length_km": 130.97,
-        "n_pieces": 1365,
+        "network_length_km": 245.57,
+        "n_pieces": 2143,
         "overall_v_kmh": 15.88,
         "total_weekday_bus_km": 27762.34,
         "bbox": [
@@ -108,15 +108,15 @@
         "n_assigned_multi_vehicles": 0,
         "n_weekday_vehicles": 70,
         "n_normal_weekdays": 25,
-        "network_length_km": 756.99,
-        "n_pieces": 5209,
+        "network_length_km": 1347.03,
+        "n_pieces": 8643,
         "overall_v_kmh": 19.01,
         "total_weekday_bus_km": 284071.6,
         "bbox": [
-          106.4725,
-          10.739,
+          106.473,
+          10.7385,
           106.682,
-          10.9765
+          10.974
         ],
         "median_jaccard": null
       },
@@ -127,11 +127,16 @@
         "n_assigned_multi_vehicles": 18,
         "n_weekday_vehicles": 17,
         "n_normal_weekdays": 20,
-        "network_length_km": 0.0,
-        "n_pieces": 0,
+        "network_length_km": 275.19,
+        "n_pieces": 2322,
         "overall_v_kmh": 15.73,
         "total_weekday_bus_km": 28581.21,
-        "bbox": null,
+        "bbox": [
+          106.617,
+          10.7765,
+          106.7245,
+          10.806
+        ],
         "median_jaccard": 0.5374
       },
       {
@@ -141,14 +146,14 @@
         "n_assigned_multi_vehicles": 11,
         "n_weekday_vehicles": 25,
         "n_normal_weekdays": 25,
-        "network_length_km": 236.29,
-        "n_pieces": 2251,
+        "network_length_km": 523.0,
+        "n_pieces": 3822,
         "overall_v_kmh": 21.15,
         "total_weekday_bus_km": 75409.34,
         "bbox": [
           106.6405,
-          10.7675,
-          106.8095,
+          10.7595,
+          106.81,
           10.882
         ],
         "median_jaccard": 0.3259
@@ -160,11 +165,16 @@
         "n_assigned_multi_vehicles": 29,
         "n_weekday_vehicles": 29,
         "n_normal_weekdays": 25,
-        "network_length_km": 0.0,
-        "n_pieces": 0,
+        "network_length_km": 36.11,
+        "n_pieces": 420,
         "overall_v_kmh": 17.63,
         "total_weekday_bus_km": 55721.97,
-        "bbox": null,
+        "bbox": [
+          106.6235,
+          10.7975,
+          106.7245,
+          10.8555
+        ],
         "median_jaccard": 0.5988
       },
       {
@@ -174,8 +184,8 @@
         "n_assigned_multi_vehicles": 0,
         "n_weekday_vehicles": 12,
         "n_normal_weekdays": 25,
-        "network_length_km": 52.32,
-        "n_pieces": 632,
+        "network_length_km": 110.32,
+        "n_pieces": 1261,
         "overall_v_kmh": 19.28,
         "total_weekday_bus_km": 41861.42,
         "bbox": [
@@ -221,8 +231,8 @@
         "n_assigned_multi_vehicles": 0,
         "n_weekday_vehicles": 40,
         "n_normal_weekdays": 25,
-        "network_length_km": 398.61,
-        "n_pieces": 3003,
+        "network_length_km": 692.13,
+        "n_pieces": 4895,
         "overall_v_kmh": 18.08,
         "total_weekday_bus_km": 143725.95,
         "bbox": [
@@ -240,13 +250,13 @@
         "n_assigned_multi_vehicles": 0,
         "n_weekday_vehicles": 23,
         "n_normal_weekdays": 25,
-        "network_length_km": 281.45,
-        "n_pieces": 1936,
+        "network_length_km": 444.61,
+        "n_pieces": 2904,
         "overall_v_kmh": 20.62,
         "total_weekday_bus_km": 93192.14,
         "bbox": [
           106.689,
-          10.767,
+          10.7655,
           106.86,
           10.815
         ],
@@ -273,12 +283,12 @@
         "n_assigned_multi_vehicles": 12,
         "n_weekday_vehicles": 27,
         "n_normal_weekdays": 25,
-        "network_length_km": 186.0,
-        "n_pieces": 2147,
+        "network_length_km": 385.87,
+        "n_pieces": 3712,
         "overall_v_kmh": 15.46,
         "total_weekday_bus_km": 58596.82,
         "bbox": [
-          106.6185,
+          106.618,
           10.7395,
           106.734,
           10.879
@@ -292,8 +302,8 @@
         "n_assigned_multi_vehicles": 26,
         "n_weekday_vehicles": 48,
         "n_normal_weekdays": 25,
-        "network_length_km": 418.61,
-        "n_pieces": 3654,
+        "network_length_km": 911.53,
+        "n_pieces": 6141,
         "overall_v_kmh": 19.54,
         "total_weekday_bus_km": 161548.67,
         "bbox": [
@@ -325,8 +335,8 @@
         "n_assigned_multi_vehicles": 43,
         "n_weekday_vehicles": 39,
         "n_normal_weekdays": 25,
-        "network_length_km": 92.71,
-        "n_pieces": 753,
+        "network_length_km": 181.67,
+        "n_pieces": 1355,
         "overall_v_kmh": 16.14,
         "total_weekday_bus_km": 58026.36,
         "bbox": [
@@ -344,14 +354,14 @@
         "n_assigned_multi_vehicles": 0,
         "n_weekday_vehicles": 18,
         "n_normal_weekdays": 25,
-        "network_length_km": 107.2,
-        "n_pieces": 1181,
+        "network_length_km": 244.78,
+        "n_pieces": 2571,
         "overall_v_kmh": 20.62,
         "total_weekday_bus_km": 89416.29,
         "bbox": [
           106.5905,
           10.7115,
-          106.62,
+          106.635,
           10.8475
         ],
         "median_jaccard": null
@@ -363,13 +373,13 @@
         "n_assigned_multi_vehicles": 0,
         "n_weekday_vehicles": 30,
         "n_normal_weekdays": 25,
-        "network_length_km": 199.94,
-        "n_pieces": 2598,
+        "network_length_km": 414.0,
+        "n_pieces": 4976,
         "overall_v_kmh": 16.52,
         "total_weekday_bus_km": 89109.43,
         "bbox": [
           106.6125,
-          10.7045,
+          10.704,
           106.7885,
           10.8475
         ],
@@ -480,11 +490,16 @@
         "n_assigned_multi_vehicles": 8,
         "n_weekday_vehicles": 5,
         "n_normal_weekdays": 25,
-        "network_length_km": 0.0,
-        "n_pieces": 0,
+        "network_length_km": 33.16,
+        "n_pieces": 403,
         "overall_v_kmh": 18.64,
         "total_weekday_bus_km": 5170.06,
-        "bbox": null,
+        "bbox": [
+          106.785,
+          10.857,
+          106.811,
+          10.8825
+        ],
         "median_jaccard": 0.9556
       },
       {
