@@ -114,7 +114,7 @@ export interface GridGeoJSON {
 }
 
 export const CONGESTION_COLORS: Record<CongestionLevel, string> = {
-  free_flow: '#60a5fa',
+  free_flow: '#22c55e',
   moderate: '#facc15',
   congested: '#f97316',
   severe: '#b91c1c',

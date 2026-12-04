@@ -35,10 +35,10 @@ export const TrafficLegend: React.FC<TrafficLegendProps> = ({
           title={hideFreeFlow ? 'Đang ẩn ô thông thoáng' : undefined}
         >
           <span
-            className="w-3 h-3 rounded-sm border border-blue-400/50"
+            className="w-3 h-3 rounded-sm border border-emerald-500/50"
             style={{
               backgroundColor: CONGESTION_COLORS.free_flow,
-              opacity: CONGESTION_OPACITY.free_flow,
+              opacity: 0.85,
             }}
           />
           ≥{ffPct}% Thông thoáng

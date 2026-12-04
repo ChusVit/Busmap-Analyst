@@ -267,7 +267,7 @@ export function buildStyledRouteNetwork(
       level = lvl;
       color = CONGESTION_COLORS[lvl];
       if (lvl === 'free_flow') {
-        baseOpacity = hideFreeFlow && !isSel ? 0.12 : 0.35;
+        baseOpacity = hideFreeFlow && !isSel ? 0.16 : 0.55;
       } else {
         baseOpacity = CONGESTION_OPACITY[lvl];
       }

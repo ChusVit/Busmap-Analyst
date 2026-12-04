@@ -433,7 +433,7 @@ export default function App() {
                   type="checkbox"
                   checked={hideFreeFlow}
                   onChange={(e) => setHideFreeFlow(e.target.checked)}
-                  className="rounded text-blue-500"
+                  className="rounded text-emerald-600"
                 />
                 <span>
                   {displayMode === 'routes'
