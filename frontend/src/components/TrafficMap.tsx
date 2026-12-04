@@ -12,7 +12,7 @@ import {
 interface TrafficMapProps {
   geojson: GridGeoJSON | null;
   routeNetworkGeoJSON?: StyledRouteNetworkGeoJSON | null;
-  routeVehiclesGeoJSON?: { type: 'FeatureCollection'; features: any[] } | null;
+  routeArrowsGeoJSON?: { type: 'FeatureCollection'; features: any[] } | null;
   displayMode?: DisplayMode;
   paradePolygon?: Array<[number, number]>;
   showParadePolygon?: boolean;
@@ -20,6 +20,32 @@ interface TrafficMapProps {
   flyToTarget?: { center: [number, number]; zoom?: number; ts: number } | null;
   heightClass?: string;
   onSelectCell?: (props: GridCellFeatureProperties) => void;
+}
+
+function createDirectionArrowImage(): ImageData {
+  const size = 28;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  // Upward-pointing sleek chevron/arrow (bearing = 0° points North)
+  ctx.beginPath();
+  ctx.moveTo(14, 3);
+  ctx.lineTo(23, 21);
+  ctx.lineTo(14, 16.5);
+  ctx.lineTo(5, 21);
+  ctx.closePath();
+
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fill();
+  return ctx.getImageData(0, 0, size, size);
 }
 
 const BASEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
@@ -31,7 +57,7 @@ const EMPTY_FC = { type: 'FeatureCollection' as const, features: [] };
 export const TrafficMap: React.FC<TrafficMapProps> = ({
   geojson,
   routeNetworkGeoJSON = null,
-  routeVehiclesGeoJSON = null,
+  routeArrowsGeoJSON = null,
   displayMode = 'cells',
   paradePolygon,
   showParadePolygon = true,
@@ -49,8 +75,8 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   geojsonRef.current = geojson;
   const routeNetRef = useRef(routeNetworkGeoJSON);
   routeNetRef.current = routeNetworkGeoJSON;
-  const routeVehRef = useRef(routeVehiclesGeoJSON);
-  routeVehRef.current = routeVehiclesGeoJSON;
+  const routeArrowsRef = useRef(routeArrowsGeoJSON);
+  routeArrowsRef.current = routeArrowsGeoJSON;
   const displayModeRef = useRef(displayMode);
   displayModeRef.current = displayMode;
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -194,22 +220,31 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         },
       });
 
-      // 3. Selected Route Active Vehicles Layer (S11.2)
-      map.addSource('route-vehicles', {
+      // 3. Spaced Directional Arrows along Selected Route (S11.2)
+      if (!map.hasImage('route-arrow-icon')) {
+        map.addImage('route-arrow-icon', createDirectionArrowImage(), { pixelRatio: 2 });
+      }
+
+      map.addSource('route-arrows', {
         type: 'geojson',
-        data: (routeVehRef.current as any) || EMPTY_FC,
+        data: (routeArrowsRef.current as any) || EMPTY_FC,
       });
 
       map.addLayer({
-        id: 'route-vehicles-dots',
-        type: 'circle',
-        source: 'route-vehicles',
+        id: 'route-direction-arrows',
+        type: 'symbol',
+        source: 'route-arrows',
+        layout: {
+          'icon-image': 'route-arrow-icon',
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.72, 13, 0.95, 16, 1.2],
+          'icon-rotate': ['get', 'bearing'],
+          'icon-rotation-alignment': 'map',
+          'icon-allow-overlap': false,
+          'icon-padding': 16,
+          visibility: displayModeRef.current === 'routes' ? 'visible' : 'none',
+        },
         paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 13, 6.5, 16, 9],
-          'circle-color': '#0f766e',
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 2,
-          'circle-opacity': 0.95,
+          'icon-opacity': 0.92,
         },
       });
 
@@ -298,28 +333,6 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         popup.remove();
       });
 
-      // Hover tooltips — Active vehicles
-      map.on('mousemove', 'route-vehicles-dots', (e) => {
-        map.getCanvas().style.cursor = 'pointer';
-        const feat = e.features?.[0];
-        if (!feat || !feat.properties) return;
-        const p = feat.properties as Record<string, any>;
-        const html = `
-          <div style="font-family:system-ui,sans-serif;font-size:12px;line-height:1.4;min-width:170px">
-            <div style="font-weight:700;color:#0f766e">Xe ${p.vehicle_short}…</div>
-            <div>Tốc độ ping cuối: <b>${Number(p.speed_kmh).toFixed(1)} km/h</b></div>
-            <div style="font-size:10px;color:#475569">${p.datetime_ict}</div>
-            <div style="font-size:10px;color:#64748b">Gán tuyến: ${p.assignment_method}</div>
-          </div>
-        `;
-        popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
-      });
-
-      map.on('mouseleave', 'route-vehicles-dots', () => {
-        map.getCanvas().style.cursor = '';
-        popup.remove();
-      });
-
       setMapLoaded(true);
     });
 
@@ -357,6 +370,13 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         displayMode === 'routes' ? 'visible' : 'none',
       );
     }
+    if (map.getLayer('route-direction-arrows')) {
+      map.setLayoutProperty(
+        'route-direction-arrows',
+        'visibility',
+        displayMode === 'routes' ? 'visible' : 'none',
+      );
+    }
     map.triggerRepaint();
   }, [displayMode, mapLoaded]);
 
@@ -383,12 +403,12 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
-    const src = map.getSource('route-vehicles') as maplibregl.GeoJSONSource | undefined;
+    const src = map.getSource('route-arrows') as maplibregl.GeoJSONSource | undefined;
     if (src) {
-      src.setData((routeVehiclesGeoJSON as any) || EMPTY_FC);
+      src.setData((routeArrowsGeoJSON as any) || EMPTY_FC);
       map.triggerRepaint();
     }
-  }, [routeVehiclesGeoJSON, mapLoaded]);
+  }, [routeArrowsGeoJSON, mapLoaded]);
 
   useEffect(() => {
     const map = mapRef.current;

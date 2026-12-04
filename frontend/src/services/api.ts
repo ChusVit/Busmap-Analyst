@@ -203,19 +203,40 @@ export interface RouteWindowStats {
   slowestSegments: SlowestSegmentInfo[];
 }
 
+export interface RouteArrowGeoJSON {
+  type: 'FeatureCollection';
+  features: Array<{
+    type: 'Feature';
+    id: string;
+    geometry: {
+      type: 'Point';
+      coordinates: [number, number];
+    };
+    properties: {
+      bearing: number;
+      dir: string;
+    };
+  }>;
+}
+
 export function buildStyledRouteNetwork(
   network: RawRouteNetworkGeoJSON,
   cells: LiveCell[],
   thresholds: ThresholdsConfig | null,
   selectedRoute: string | null,
   hideFreeFlow: boolean,
-): { geojson: StyledRouteNetworkGeoJSON; routeStats: RouteWindowStats | null } {
+): {
+  geojson: StyledRouteNetworkGeoJSON;
+  arrowsGeoJSON: RouteArrowGeoJSON;
+  routeStats: RouteWindowStats | null;
+} {
   const cellMap = new Map<string, LiveCell>();
   for (const c of cells) {
     cellMap.set(c.cell_id, c);
   }
 
   const features: StyledRouteNetworkGeoJSON['features'] = [];
+  const arrowCandidates: Array<{ lng: number; lat: number; bearing: number; dir: string; n_obs: number }> = [];
   let selTotalLenM = 0;
   let selObsLenM = 0;
   let selSevereLenM = 0;
@@ -266,6 +287,19 @@ export function buildStyledRouteNetwork(
     if (isSel) {
       selTotalPieces += 1;
       selTotalLenM += p.length_m;
+
+      // Collect directional arrow candidates only for clear one-way / dominant-direction pieces
+      if ((p.dir === 'fwd' || p.dir === 'rev') && typeof p.bearing === 'number') {
+        const [[lng0, lat0], [lng1, lat1]] = f.geometry.coordinates;
+        arrowCandidates.push({
+          lng: (lng0 + lng1) / 2,
+          lat: (lat0 + lat1) / 2,
+          bearing: p.bearing,
+          dir: p.dir,
+          n_obs: p.n_obs,
+        });
+      }
+
       if (cell) {
         selObsPieces += 1;
         selObsLenM += p.length_m;
@@ -317,6 +351,35 @@ export function buildStyledRouteNetwork(
 
   features.sort((a, b) => a.properties.sort_key - b.properties.sort_key);
 
+  // Spatially thin direction arrows: minimum ~850m (0.008 deg) apart so arrows are airy & readable
+  const MIN_ARROW_DIST_DEG_SQ = 0.008 * 0.008;
+  arrowCandidates.sort((a, b) => b.n_obs - a.n_obs);
+  const keptArrows: Array<{ lng: number; lat: number; bearing: number; dir: string }> = [];
+  for (const cand of arrowCandidates) {
+    let tooClose = false;
+    for (const k of keptArrows) {
+      const dlng = cand.lng - k.lng;
+      const dlat = cand.lat - k.lat;
+      if (dlng * dlng + dlat * dlat < MIN_ARROW_DIST_DEG_SQ) {
+        tooClose = true;
+        break;
+      }
+    }
+    if (!tooClose) {
+      keptArrows.push(cand);
+    }
+  }
+
+  const arrowsGeoJSON: RouteArrowGeoJSON = {
+    type: 'FeatureCollection',
+    features: keptArrows.map((a, idx) => ({
+      type: 'Feature',
+      id: `arr_${idx}`,
+      geometry: { type: 'Point', coordinates: [a.lng, a.lat] },
+      properties: { bearing: a.bearing, dir: a.dir },
+    })),
+  };
+
   let routeStats: RouteWindowStats | null = null;
   if (selectedRoute) {
     const slowest = Array.from(slowestByCell.values())
@@ -338,6 +401,7 @@ export function buildStyledRouteNetwork(
 
   return {
     geojson: { type: 'FeatureCollection', features },
+    arrowsGeoJSON,
     routeStats,
   };
 }

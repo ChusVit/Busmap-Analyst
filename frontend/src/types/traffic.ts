@@ -248,6 +248,8 @@ export interface RawRoutePieceFeature {
     cell_id: string;
     n_obs: number;
     length_m: number;
+    dir?: 'fwd' | 'rev' | 'both';
+    bearing?: number;
   };
   geometry: {
     type: 'LineString';

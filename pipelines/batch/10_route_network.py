@@ -72,6 +72,16 @@ def haversine_m_py(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return r_earth * 2.0 * math.asin(min(1.0, math.sqrt(max(0.0, a))))
 
 
+def bearing_deg_py(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Compass bearing in degrees [0, 360) clockwise from North."""
+    p1 = math.radians(lat1)
+    p2 = math.radians(lat2)
+    dl = math.radians(lng2 - lng1)
+    y = math.sin(dl) * math.cos(p2)
+    x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
+    return (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
+
+
 def build_spark(cfg: Dict[str, Any]):
     os.environ["PYSPARK_PYTHON"] = sys.executable
     os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
@@ -329,10 +339,13 @@ def main() -> None:
 
         # Filter per (route_no, piece) by obs, distinct vehicles, distinct days & relative p90
         # to strip depot deadheads and off-route whiskers ("râu ria") cleanly.
+        # Track forward (not swap: a -> b) vs reverse (swap: b -> a) counts for direction arrows.
         route_pieces_raw = (
             snapped.groupBy("route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i")
             .agg(
                 F.count("*").alias("route_obs"),
+                F.sum(F.when(~F.col("swap"), F.lit(1)).otherwise(F.lit(0))).alias("fwd_obs"),
+                F.sum(F.when(F.col("swap"), F.lit(1)).otherwise(F.lit(0))).alias("rev_obs"),
                 F.countDistinct("vehicle").alias("n_vehs"),
                 F.countDistinct("date_vn").alias("n_days"),
             )
@@ -349,7 +362,7 @@ def main() -> None:
         route_pieces = (
             route_pieces_raw.join(route_p90, on="route_no", how="inner")
             .filter(F.col("route_obs") >= F.col("p90_obs") * F.lit(min_rel_p90))
-            .select("route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i", "route_obs")
+            .select("route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i", "route_obs", "fwd_obs", "rev_obs")
         )
 
         # Merge across routes per undirected piece & compute midpoint cell_id using SHARED cell_id_expr
@@ -358,6 +371,8 @@ def main() -> None:
             .agg(
                 F.sort_array(F.collect_set("route_no")).alias("routes"),
                 F.sum("route_obs").alias("n_obs"),
+                F.sum("fwd_obs").alias("fwd_obs"),
+                F.sum("rev_obs").alias("rev_obs"),
             )
             .withColumn("a_lng", F.round(F.col("a_lng_i") * F.lit(snap_step), 5))
             .withColumn("a_lat", F.round(F.col("a_lat_i") * F.lit(snap_step), 5))
@@ -380,6 +395,18 @@ def main() -> None:
                 b_lng = float(r["b_lng"])
                 b_lat = float(r["b_lat"])
                 length_m = round(haversine_m_py(a_lat, a_lng, b_lat, b_lng), 1)
+                fwd = int(r["fwd_obs"] or 0)
+                rev = int(r["rev_obs"] or 0)
+                tot = fwd + rev
+                if tot > 0 and (fwd / tot) >= 0.70:
+                    direction = "fwd"
+                    bearing = round(bearing_deg_py(a_lat, a_lng, b_lat, b_lng), 1)
+                elif tot > 0 and (rev / tot) >= 0.70:
+                    direction = "rev"
+                    bearing = round(bearing_deg_py(b_lat, b_lng, a_lat, a_lng), 1)
+                else:
+                    direction = "both"
+                    bearing = round(bearing_deg_py(a_lat, a_lng, b_lat, b_lng), 1)
                 feats.append(
                     {
                         "type": "Feature",
@@ -389,6 +416,8 @@ def main() -> None:
                             "cell_id": str(r["cell_id"]),
                             "n_obs": int(r["n_obs"]),
                             "length_m": length_m,
+                            "dir": direction,
+                            "bearing": bearing,
                         },
                         "geometry": {
                             "type": "LineString",

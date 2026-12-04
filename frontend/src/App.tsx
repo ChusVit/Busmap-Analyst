@@ -19,7 +19,6 @@ import { RoutePanel } from './components/RoutePanel';
 import { ReplayBar } from './components/ReplayBar';
 import {
   buildLiveCellsGeoJSON,
-  buildRouteVehiclesGeoJSON,
   buildStyledRouteNetwork,
   fetchGridConfig,
   fetchHistoryRuns,
@@ -231,7 +230,7 @@ export default function App() {
   }, [trafficData, grid, thresholds, hideFreeFlow]);
 
   const styledRouteResult = useMemo(() => {
-    if (!rawNetwork) return { geojson: null, routeStats: null };
+    if (!rawNetwork) return { geojson: null, arrowsGeoJSON: null, routeStats: null };
     return buildStyledRouteNetwork(
       rawNetwork,
       trafficData?.cells || [],
@@ -240,11 +239,6 @@ export default function App() {
       hideFreeFlow,
     );
   }, [rawNetwork, trafficData, thresholds, selectedRouteNo, hideFreeFlow]);
-
-  const routeVehiclesGeoJSON = useMemo(
-    () => buildRouteVehiclesGeoJSON(routeVehicles),
-    [routeVehicles],
-  );
 
   const filteredRoutes = useMemo(() => {
     const q = routeSearch.trim().toLowerCase();
@@ -332,7 +326,7 @@ export default function App() {
           <TrafficMap
             geojson={cellsGeoJSON}
             routeNetworkGeoJSON={styledRouteResult.geojson}
-            routeVehiclesGeoJSON={routeVehiclesGeoJSON}
+            routeArrowsGeoJSON={styledRouteResult.arrowsGeoJSON}
             displayMode={displayMode}
             paradePolygon={grid?.parade_polygon}
             showParadePolygon={showParadeZone}
