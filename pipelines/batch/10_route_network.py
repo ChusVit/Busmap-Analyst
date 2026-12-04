@@ -277,21 +277,45 @@ def main() -> None:
         max_dist = float(rn_cfg["piece_max_dist_m"])
         snap_step = float(rn_cfg["snap_deg_step"])
         min_obs = int(rn_cfg["min_piece_obs"])
-        min_vehs = int(rn_cfg.get("min_piece_vehicles", 3))
-        min_days = int(rn_cfg.get("min_piece_days", 3))
-        min_rel_p90 = float(rn_cfg.get("min_piece_rel_p90", 0.12))
+        min_vehs = int(rn_cfg.get("min_piece_vehicles", 2))
+        min_days = int(rn_cfg.get("min_piece_days", 2))
+        min_rel_p90 = float(rn_cfg.get("min_piece_rel_p90", 0.0))
+        min_comp_share = float(rn_cfg.get("min_component_share", 0.03))
         single_only = bool(rn_cfg.get("shape_single_route_only", True))
         max_mb = float(rn_cfg["max_geojson_mb"])
 
-        shape_assign_sdf = (
-            spark.read.parquet(str(assign_parquet_path))
-            .filter(
-                (F.col("method") == F.lit("single_route"))
-                if single_only
-                else (F.col("route_no") != F.lit("UNASSIGNED"))
-            )
-            .select("vehicle", "date_vn", "route_no")
+        # Prefer single-route vehicles for clean corridor shapes, but fall back to all
+        # assigned vehicles for routes with < 3 single-route vehicles on shape_dates
+        # (so routes like 45, 55, 163V, 167V are not dropped).
+        assign_shape_pdf = assign_pdf[
+            (assign_pdf["date_vn"].isin(shape_dates)) & (assign_pdf["route_no"] != "UNASSIGNED")
+        ]
+        single_cnt_by_route = (
+            assign_shape_pdf[assign_shape_pdf["method"] == "single_route"]
+            .groupby("route_no")["vehicle"]
+            .nunique()
+            .to_dict()
         )
+        routes_with_enough_single = {r for r, cnt in single_cnt_by_route.items() if cnt >= 3}
+
+        if single_only:
+            shape_assign_sdf = (
+                spark.read.parquet(str(assign_parquet_path))
+                .filter(
+                    (F.col("route_no") != F.lit("UNASSIGNED"))
+                    & (
+                        (F.col("method") == F.lit("single_route"))
+                        | (~F.col("route_no").isin(list(routes_with_enough_single)))
+                    )
+                )
+                .select("vehicle", "date_vn", "route_no")
+            )
+        else:
+            shape_assign_sdf = (
+                spark.read.parquet(str(assign_parquet_path))
+                .filter(F.col("route_no") != F.lit("UNASSIGNED"))
+                .select("vehicle", "date_vn", "route_no")
+            )
 
         shape_pings = (
             pings_df.filter(F.col("date_vn").isin(shape_dates))
@@ -337,9 +361,13 @@ def main() -> None:
             .withColumn("b_lat_i", F.when(F.col("swap"), F.col("lat1_i")).otherwise(F.col("lat2_i")))
         )
 
-        # Filter per (route_no, piece) by obs, distinct vehicles, distinct days & relative p90
-        # to strip depot deadheads and off-route whiskers ("râu ria") cleanly.
-        # Track forward (not swap: a -> b) vs reverse (swap: b -> a) counts for direction arrows.
+        # Filter per (route_no, piece) adaptively by distinct vehicles & days so fast highway
+        # segments are NOT punched out while 1-off depot deadheads are removed.
+        route_fleet_on_shape = (
+            shape_pings.groupBy("route_no")
+            .agg(F.countDistinct("vehicle").alias("route_vehs"))
+        )
+
         route_pieces_raw = (
             snapped.groupBy("route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i")
             .agg(
@@ -349,31 +377,116 @@ def main() -> None:
                 F.countDistinct("vehicle").alias("n_vehs"),
                 F.countDistinct("date_vn").alias("n_days"),
             )
+            .join(route_fleet_on_shape, on="route_no", how="inner")
             .filter(
                 (F.col("route_obs") >= F.lit(min_obs))
-                & (F.col("n_vehs") >= F.lit(min_vehs))
+                & (F.col("n_vehs") >= F.least(F.lit(min_vehs), F.col("route_vehs")))
                 & (F.col("n_days") >= F.lit(min_days))
             )
         )
 
-        route_p90 = route_pieces_raw.groupBy("route_no").agg(
-            F.expr("percentile_approx(route_obs, 0.90)").alias("p90_obs")
-        )
-        route_pieces = (
-            route_pieces_raw.join(route_p90, on="route_no", how="inner")
-            .filter(F.col("route_obs") >= F.col("p90_obs") * F.lit(min_rel_p90))
-            .select("route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i", "route_obs", "fwd_obs", "rev_obs")
-        )
-
-        # Merge across routes per undirected piece & compute midpoint cell_id using SHARED cell_id_expr
-        merged_pieces = (
-            route_pieces.groupBy("a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i")
-            .agg(
-                F.sort_array(F.collect_set("route_no")).alias("routes"),
-                F.sum("route_obs").alias("n_obs"),
-                F.sum("fwd_obs").alias("fwd_obs"),
-                F.sum("rev_obs").alias("rev_obs"),
+        if min_rel_p90 > 0.0:
+            route_p90 = route_pieces_raw.groupBy("route_no").agg(
+                F.expr("percentile_approx(route_obs, 0.90)").alias("p90_obs")
             )
+            route_pieces = (
+                route_pieces_raw.join(route_p90, on="route_no", how="inner")
+                .filter(F.col("route_obs") >= F.col("p90_obs") * F.lit(min_rel_p90))
+                .select("route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i", "route_obs", "fwd_obs", "rev_obs")
+            )
+        else:
+            route_pieces = route_pieces_raw.select(
+                "route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i", "route_obs", "fwd_obs", "rev_obs"
+            )
+
+        # Prune tiny isolated floating fragments per route using 2x coarse-grid connectivity
+        # (so parallel lanes stay connected while distant depot islands < min_comp_share are dropped)
+        rp_rows = route_pieces.collect()
+        by_route_edges: Dict[str, List[Any]] = defaultdict(list)
+        for row in rp_rows:
+            by_route_edges[str(row["route_no"])].append(row)
+
+        kept_rp_rows: List[Tuple[str, int, int, int, int, int, int, int]] = []
+        for r_no, edges in by_route_edges.items():
+            # Group snapped endpoints into 2-step (~110m) macro-nodes for connectivity check
+            adj: Dict[Tuple[int, int], Set[Tuple[int, int]]] = defaultdict(set)
+            for e in edges:
+                u = (int(e["a_lng_i"]) // 2, int(e["a_lat_i"]) // 2)
+                v = (int(e["b_lng_i"]) // 2, int(e["b_lat_i"]) // 2)
+                adj[u].add(v)
+                adj[v].add(u)
+            visited: Set[Tuple[int, int]] = set()
+            node_comp: Dict[Tuple[int, int], int] = {}
+            comp_size: Dict[int, int] = {}
+            cid_idx = 0
+            for node in adj:
+                if node in visited:
+                    continue
+                stack = [node]
+                visited.add(node)
+                sz = 0
+                while stack:
+                    cur = stack.pop()
+                    node_comp[cur] = cid_idx
+                    sz += 1
+                    for nxt in adj[cur]:
+                        if nxt not in visited:
+                            visited.add(nxt)
+                            stack.append(nxt)
+                comp_size[cid_idx] = sz
+                cid_idx += 1
+            total_nodes = max(1, sum(comp_size.values()))
+            min_nodes = max(3, int(total_nodes * min_comp_share))
+            valid_comps = {c for c, sz in comp_size.items() if sz >= min_nodes}
+            if not valid_comps and comp_size:
+                valid_comps = {max(comp_size, key=lambda c: comp_size[c])}
+            for e in edges:
+                u = (int(e["a_lng_i"]) // 2, int(e["a_lat_i"]) // 2)
+                if node_comp.get(u) in valid_comps:
+                    kept_rp_rows.append(
+                        (
+                            r_no,
+                            int(e["a_lng_i"]),
+                            int(e["a_lat_i"]),
+                            int(e["b_lng_i"]),
+                            int(e["b_lat_i"]),
+                            int(e["route_obs"]),
+                            int(e["fwd_obs"] or 0),
+                            int(e["rev_obs"] or 0),
+                        )
+                    )
+
+        # Aggregate kept pieces in Python and compute midpoint cell_id via SHARED cell_id_expr
+        piece_agg: Dict[Tuple[int, int, int, int], Dict[str, Any]] = {}
+        for r_no, alng, alat, blng, blat, obs, fwd, rev in kept_rp_rows:
+            key = (alng, alat, blng, blat)
+            if key not in piece_agg:
+                piece_agg[key] = {"routes": set(), "n_obs": 0, "fwd_obs": 0, "rev_obs": 0}
+            piece_agg[key]["routes"].add(r_no)
+            piece_agg[key]["n_obs"] += obs
+            piece_agg[key]["fwd_obs"] += fwd
+            piece_agg[key]["rev_obs"] += rev
+
+        pieces_pdf = pd.DataFrame(
+            [
+                {
+                    "a_lng_i": k[0],
+                    "a_lat_i": k[1],
+                    "b_lng_i": k[2],
+                    "b_lat_i": k[3],
+                    "routes": sorted(v["routes"]),
+                    "n_obs": v["n_obs"],
+                    "fwd_obs": v["fwd_obs"],
+                    "rev_obs": v["rev_obs"],
+                }
+                for k, v in piece_agg.items()
+            ]
+        )
+        tmp_pieces_path = out_dir / "_tmp_pieces.parquet"
+        pieces_pdf.to_parquet(tmp_pieces_path, index=False)
+
+        merged_pieces = (
+            spark.read.parquet(str(tmp_pieces_path))
             .withColumn("a_lng", F.round(F.col("a_lng_i") * F.lit(snap_step), 5))
             .withColumn("a_lat", F.round(F.col("a_lat_i") * F.lit(snap_step), 5))
             .withColumn("b_lng", F.round(F.col("b_lng_i") * F.lit(snap_step), 5))
@@ -383,6 +496,7 @@ def main() -> None:
             .withColumn("cell_id", cell_id_expr(F.col("mid_lat"), F.col("mid_lng"), cfg))
             .collect()
         )
+        tmp_pieces_path.unlink(missing_ok=True)
 
         # Build GeoJSON features and enforce <= max_geojson_mb
         def _build_features(rows, obs_floor: int):

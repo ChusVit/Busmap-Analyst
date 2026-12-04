@@ -244,12 +244,13 @@ route_networks:
     - "2025-04-04"
     - "2025-04-08"
   piece_max_dt_sec: 30
-  piece_max_dist_m: 300.0
+  piece_max_dist_m: 450.0
   snap_deg_step: 0.0005
-  min_piece_obs: 10
-  min_piece_vehicles: 3
-  min_piece_days: 3
-  min_piece_rel_p90: 0.12
+  min_piece_obs: 5
+  min_piece_vehicles: 2
+  min_piece_days: 2
+  min_piece_rel_p90: 0.0
+  min_component_share: 0.03
   shape_single_route_only: true
   max_geojson_mb: 10.0
 
