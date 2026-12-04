@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { TrafficMap } from './TrafficMap';
 import {
-  cellIdToPolygonCoords,
   fetchActionAnomalies,
   fetchActionEvent3004,
   fetchActionForecast,
@@ -22,7 +21,6 @@ import {
   CONGESTION_OPACITY,
   CONGESTION_SORT_KEY,
   GridConfig,
-  GridGeoJSON,
   ThresholdsConfig,
 } from '../types/traffic';
 
@@ -99,84 +97,68 @@ export const ActionView: React.FC<ActionViewProps> = ({
     return list;
   }, [hotspotsData, hotspotsSort]);
 
-  // Build map GeoJSON for the active sub-tab
-  const mapGeoJSON: GridGeoJSON | null = useMemo(() => {
-    if (!grid) return null;
-    const features: GridGeoJSON['features'] = [];
+  // Build clean circular marker points for the active sub-tab (no blocky squares!)
+  const actionPointsGeoJSON = useMemo(() => {
+    const features: any[] = [];
 
     if (subTab === 'hotspots' && hotspotsData?.hotspots) {
       for (const h of hotspotsData.hotspots) {
-        const coords = cellIdToPolygonCoords(h.cell_id, grid);
-        if (!coords) continue;
+        if (h.center_lng == null || h.center_lat == null) continue;
         const isTop10 = h.rank <= 10;
+        const isSel = highlightedCellId === h.cell_id;
         features.push({
           type: 'Feature',
           id: h.cell_id,
-          geometry: { type: 'Polygon', coordinates: coords },
+          geometry: { type: 'Point', coordinates: [h.center_lng, h.center_lat] },
           properties: {
             cell_id: h.cell_id,
-            label: h.label,
+            label: `#${h.rank} ${h.label}`,
             display_color: isTop10 ? CONGESTION_COLORS.severe : CONGESTION_COLORS.congested,
-            display_opacity: isTop10 ? 0.88 : 0.65,
-            sort_key: isTop10 ? 4 : 3,
-            level: isTop10 ? 'severe' : 'congested',
-            confidence: 'high',
-            speed_kmh: 0,
-            v_ff_kmh: h.v_ff_kmh,
-            r_value: h.peak_hour_mean_r ?? 0,
-            n_buses: h.n_passes,
-            n_pings: h.n_passes,
+            display_opacity: isSel ? 1.0 : isTop10 ? 0.92 : 0.78,
+            radius: isTop10 ? 7.5 : 5.5,
+            sort_key: isSel ? 20 : isTop10 ? 4 : 3,
+            is_selected: isSel ? 1 : 0,
             window_start: h.peak_hour_label ? `Giờ hay kẹt: ${h.peak_hour_label}` : '',
-            extra_metric: `#${h.rank} · ${h.delay_per_pass_sec} s/lượt · ${h.total_delay_bus_hours} bus-h`,
+            extra_metric: `${h.delay_per_pass_sec} s/lượt · ${h.total_delay_bus_hours} bus-h`,
           },
         });
       }
     } else if (subTab === 'event3004' && eventData) {
       for (const c of eventData.lost_cells || []) {
-        const coords = cellIdToPolygonCoords(c.cell_id, grid);
-        if (!coords) continue;
+        if (c.center_lng == null || c.center_lat == null) continue;
+        const isSel = highlightedCellId === c.cell_id;
         features.push({
           type: 'Feature',
           id: `lost_${c.cell_id}`,
-          geometry: { type: 'Polygon', coordinates: coords },
+          geometry: { type: 'Point', coordinates: [c.center_lng, c.center_lat] },
           properties: {
             cell_id: c.cell_id,
             label: c.label,
-            display_color: '#7c3aed', // Violet: mất lượt (detour lost)
-            display_opacity: 0.82,
-            sort_key: 4,
-            level: 'severe',
-            confidence: 'high',
-            speed_kmh: c.treat_avg_passes,
-            v_ff_kmh: c.ctrl_avg_passes,
-            r_value: 0,
-            n_buses: Math.round(c.treat_avg_passes),
-            n_pings: Math.round(c.ctrl_avg_passes),
+            display_color: '#7c3aed', // Violet: mất lượt
+            display_opacity: isSel ? 1.0 : 0.88,
+            radius: 5.5,
+            sort_key: isSel ? 20 : 4,
+            is_selected: isSel ? 1 : 0,
             window_start: `Ngày ${eventData.event_date} · ${c.zone}`,
             extra_metric: `Mất lượt: ${c.pct_change}% (${c.treat_avg_passes} vs ${c.ctrl_avg_passes} lượt)`,
           },
         });
       }
       for (const c of eventData.surge_cells || []) {
-        const coords = cellIdToPolygonCoords(c.cell_id, grid);
-        if (!coords) continue;
+        if (c.center_lng == null || c.center_lat == null) continue;
+        const isSel = highlightedCellId === c.cell_id;
         features.push({
           type: 'Feature',
           id: `surge_${c.cell_id}`,
-          geometry: { type: 'Polygon', coordinates: coords },
+          geometry: { type: 'Point', coordinates: [c.center_lng, c.center_lat] },
           properties: {
             cell_id: c.cell_id,
             label: c.label,
-            display_color: '#0284c7', // Sky-700: tăng lượt phân luồng (detour surge)
-            display_opacity: 0.72,
-            sort_key: 3,
-            level: 'moderate',
-            confidence: 'high',
-            speed_kmh: c.treat_avg_passes,
-            v_ff_kmh: c.ctrl_avg_passes,
-            r_value: 0,
-            n_buses: Math.round(c.treat_avg_passes),
-            n_pings: Math.round(c.ctrl_avg_passes),
+            display_color: '#0284c7', // Sky-700: tăng lượt phân luồng
+            display_opacity: isSel ? 1.0 : 0.82,
+            radius: 5.0,
+            sort_key: isSel ? 20 : 3,
+            is_selected: isSel ? 1 : 0,
             window_start: `Ngày ${eventData.event_date} · ${c.zone}`,
             extra_metric: `Tăng lượt phân luồng: +${c.pct_change}% (${c.treat_avg_passes} vs ${c.ctrl_avg_passes} lượt)`,
           },
@@ -184,25 +166,20 @@ export const ActionView: React.FC<ActionViewProps> = ({
       }
     } else if (subTab === 'anomalies' && anomaliesData?.anomalies) {
       for (const a of anomaliesData.anomalies) {
-        const coords = cellIdToPolygonCoords(a.cell_id, grid);
-        if (!coords) continue;
+        if (a.center_lng == null || a.center_lat == null) continue;
+        const isSel = highlightedCellId === a.cell_id;
         features.push({
           type: 'Feature',
           id: a.cell_id,
-          geometry: { type: 'Polygon', coordinates: coords },
+          geometry: { type: 'Point', coordinates: [a.center_lng, a.center_lat] },
           properties: {
             cell_id: a.cell_id,
             label: a.label,
             display_color: CONGESTION_COLORS.severe,
-            display_opacity: 0.9,
-            sort_key: 4,
-            level: 'severe',
-            confidence: a.n_buses >= 3 ? 'high' : 'medium',
-            speed_kmh: a.stream_v_kmh,
-            v_ff_kmh: a.v_ff_kmh,
-            r_value: a.r_stream,
-            n_buses: a.n_buses,
-            n_pings: a.n_pings,
+            display_opacity: isSel ? 1.0 : 0.94,
+            radius: 8.0,
+            sort_key: isSel ? 20 : 4,
+            is_selected: isSel ? 1 : 0,
             window_start: anomaliesData.window_start || '',
             extra_metric: `Bất thường: r=${a.r_stream} vs hist=${a.hist_r} (Δr=${a.delta_r})`,
           },
@@ -210,27 +187,22 @@ export const ActionView: React.FC<ActionViewProps> = ({
       }
     } else if (subTab === 'forecast' && forecastData?.cells) {
       for (const c of forecastData.cells) {
-        const coords = cellIdToPolygonCoords(c.cell_id, grid);
-        if (!coords) continue;
+        if (c.center_lng == null || c.center_lat == null) continue;
         const predR = forecastHorizon === 'h1' ? Number(c.pred_r_h1) : Number(c.pred_r_h2);
         const lvl = classifyCongestionLevel(predR, thresholds, 'moderate');
+        const isSel = highlightedCellId === c.cell_id;
         features.push({
           type: 'Feature',
           id: c.cell_id,
-          geometry: { type: 'Polygon', coordinates: coords },
+          geometry: { type: 'Point', coordinates: [c.center_lng, c.center_lat] },
           properties: {
             cell_id: c.cell_id,
             label: c.label,
             display_color: CONGESTION_COLORS[lvl],
-            display_opacity: CONGESTION_OPACITY[lvl],
-            sort_key: CONGESTION_SORT_KEY[lvl],
-            level: lvl,
-            confidence: c.n_buses_t >= 3 ? 'high' : c.n_buses_t >= 2 ? 'medium' : 'low',
-            speed_kmh: 0,
-            v_ff_kmh: 0,
-            r_value: predR,
-            n_buses: c.n_buses_t,
-            n_pings: c.n_buses_t,
+            display_opacity: isSel ? 1.0 : Math.max(CONGESTION_OPACITY[lvl], 0.55),
+            radius: lvl === 'severe' ? 6.5 : lvl === 'congested' ? 5.2 : 4.0,
+            sort_key: isSel ? 20 : CONGESTION_SORT_KEY[lvl],
+            is_selected: isSel ? 1 : 0,
             window_start: `2025-04-27 ${forecastData.selected_slot} (${forecastHorizon === 'h1' ? '+15m' : '+30m'})`,
             extra_metric: `Dự báo ${forecastHorizon === 'h1' ? '+15m' : '+30m'}: r=${predR.toFixed(2)}`,
           },
@@ -239,25 +211,8 @@ export const ActionView: React.FC<ActionViewProps> = ({
     }
 
     features.sort((a, b) => a.properties.sort_key - b.properties.sort_key);
-    return { type: 'FeatureCollection', features };
-  }, [subTab, hotspotsData, eventData, anomaliesData, forecastData, forecastHorizon, grid, thresholds]);
-
-  const highlightGeoJSON = useMemo(() => {
-    if (!highlightedCellId || !grid) return null;
-    const coords = cellIdToPolygonCoords(highlightedCellId, grid);
-    if (!coords) return null;
-    return {
-      type: 'FeatureCollection' as const,
-      features: [
-        {
-          type: 'Feature',
-          id: highlightedCellId,
-          geometry: { type: 'Polygon', coordinates: coords },
-          properties: {},
-        },
-      ],
-    };
-  }, [highlightedCellId, grid]);
+    return { type: 'FeatureCollection' as const, features };
+  }, [subTab, hotspotsData, eventData, anomaliesData, forecastData, forecastHorizon, thresholds, highlightedCellId]);
 
   const handleFocusCell = (
     cellId: string,
@@ -282,8 +237,8 @@ export const ActionView: React.FC<ActionViewProps> = ({
   return (
     <div className="relative w-full h-full">
       <TrafficMap
-        geojson={mapGeoJSON}
-        highlightGeoJSON={highlightGeoJSON}
+        geojson={null}
+        actionPointsGeoJSON={actionPointsGeoJSON}
         displayMode="cells"
         paradePolygon={eventData?.parade_polygon || grid?.parade_polygon}
         showParadePolygon={subTab === 'event3004' || subTab === 'forecast'}

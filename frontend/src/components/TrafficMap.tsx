@@ -13,6 +13,7 @@ interface TrafficMapProps {
   geojson: GridGeoJSON | null;
   routeNetworkGeoJSON?: StyledRouteNetworkGeoJSON | null;
   routeArrowsGeoJSON?: { type: 'FeatureCollection'; features: any[] } | null;
+  actionPointsGeoJSON?: { type: 'FeatureCollection'; features: any[] } | null;
   highlightGeoJSON?: { type: 'FeatureCollection'; features: any[] } | null;
   displayMode?: DisplayMode;
   paradePolygon?: Array<[number, number]>;
@@ -59,6 +60,7 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   geojson,
   routeNetworkGeoJSON = null,
   routeArrowsGeoJSON = null,
+  actionPointsGeoJSON = null,
   highlightGeoJSON = null,
   displayMode = 'cells',
   paradePolygon,
@@ -79,6 +81,8 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
   routeNetRef.current = routeNetworkGeoJSON;
   const routeArrowsRef = useRef(routeArrowsGeoJSON);
   routeArrowsRef.current = routeArrowsGeoJSON;
+  const actionPointsRef = useRef(actionPointsGeoJSON);
+  actionPointsRef.current = actionPointsGeoJSON;
   const highlightRef = useRef(highlightGeoJSON);
   highlightRef.current = highlightGeoJSON;
   const displayModeRef = useRef(displayMode);
@@ -286,6 +290,59 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
         },
       });
 
+      // 6. Action Mode Clean Circle Markers (replaces blocky squares in Tab Hành động)
+      map.addSource('action-points', {
+        type: 'geojson',
+        data: (actionPointsRef.current as any) || EMPTY_FC,
+      });
+
+      map.addLayer({
+        id: 'action-points-circles',
+        type: 'circle',
+        source: 'action-points',
+        layout: {
+          'circle-sort-key': ['get', 'sort_key'],
+        },
+        paint: {
+          'circle-radius': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            10,
+            ['case', ['==', ['get', 'is_selected'], 1], 7.5, ['coalesce', ['get', 'radius'], 4.5]],
+            13,
+            ['case', ['==', ['get', 'is_selected'], 1], 10.5, ['+', ['coalesce', ['get', 'radius'], 5.5], 1.5]],
+            16,
+            ['case', ['==', ['get', 'is_selected'], 1], 14, ['+', ['coalesce', ['get', 'radius'], 7], 3]],
+          ],
+          'circle-color': ['get', 'display_color'],
+          'circle-opacity': ['get', 'display_opacity'],
+          'circle-stroke-color': ['case', ['==', ['get', 'is_selected'], 1], '#0f172a', '#ffffff'],
+          'circle-stroke-width': ['case', ['==', ['get', 'is_selected'], 1], 3.2, 1.8],
+        },
+      });
+
+      map.on('mousemove', 'action-points-circles', (e) => {
+        map.getCanvas().style.cursor = 'pointer';
+        const feat = e.features?.[0];
+        if (!feat || !feat.properties) return;
+        const p = feat.properties as Record<string, any>;
+        const html = `
+          <div style="font-family:system-ui,sans-serif;font-size:12px;line-height:1.4;min-width:190px">
+            <div style="font-weight:700;color:#0f172a">${p.label || p.cell_id}</div>
+            <div style="font-size:10px;color:#64748b;margin-bottom:3px">${p.cell_id}</div>
+            ${p.extra_metric ? `<div style="font-weight:600;color:#b91c1c">${p.extra_metric}</div>` : ''}
+            ${p.window_start ? `<div style="font-size:10px;color:#475569;margin-top:2px">${p.window_start}</div>` : ''}
+          </div>
+        `;
+        popup.setLngLat(e.lngLat).setHTML(html).addTo(map);
+      });
+
+      map.on('mouseleave', 'action-points-circles', () => {
+        map.getCanvas().style.cursor = '';
+        popup.remove();
+      });
+
       // Hover tooltips — Grid cells
       map.on('mousemove', 'traffic-cells-fill', (e) => {
         map.getCanvas().style.cursor = 'pointer';
@@ -440,6 +497,16 @@ export const TrafficMap: React.FC<TrafficMapProps> = ({
       map.triggerRepaint();
     }
   }, [highlightGeoJSON, mapLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    const src = map.getSource('action-points') as maplibregl.GeoJSONSource | undefined;
+    if (src) {
+      src.setData((actionPointsGeoJSON as any) || EMPTY_FC);
+      map.triggerRepaint();
+    }
+  }, [actionPointsGeoJSON, mapLoaded]);
 
   useEffect(() => {
     const map = mapRef.current;
