@@ -267,12 +267,26 @@ def main() -> None:
         max_dist = float(rn_cfg["piece_max_dist_m"])
         snap_step = float(rn_cfg["snap_deg_step"])
         min_obs = int(rn_cfg["min_piece_obs"])
+        min_vehs = int(rn_cfg.get("min_piece_vehicles", 3))
+        min_days = int(rn_cfg.get("min_piece_days", 3))
+        min_rel_p90 = float(rn_cfg.get("min_piece_rel_p90", 0.12))
+        single_only = bool(rn_cfg.get("shape_single_route_only", True))
         max_mb = float(rn_cfg["max_geojson_mb"])
+
+        shape_assign_sdf = (
+            spark.read.parquet(str(assign_parquet_path))
+            .filter(
+                (F.col("method") == F.lit("single_route"))
+                if single_only
+                else (F.col("route_no") != F.lit("UNASSIGNED"))
+            )
+            .select("vehicle", "date_vn", "route_no")
+        )
 
         shape_pings = (
             pings_df.filter(F.col("date_vn").isin(shape_dates))
             .select("vehicle", "date_vn", "datetime", "lat", "lng", "is_dwell")
-            .join(assign_sdf, on=["vehicle", "date_vn"], how="inner")
+            .join(shape_assign_sdf, on=["vehicle", "date_vn"], how="inner")
         )
         w = Window.partitionBy("vehicle", "date_vn").orderBy("datetime")
         pairs = (
@@ -313,11 +327,29 @@ def main() -> None:
             .withColumn("b_lat_i", F.when(F.col("swap"), F.col("lat1_i")).otherwise(F.col("lat2_i")))
         )
 
-        # Filter per (route_no, piece) with >= min_obs to avoid attaching noisy drift to a route
-        route_pieces = (
+        # Filter per (route_no, piece) by obs, distinct vehicles, distinct days & relative p90
+        # to strip depot deadheads and off-route whiskers ("râu ria") cleanly.
+        route_pieces_raw = (
             snapped.groupBy("route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i")
-            .agg(F.count("*").alias("route_obs"))
-            .filter(F.col("route_obs") >= F.lit(min_obs))
+            .agg(
+                F.count("*").alias("route_obs"),
+                F.countDistinct("vehicle").alias("n_vehs"),
+                F.countDistinct("date_vn").alias("n_days"),
+            )
+            .filter(
+                (F.col("route_obs") >= F.lit(min_obs))
+                & (F.col("n_vehs") >= F.lit(min_vehs))
+                & (F.col("n_days") >= F.lit(min_days))
+            )
+        )
+
+        route_p90 = route_pieces_raw.groupBy("route_no").agg(
+            F.expr("percentile_approx(route_obs, 0.90)").alias("p90_obs")
+        )
+        route_pieces = (
+            route_pieces_raw.join(route_p90, on="route_no", how="inner")
+            .filter(F.col("route_obs") >= F.col("p90_obs") * F.lit(min_rel_p90))
+            .select("route_no", "a_lng_i", "a_lat_i", "b_lng_i", "b_lat_i", "route_obs")
         )
 
         # Merge across routes per undirected piece & compute midpoint cell_id using SHARED cell_id_expr

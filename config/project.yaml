@@ -247,5 +247,9 @@ route_networks:
   piece_max_dist_m: 300.0
   snap_deg_step: 0.0005
   min_piece_obs: 10
+  min_piece_vehicles: 3
+  min_piece_days: 3
+  min_piece_rel_p90: 0.12
+  shape_single_route_only: true
   max_geojson_mb: 10.0
 

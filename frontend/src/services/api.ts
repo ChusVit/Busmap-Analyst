@@ -228,6 +228,8 @@ export function buildStyledRouteNetwork(
   for (const f of network.features) {
     const p = f.properties;
     const isSel = selectedRoute ? p.routes.includes(selectedRoute) : false;
+    // When a specific route is selected, hide all other routes completely so there is zero visual clutter
+    if (selectedRoute && !isSel) continue;
     const cell = cellMap.get(p.cell_id);
 
     let level: RoutePieceLevel = 'no_data';
