@@ -1,0 +1,672 @@
+{
+  "_meta": {
+    "script": "pipelines/batch/11_action_insights.py",
+    "git_sha": "6ff3d15",
+    "generated_at": "2026-12-04T13:09:56+07:00",
+    "input": "data/lake/cell_slot + results/rq3/top50_by_delay_per_pass_primary_ff.csv + results/routes/route_network.geojson",
+    "date_range": [
+      "2025-03-20",
+      "2025-05-10"
+    ],
+    "filters": "top50 primary_ff, is_outage_slot=false, total_dist_m>=150.0, hour_vn in [5,22), n_slots>=5",
+    "rows_in": 129457,
+    "runtime_s": 4.46,
+    "config_hash": "aa08c46b744b"
+  },
+  "data": {
+    "congestion_r_threshold": 0.6,
+    "n_hotspots": 50,
+    "by_cell": {
+      "hcmc_180_114": {
+        "cell_id": "hcmc_180_114",
+        "routes": [
+          "1",
+          "27",
+          "32"
+        ],
+        "n_routes": 3,
+        "peak_hour_vn": 11,
+        "peak_hour_label": "11:00–12:00",
+        "peak_hour_pct_congested": 97.4,
+        "peak_hour_mean_r": 0.286,
+        "peak_hour_slots": 195
+      },
+      "hcmc_174_142": {
+        "cell_id": "hcmc_174_142",
+        "routes": [
+          "30",
+          "45"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 81.7,
+        "peak_hour_mean_r": 0.348,
+        "peak_hour_slots": 126
+      },
+      "hcmc_187_111": {
+        "cell_id": "hcmc_187_111",
+        "routes": [
+          "32",
+          "151"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 86.6,
+        "peak_hour_mean_r": 0.341,
+        "peak_hour_slots": 194
+      },
+      "hcmc_157_120": {
+        "cell_id": "hcmc_157_120",
+        "routes": [],
+        "n_routes": 0,
+        "peak_hour_vn": 12,
+        "peak_hour_label": "12:00–13:00",
+        "peak_hour_pct_congested": 81.0,
+        "peak_hour_mean_r": 0.493,
+        "peak_hour_slots": 58
+      },
+      "hcmc_178_105": {
+        "cell_id": "hcmc_178_105",
+        "routes": [
+          "72"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 84.2,
+        "peak_hour_mean_r": 0.415,
+        "peak_hour_slots": 190
+      },
+      "hcmc_151_140": {
+        "cell_id": "hcmc_151_140",
+        "routes": [
+          "1",
+          "72",
+          "152"
+        ],
+        "n_routes": 3,
+        "peak_hour_vn": 18,
+        "peak_hour_label": "18:00–19:00",
+        "peak_hour_pct_congested": 90.3,
+        "peak_hour_mean_r": 0.365,
+        "peak_hour_slots": 186
+      },
+      "hcmc_141_113": {
+        "cell_id": "hcmc_141_113",
+        "routes": [],
+        "n_routes": 0,
+        "peak_hour_vn": 7,
+        "peak_hour_label": "07:00–08:00",
+        "peak_hour_pct_congested": 61.7,
+        "peak_hour_mean_r": 0.582,
+        "peak_hour_slots": 175
+      },
+      "hcmc_171_141": {
+        "cell_id": "hcmc_171_141",
+        "routes": [],
+        "n_routes": 0,
+        "peak_hour_vn": 18,
+        "peak_hour_label": "18:00–19:00",
+        "peak_hour_pct_congested": 93.6,
+        "peak_hour_mean_r": 0.384,
+        "peak_hour_slots": 141
+      },
+      "hcmc_204_128": {
+        "cell_id": "hcmc_204_128",
+        "routes": [
+          "32"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 15,
+        "peak_hour_label": "15:00–16:00",
+        "peak_hour_pct_congested": 85.1,
+        "peak_hour_mean_r": 0.453,
+        "peak_hour_slots": 168
+      },
+      "hcmc_175_139": {
+        "cell_id": "hcmc_175_139",
+        "routes": [
+          "93"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 18,
+        "peak_hour_label": "18:00–19:00",
+        "peak_hour_pct_congested": 92.8,
+        "peak_hour_mean_r": 0.327,
+        "peak_hour_slots": 152
+      },
+      "hcmc_181_143": {
+        "cell_id": "hcmc_181_143",
+        "routes": [
+          "30",
+          "45",
+          "55",
+          "91",
+          "93",
+          "152"
+        ],
+        "n_routes": 6,
+        "peak_hour_vn": 18,
+        "peak_hour_label": "18:00–19:00",
+        "peak_hour_pct_congested": 82.7,
+        "peak_hour_mean_r": 0.469,
+        "peak_hour_slots": 191
+      },
+      "hcmc_186_98": {
+        "cell_id": "hcmc_186_98",
+        "routes": [
+          "72"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 15,
+        "peak_hour_label": "15:00–16:00",
+        "peak_hour_pct_congested": 77.6,
+        "peak_hour_mean_r": 0.344,
+        "peak_hour_slots": 192
+      },
+      "hcmc_148_122": {
+        "cell_id": "hcmc_148_122",
+        "routes": [],
+        "n_routes": 0,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 80.8,
+        "peak_hour_mean_r": 0.453,
+        "peak_hour_slots": 193
+      },
+      "hcmc_176_160": {
+        "cell_id": "hcmc_176_160",
+        "routes": [
+          "88",
+          "152"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 92.2,
+        "peak_hour_mean_r": 0.344,
+        "peak_hour_slots": 193
+      },
+      "hcmc_159_49": {
+        "cell_id": "hcmc_159_49",
+        "routes": [
+          "32"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 9,
+        "peak_hour_label": "09:00–10:00",
+        "peak_hour_pct_congested": 77.1,
+        "peak_hour_mean_r": 0.424,
+        "peak_hour_slots": 70
+      },
+      "hcmc_168_129": {
+        "cell_id": "hcmc_168_129",
+        "routes": [
+          "50",
+          "91"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 87.1,
+        "peak_hour_mean_r": 0.441,
+        "peak_hour_slots": 171
+      },
+      "hcmc_173_136": {
+        "cell_id": "hcmc_173_136",
+        "routes": [
+          "1",
+          "30",
+          "45",
+          "50",
+          "91",
+          "93",
+          "152"
+        ],
+        "n_routes": 7,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 77.2,
+        "peak_hour_mean_r": 0.425,
+        "peak_hour_slots": 189
+      },
+      "hcmc_196_158": {
+        "cell_id": "hcmc_196_158",
+        "routes": [
+          "50",
+          "57",
+          "93"
+        ],
+        "n_routes": 3,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 93.5,
+        "peak_hour_mean_r": 0.307,
+        "peak_hour_slots": 199
+      },
+      "hcmc_171_139": {
+        "cell_id": "hcmc_171_139",
+        "routes": [
+          "1",
+          "91",
+          "93",
+          "152"
+        ],
+        "n_routes": 4,
+        "peak_hour_vn": 16,
+        "peak_hour_label": "16:00–17:00",
+        "peak_hour_pct_congested": 44.9,
+        "peak_hour_mean_r": 0.603,
+        "peak_hour_slots": 156
+      },
+      "hcmc_176_64": {
+        "cell_id": "hcmc_176_64",
+        "routes": [
+          "32"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 16,
+        "peak_hour_label": "16:00–17:00",
+        "peak_hour_pct_congested": 57.9,
+        "peak_hour_mean_r": 0.637,
+        "peak_hour_slots": 76
+      },
+      "hcmc_161_52": {
+        "cell_id": "hcmc_161_52",
+        "routes": [
+          "32"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 6,
+        "peak_hour_label": "06:00–07:00",
+        "peak_hour_pct_congested": 64.0,
+        "peak_hour_mean_r": 0.584,
+        "peak_hour_slots": 111
+      },
+      "hcmc_171_140": {
+        "cell_id": "hcmc_171_140",
+        "routes": [
+          "1",
+          "91",
+          "93",
+          "152"
+        ],
+        "n_routes": 4,
+        "peak_hour_vn": 21,
+        "peak_hour_label": "21:00–22:00",
+        "peak_hour_pct_congested": 100.0,
+        "peak_hour_mean_r": 0.33,
+        "peak_hour_slots": 8
+      },
+      "hcmc_172_135": {
+        "cell_id": "hcmc_172_135",
+        "routes": [
+          "30",
+          "45",
+          "50",
+          "91"
+        ],
+        "n_routes": 4,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 61.2,
+        "peak_hour_mean_r": 0.567,
+        "peak_hour_slots": 188
+      },
+      "hcmc_188_141": {
+        "cell_id": "hcmc_188_141",
+        "routes": [],
+        "n_routes": 0,
+        "peak_hour_vn": 19,
+        "peak_hour_label": "19:00–20:00",
+        "peak_hour_pct_congested": 86.9,
+        "peak_hour_mean_r": 0.376,
+        "peak_hour_slots": 130
+      },
+      "hcmc_186_97": {
+        "cell_id": "hcmc_186_97",
+        "routes": [
+          "72"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 9,
+        "peak_hour_label": "09:00–10:00",
+        "peak_hour_pct_congested": 89.2,
+        "peak_hour_mean_r": 0.331,
+        "peak_hour_slots": 176
+      },
+      "hcmc_183_138": {
+        "cell_id": "hcmc_183_138",
+        "routes": [],
+        "n_routes": 0,
+        "peak_hour_vn": 18,
+        "peak_hour_label": "18:00–19:00",
+        "peak_hour_pct_congested": 88.3,
+        "peak_hour_mean_r": 0.441,
+        "peak_hour_slots": 171
+      },
+      "hcmc_175_136": {
+        "cell_id": "hcmc_175_136",
+        "routes": [
+          "50",
+          "91"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 84.9,
+        "peak_hour_mean_r": 0.449,
+        "peak_hour_slots": 152
+      },
+      "hcmc_177_162": {
+        "cell_id": "hcmc_177_162",
+        "routes": [
+          "88",
+          "152"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 9,
+        "peak_hour_label": "09:00–10:00",
+        "peak_hour_pct_congested": 94.4,
+        "peak_hour_mean_r": 0.345,
+        "peak_hour_slots": 195
+      },
+      "hcmc_197_172": {
+        "cell_id": "hcmc_197_172",
+        "routes": [
+          "57"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 18,
+        "peak_hour_label": "18:00–19:00",
+        "peak_hour_pct_congested": 83.8,
+        "peak_hour_mean_r": 0.423,
+        "peak_hour_slots": 185
+      },
+      "hcmc_172_137": {
+        "cell_id": "hcmc_172_137",
+        "routes": [
+          "1",
+          "93",
+          "152"
+        ],
+        "n_routes": 3,
+        "peak_hour_vn": 9,
+        "peak_hour_label": "09:00–10:00",
+        "peak_hour_pct_congested": 67.0,
+        "peak_hour_mean_r": 0.536,
+        "peak_hour_slots": 200
+      },
+      "hcmc_176_135": {
+        "cell_id": "hcmc_176_135",
+        "routes": [
+          "91"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 21,
+        "peak_hour_label": "21:00–22:00",
+        "peak_hour_pct_congested": 100.0,
+        "peak_hour_mean_r": 0.219,
+        "peak_hour_slots": 6
+      },
+      "hcmc_174_116": {
+        "cell_id": "hcmc_174_116",
+        "routes": [
+          "27"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 76.5,
+        "peak_hour_mean_r": 0.52,
+        "peak_hour_slots": 200
+      },
+      "hcmc_176_159": {
+        "cell_id": "hcmc_176_159",
+        "routes": [
+          "88",
+          "152"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 75.6,
+        "peak_hour_mean_r": 0.432,
+        "peak_hour_slots": 201
+      },
+      "hcmc_162_109": {
+        "cell_id": "hcmc_162_109",
+        "routes": [
+          "32"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 7,
+        "peak_hour_label": "07:00–08:00",
+        "peak_hour_pct_congested": 54.3,
+        "peak_hour_mean_r": 0.676,
+        "peak_hour_slots": 129
+      },
+      "hcmc_173_137": {
+        "cell_id": "hcmc_173_137",
+        "routes": [
+          "1",
+          "30",
+          "45",
+          "91",
+          "93",
+          "152"
+        ],
+        "n_routes": 6,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 83.5,
+        "peak_hour_mean_r": 0.397,
+        "peak_hour_slots": 158
+      },
+      "hcmc_166_126": {
+        "cell_id": "hcmc_166_126",
+        "routes": [
+          "27",
+          "50",
+          "72"
+        ],
+        "n_routes": 3,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 85.6,
+        "peak_hour_mean_r": 0.416,
+        "peak_hour_slots": 201
+      },
+      "hcmc_184_144": {
+        "cell_id": "hcmc_184_144",
+        "routes": [
+          "91",
+          "93",
+          "152"
+        ],
+        "n_routes": 3,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 78.9,
+        "peak_hour_mean_r": 0.411,
+        "peak_hour_slots": 194
+      },
+      "hcmc_185_125": {
+        "cell_id": "hcmc_185_125",
+        "routes": [
+          "152"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 15,
+        "peak_hour_label": "15:00–16:00",
+        "peak_hour_pct_congested": 62.2,
+        "peak_hour_mean_r": 0.57,
+        "peak_hour_slots": 148
+      },
+      "hcmc_198_105": {
+        "cell_id": "hcmc_198_105",
+        "routes": [
+          "1",
+          "27",
+          "32",
+          "151",
+          "152"
+        ],
+        "n_routes": 5,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 18.6,
+        "peak_hour_mean_r": 0.714,
+        "peak_hour_slots": 194
+      },
+      "hcmc_170_140": {
+        "cell_id": "hcmc_170_140",
+        "routes": [
+          "1",
+          "91",
+          "93",
+          "152"
+        ],
+        "n_routes": 4,
+        "peak_hour_vn": 18,
+        "peak_hour_label": "18:00–19:00",
+        "peak_hour_pct_congested": 87.0,
+        "peak_hour_mean_r": 0.411,
+        "peak_hour_slots": 146
+      },
+      "hcmc_162_123": {
+        "cell_id": "hcmc_162_123",
+        "routes": [
+          "91",
+          "93"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 11,
+        "peak_hour_label": "11:00–12:00",
+        "peak_hour_pct_congested": 74.9,
+        "peak_hour_mean_r": 0.441,
+        "peak_hour_slots": 195
+      },
+      "hcmc_180_144": {
+        "cell_id": "hcmc_180_144",
+        "routes": [
+          "30",
+          "45",
+          "55",
+          "93",
+          "152"
+        ],
+        "n_routes": 5,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 88.1,
+        "peak_hour_mean_r": 0.433,
+        "peak_hour_slots": 194
+      },
+      "hcmc_174_137": {
+        "cell_id": "hcmc_174_137",
+        "routes": [
+          "30",
+          "45",
+          "50",
+          "91",
+          "93"
+        ],
+        "n_routes": 5,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 79.8,
+        "peak_hour_mean_r": 0.453,
+        "peak_hour_slots": 183
+      },
+      "hcmc_179_114": {
+        "cell_id": "hcmc_179_114",
+        "routes": [
+          "27",
+          "32"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 11,
+        "peak_hour_label": "11:00–12:00",
+        "peak_hour_pct_congested": 88.0,
+        "peak_hour_mean_r": 0.277,
+        "peak_hour_slots": 192
+      },
+      "hcmc_174_140": {
+        "cell_id": "hcmc_174_140",
+        "routes": [
+          "93",
+          "152"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 18,
+        "peak_hour_label": "18:00–19:00",
+        "peak_hour_pct_congested": 71.1,
+        "peak_hour_mean_r": 0.52,
+        "peak_hour_slots": 187
+      },
+      "hcmc_199_169": {
+        "cell_id": "hcmc_199_169",
+        "routes": [
+          "57",
+          "93"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 17,
+        "peak_hour_label": "17:00–18:00",
+        "peak_hour_pct_congested": 78.9,
+        "peak_hour_mean_r": 0.504,
+        "peak_hour_slots": 194
+      },
+      "hcmc_202_109": {
+        "cell_id": "hcmc_202_109",
+        "routes": [
+          "55"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 11,
+        "peak_hour_label": "11:00–12:00",
+        "peak_hour_pct_congested": 64.5,
+        "peak_hour_mean_r": 0.584,
+        "peak_hour_slots": 152
+      },
+      "hcmc_206_84": {
+        "cell_id": "hcmc_206_84",
+        "routes": [],
+        "n_routes": 0,
+        "peak_hour_vn": 13,
+        "peak_hour_label": "13:00–14:00",
+        "peak_hour_pct_congested": 53.8,
+        "peak_hour_mean_r": 0.625,
+        "peak_hour_slots": 65
+      },
+      "hcmc_178_116": {
+        "cell_id": "hcmc_178_116",
+        "routes": [
+          "30",
+          "45"
+        ],
+        "n_routes": 2,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 82.4,
+        "peak_hour_mean_r": 0.428,
+        "peak_hour_slots": 193
+      },
+      "hcmc_126_150": {
+        "cell_id": "hcmc_126_150",
+        "routes": [
+          "72"
+        ],
+        "n_routes": 1,
+        "peak_hour_vn": 10,
+        "peak_hour_label": "10:00–11:00",
+        "peak_hour_pct_congested": 40.0,
+        "peak_hour_mean_r": 0.755,
+        "peak_hour_slots": 190
+      }
+    }
+  }
+}
